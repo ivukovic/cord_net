@@ -1480,6 +1480,38 @@ in-dist P8/G10 (frequency learning; constant+learned vs $\omega^2$+learned); 95%
 t-intervals, 14 df. If the held-out gain disappears under `constant`, per-mode $\omega^2$
 excitation is its mechanism.
 
+**Excitation-scaling result (2026-12-14, seeds 0-14; run dirs
+`outputs/expB_assoc_chordnet_const_*`).** Mean accuracy, gap 10:
+
+| arm | P4 in | P8 in | P16* in | P2 held | P4 held | train tok/s |
+|---|---|---|---|---|---|---|
+| $\omega^2$ + learned $\omega$ (ChordNet) | 0.787 | 0.553 | 0.323 | 0.245 | 0.061 | 5.2k |
+| $\omega^2$ + fixed $\omega$ | 0.768 | 0.529 | 0.306 | 0.245 | 0.065 | 6.3k |
+| constant + learned $\omega$ | 0.688 | 0.449 | 0.273 | 0.194 | 0.041 | 5.1k |
+| constant + fixed $\omega$ | 0.422 | 0.277 | 0.179 | 0.065 | 0.004 | 5.5k |
+| `chordnet_rnn` (GRU transport) | 0.778 | 0.523 | 0.305 | 0.149 | 0.020 | 27.2k |
+
+Primary endpoints (paired, 95% t-interval, 14 df, wins):
+- held-out P2/G10, $\omega^2$+fixed - constant+fixed: **+0.179 [+0.144, +0.215]**, 15/15.
+- in-dist P8/G10, $\omega^2$+learned - constant+learned: **+0.104 [+0.072, +0.137]**, 15/15.
+
+Other: constant+fixed is below `chordnet_rnn` in every cell (P8 -0.245 [-0.264, -0.227], 0/15).
+Constant+learned recovers part of the loss (vs constant+fixed P8 +0.172, 15/15) but stays below
+`chordnet_rnn` in-dist (P8 -0.074 [-0.106, -0.041]) and slightly above it held-out (P2 +0.044
+[+0.001, +0.087]).
+
+Reading. Per-mode $\omega^2$ excitation scaling is the mechanism behind both Phase 3.z effects,
+and more: without it the oscillator bank is much worse than a GRU cell. With
+$s_i = \omega_i^2$ the driven steady-state displacement $x_i \approx s_i \tanh(u_i)/\omega_i^2$ is
+the same order for every mode, so all frequencies contribute; with one constant $s$, low-frequency
+modes dominate and high-frequency modes are near-silent. Learning $\omega$ partly compensates
+(it can move modes), which matches the frequency-learning effect found above. Caveat: the control
+matches the mean drive, not per-mode amplitudes, and end-of-sequence $x$ RMS was logged only for
+the constant arms (0.25 fixed, 0.09 learned), so the amplitude explanation is a hypothesis, not
+measured for the $\omega^2$ arms. Next isolation, if pursued: log per-mode amplitudes for the
+$\omega^2$ arms, and test whether equal per-mode response amplitude alone (any scaling that
+equalises $x_i$) reproduces the gain.
+
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
 seeds, and train 3-20x faster per token. ChordNet does not show an advantage on this

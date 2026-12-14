@@ -33,7 +33,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Multi-pair associative recall (Experiment B) | Recurrent models are near-tied in distribution and all collapse on held-out key-value combinations. |
 | Oscillator transport vs a GRU cell in the same pipeline (Phase 3.z, 15 seeds) | Oscillators win by a small, reproducible margin: +0.031 [+0.015, +0.047] at 8 pairs, at ~5x lower throughput. |
 | Where does that margin come from? | The in-distribution gain needs learned frequencies. The held-out gain survives fixed frequencies, so it comes from the bank structure. |
-| In progress | Excitation-scaling ablation (per-mode $\omega^2$ vs one RMS-matched constant). |
+| What in the bank structure? | Per-mode $\omega^2$ excitation scaling. With one constant scale instead (same mean drive), the bank falls far below the GRU cell (P8 0.28 vs 0.52, 15/15 seeds). |
 
 ## Layout
 
