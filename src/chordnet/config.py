@@ -32,8 +32,10 @@ class OscillatorConfig:
     zeta_min: float
     kappa: float
     # omega2: per-mode s = clamp(omega^2); constant: one fixed scalar = mean init clamp(omega^2)
-    # (RMS-matched control without per-mode scaling, Phase 3.z); none: s = 1.
-    excitation_scaling: Literal["none", "omega2", "constant"]
+    # (RMS-matched control without per-mode scaling, Phase 3.z); none: s = 1;
+    # calibrated: fixed per-mode s_i giving every mode the same simulated RMS response at init,
+    # equal to the mean response under omega2 (Phase 3.z equal-response control).
+    excitation_scaling: Literal["none", "omega2", "constant", "calibrated"]
     excitation_scale_bounds: tuple[float, float]
     stability_strict: bool
     amp_ema_momentum: float

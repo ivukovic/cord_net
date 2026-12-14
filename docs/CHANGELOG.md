@@ -159,3 +159,4 @@ identical to the v0.3.1 contract:
 - 2026-12-14: Fixed-frequency ablation (15 seeds) recorded: in-dist gain needs learned omega; held-out gain does not.
 - 2026-12-14: excitation_scaling "constant" (RMS-matched, per-mode scaling removed) + amplitude logging in assoc_recall; excitation ablation pre-registered.
 - 2026-12-14: Excitation-scaling ablation (15 seeds x 2 arms) recorded: per-mode omega^2 scaling carries both Phase 3.z effects.
+- 2026-12-14: excitation_scaling "calibrated" (equal simulated per-mode response), per-mode amplitude logging, --precision flag in assoc_recall; equal-response control pre-registered. 111 tests pass.

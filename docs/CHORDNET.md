@@ -1512,6 +1512,18 @@ measured for the $\omega^2$ arms. Next isolation, if pursued: log per-mode ampli
 $\omega^2$ arms, and test whether equal per-mode response amplitude alone (any scaling that
 equalises $x_i$) reproduces the gain.
 
+**Equal-response control (pre-registered 2026-12-14).** `excitation_scaling: calibrated`: fixed
+per-mode $s_i$ chosen at init so that every mode of the uncoupled bank has the same simulated
+RMS response to $s_i \tanh(\mathcal N(0,1))$ per token (200 tokens, own RNG, no global RNG
+consumed), equal to the mean response under $\omega^2$. At init (assoc config) per-mode response
+max/min ratio: $\omega^2$ 3.3, constant 27, calibrated 1.0. Arm: calibrated + fixed $\omega$,
+seeds 0-14, CPU FP32, compared with $\omega^2$+fixed and constant+fixed. Primary endpoint:
+held-out P2/G10 paired difference $\omega^2$+fixed - calibrated+fixed; secondary in-dist P8/G10.
+Rule: if the interval contains 0 and calibrated+fixed - constant+fixed is positive, balanced
+per-mode response is the mechanism (absence of difference, not proof of equivalence). Logged:
+per-mode end-of-sequence $x$ RMS, drive scale and $\omega$. Diagnostic only (no endpoint):
+$\omega^2$+fixed seeds 0-4 rerun on GPU FP32 for per-mode amplitudes.
+
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
 seeds, and train 3-20x faster per token. ChordNet does not show an advantage on this

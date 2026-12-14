@@ -62,6 +62,10 @@ class OscillatorBank(nn.Module):
         self.zeta_raw = nn.Parameter(_inverse_softplus(zeta0 - cfg.zeta_min))
         smin, smax = cfg.excitation_scale_bounds
         self.register_buffer("constant_scale", (omega0**2).clamp(smin, smax).mean(), persistent=False)
+        calibrated = torch.ones(n)
+        if cfg.excitation_scaling == "calibrated":
+            calibrated = self._calibrated_scale(omega0, zeta0, (omega0**2).clamp(smin, smax))
+        self.register_buffer("calibrated_scale", calibrated, persistent=False)
         self._enforce(
             worst_case_coupled_omega_dt(cfg.omega_max, cfg.kappa, n, cfg.dt) < self.coupled_limit,
             "worst-case coupled omega*dt "
@@ -86,6 +90,8 @@ class OscillatorBank(nn.Module):
             return torch.ones_like(self.omega)
         if self.cfg.excitation_scaling == "constant":
             return self.constant_scale * torch.ones_like(self.omega)
+        if self.cfg.excitation_scaling == "calibrated":
+            return self.calibrated_scale
         smin, smax = self.cfg.excitation_scale_bounds
         return (self.omega**2).clamp(smin, smax)
 
@@ -95,6 +101,32 @@ class OscillatorBank(nn.Module):
         if self.cfg.stability_strict:
             raise ValueError(msg)
         warnings.warn(msg, RuntimeWarning, stacklevel=3)
+
+    @torch.no_grad()
+    def _response_rms(self, omega: torch.Tensor, zeta: torch.Tensor, scale: torch.Tensor,
+                      tokens: int = 200, batch: int = 64) -> torch.Tensor:
+        """Per-mode RMS of x for the uncoupled bank driven by s * tanh(N(0,1)) per token.
+
+        Uses its own generator so model initialisation consumes no global RNG.
+        """
+        gen = torch.Generator().manual_seed(0)
+        x = torch.zeros(batch, omega.numel())
+        v = torch.zeros_like(x)
+        sq = torch.zeros(omega.numel())
+        for t in range(tokens):
+            force = scale * torch.tanh(torch.randn(batch, omega.numel(), generator=gen))
+            for _ in range(self.cfg.substeps):
+                v = v + self.cfg.dt * (force - 2 * zeta * omega * v - omega**2 * x)
+                x = x + self.cfg.dt * v
+            if t >= tokens // 2:
+                sq += x.pow(2).mean(0)
+        return (sq / (tokens - tokens // 2)).sqrt()
+
+    def _calibrated_scale(self, omega: torch.Tensor, zeta: torch.Tensor, omega2: torch.Tensor) -> torch.Tensor:
+        smin, smax = self.cfg.excitation_scale_bounds
+        target = self._response_rms(omega, zeta, omega2).mean()
+        unit = self._response_rms(omega, zeta, torch.ones_like(omega))
+        return (target / unit).clamp(smin, smax)
 
     @torch.no_grad()
     def stability_diagnostics(self, k: torch.Tensor | None) -> dict[str, float]:

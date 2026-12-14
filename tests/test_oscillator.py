@@ -332,3 +332,20 @@ def test_constant_excitation_is_one_scalar_matching_mean_init_scale():
     const = OscillatorBank(dataclasses.replace(cfg, excitation_scaling="constant")).excitation_scale()
     assert torch.allclose(const, const[0].expand_as(const))
     assert torch.allclose(const.mean(), per_mode.mean())
+
+
+def test_calibrated_excitation_equalises_simulated_response():
+    import dataclasses
+    from chordnet import load_config
+    from chordnet.oscillator import OscillatorBank
+
+    cfg = dataclasses.replace(load_config("configs/assoc.yaml").model.oscillator, excitation_scaling="calibrated")
+    torch.manual_seed(0)
+    state = torch.random.get_rng_state()
+    bank = OscillatorBank(cfg)
+    torch.manual_seed(0)
+    ref = OscillatorBank(dataclasses.replace(cfg, excitation_scaling="omega2"))
+    assert torch.equal(bank.zeta_raw, ref.zeta_raw)  # calibration consumes no global RNG
+    rms = bank._response_rms(bank.omega, bank.zeta, bank.excitation_scale())
+    assert (rms.max() / rms.min()) < 1.05
+    del state

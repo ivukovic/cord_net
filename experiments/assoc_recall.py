@@ -79,6 +79,9 @@ def final_stability(model, task, device, precision) -> dict | None:
     out["x_rms"] = state.x.pow(2).mean().sqrt().item()
     out["v_rms"] = state.v.pow(2).mean().sqrt().item()
     out["drive_scale_mean"] = model.bank.excitation_scale().mean().item()
+    out["x_rms_per_mode"] = state.x.pow(2).mean(0).sqrt().tolist()
+    out["drive_scale_per_mode"] = model.bank.excitation_scale().tolist()
+    out["omega"] = model.bank.omega.tolist()
     return out
 
 
@@ -153,6 +156,7 @@ def main() -> None:
     p.add_argument("--seeds", type=int, nargs="+", default=[0])
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--device", default=None)
+    p.add_argument("--precision", default=None, choices=("fp32", "bf16"))
     p.add_argument("--tag", default="")
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
     args = p.parse_args()
@@ -163,7 +167,7 @@ def main() -> None:
         section, field = key.split(".")
         sub = dataclasses.replace(getattr(cfg.model, section), **{field: yaml.safe_load(value)})
         cfg = dataclasses.replace(cfg, model=dataclasses.replace(cfg.model, **{section: sub}))
-    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device)) if v is not None}
+    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device), ("precision", args.precision)) if v is not None}
     if overrides:
         cfg = dataclasses.replace(cfg, train=dataclasses.replace(cfg.train, **overrides))
     device = resolve_device(cfg.train.device)
