@@ -1,0 +1,1758 @@
+# ChordNet — Intelligence Through Vibration
+
+## Unified Research Document: Philosophy, Strategy, Specification and Implementation Contract
+
+**Version:** 0.3.1 (unified)\
+**Date:** 2026-12-12\
+**Status:** Normative. This is the only governing document of the project.
+
+------------------------------------------------------------------------
+
+## How this document is organized
+
+| Part | Content | Role |
+|---|---|---|
+| **P** | Fundamental Research Philosophy | enduring research direction and design principles |
+| **C** | Challenge the Conventional LLM Paradigm | research ambition, experimental ladder, research discipline |
+| **S** | Specification and Implementation Contract (§1–§20, Appendix A) | **binding** mathematical and engineering contract |
+| **B** | Conflict register | recorded conflicts between P/C and S, with status |
+| **D** | Owner decisions on direction | strategic decisions that order the work |
+| **H** | Document history | sources and supersession |
+
+### Precedence rules
+
+1. **Part S is the single source of truth for implementation.** Code (`src/chordnet`),
+   configuration (`configs/*.yaml`) and tests (`tests/`) implement exactly Part S.
+   An equation, state, default or invariant changes first in Part S, then in code,
+   configuration and tests in the same commit.
+2. **Parts P and C govern direction, not equations.** They decide what is worth
+   investigating and how evidence is judged. They never silently change Part S.
+3. **Conflicts are recorded, not resolved silently.** When P or C conflicts with S,
+   the conflict is entered in Part B with a proposed resolution and decided
+   explicitly by the project owner (P §7).
+4. **New mechanisms** suggested by P or C enter Part S as named experimental variants
+   with a mathematical definition, a configuration switch, tests, an ablation and a
+   documented compute and memory cost (P §7, S §4.10).
+5. Everything else in `docs/` (changelog, phase evidence, archive) is non-normative.
+
+### Section references
+
+- `P§n`, `C§n`: sections of Parts P and C (headings carry the prefix).
+- `§n` without prefix: Part S (stable numbering, used in code and tests).
+
+------------------------------------------------------------------------
+
+# Part P. Fundamental Research Philosophy (v1.0)
+
+*Governing research direction. Source: `docs/archive/ChordNet_Fundamental_Research_Philosophy_v1.0.md`.*
+
+
+## P1. Core premise
+
+ChordNet explores a different computational paradigm for artificial intelligence: information processing through dynamic vibrational systems.
+
+The physical world contains many forms of oscillation, vibration, waves, fields, resonance, synchronization, interference, and coupled dynamics. These phenomena provide a rich conceptual and mathematical foundation for investigating new ways to represent, transform, retain, and retrieve information.
+
+ChordNet asks:
+
+> Can useful forms of computation and learning emerge from systems whose internal information is represented and processed through interacting vibrational states?
+
+This is a research hypothesis, not an established scientific conclusion. Its value must be demonstrated through mathematical analysis and controlled experiments.
+
+## P2. What ChordNet is — and is not
+
+ChordNet is a **sound- and vibration-inspired computational architecture**.
+
+It is not:
+- a digital guitar;
+- a simulation of a conventional musical instrument;
+- a model constrained by human hearing;
+- an implementation of Western music theory;
+- a neural network that merely adds oscillators as decoration;
+- a claim that every physical phenomenon is literally the same kind of vibration.
+
+Musical terms such as *string*, *chord*, and *harmony* are intuitive names for computational concepts. They do not impose musical constraints.
+
+The architecture must be free to discover useful relationships that have no direct equivalent in musical intervals, acoustic instruments, or human auditory perception.
+
+## P3. Foundational concepts
+
+### P3.1 Vibration and dynamic state
+
+Information may be represented by a system's evolving state rather than only by static scalar activations.
+
+A basic oscillator state can include displacement and velocity:
+
+\[
+S_i(t)=\{x_i(t),v_i(t)\}
+\]
+
+Future variants may use richer state representations, including phase, envelopes, frequency trajectories, and additional latent dynamic variables.
+
+### P3.2 Frequency
+
+Frequency describes the temporal behavior of an oscillatory process.
+
+ChordNet must not assume that each computational element has only one immutable frequency. Fixed natural frequencies are a useful baseline; learned, adaptive, context-dependent, and time-varying frequency behavior are valid research directions.
+
+### P3.3 Amplitude
+
+Amplitude describes the magnitude or intensity of an oscillatory state. Its role in information representation must be investigated independently from frequency and phase.
+
+Normalization must prevent low-frequency or high-amplitude components from dominating merely because of parameterization or numerical scale.
+
+### P3.4 Phase
+
+Phase describes the relative position of oscillatory processes in their cycles. Phase relationships may carry information that cannot be represented by frequency or amplitude alone.
+
+Phase estimation must handle near-zero amplitude carefully, because phase becomes ill-conditioned when the oscillatory magnitude approaches zero.
+
+### P3.5 Resonance
+
+Resonance describes enhanced interaction or response under particular relationships between dynamic processes.
+
+ChordNet must not restrict resonance to conventional musical intervals or a fixed list of integer ratios. Such ratios may be used as one experimental baseline, but the architecture should support:
+- continuous frequency-compatibility functions;
+- non-harmonic relationships;
+- multiple resonance bands;
+- context-dependent resonance;
+- learned resonance kernels;
+- phase-sensitive resonance.
+
+### P3.6 Interference and modulation
+
+Interactions may produce constructive or destructive effects, beats, envelopes, modulation, synchronization, phase drift, and other emergent patterns.
+
+These mechanisms should be investigated as computational operations, not assumed to be useful merely because they occur in acoustics.
+
+### P3.7 Coupling and interaction
+
+The behavior of one oscillator may depend on the states of other oscillators.
+
+Coupling may be symmetric or explicitly directed; static or dynamic; local, sparse, low-rank, or dense; linear or nonlinear; dependent on input, context, state, frequency, or phase.
+
+Each coupling family must have a precise mathematical definition and tests for its intended properties.
+
+### P3.8 Memory
+
+Memory should represent information from prior interactions in a form that can influence future processing.
+
+The research direction includes selective writing, erasing, retrieval, persistence, reactivation, and potentially distributed memory encoded in stable or recurring dynamic patterns.
+
+A memory mechanism is not complete unless the architecture defines what is written, when and how it is written, what can be erased or overwritten, how memory is read, how retrieved information affects computation, and how memory behaves across sequence and document boundaries.
+
+### P3.9 Emergence and self-organization
+
+ChordNet should allow useful collective patterns to emerge from interactions among simpler dynamic components.
+
+The architecture must not hard-code the answer to what a useful vibrational pattern looks like. Learning should be able to discover useful frequency relationships, synchronization, resonance structures, and interaction patterns.
+
+Emergence must be evaluated through measurable behavior and controlled ablations, not asserted from visualizations alone.
+
+## P4. The computational hypothesis
+
+> A sufficiently expressive and trainable system of interacting vibrational states may learn useful representations and computational behaviors through the dynamics of frequency, amplitude, phase, resonance, interference, coupling, and memory.
+
+This hypothesis leads to testable questions:
+
+1. Can vibrational state trajectories encode useful information more effectively than static activations in selected tasks?
+2. Do phase relationships add measurable value beyond amplitude and frequency?
+3. Can learned resonance relationships improve information routing or representation?
+4. Can dynamic coupling discover useful relationships that fixed connectivity cannot?
+5. Can persistent, selective memory emerge from recurring or stabilized dynamic patterns?
+6. Can the system perform associative recall and sequence modeling competitively under controlled parameter, compute, and time budgets?
+7. Which components provide measurable benefits, and which add complexity without benefit?
+
+Negative results are valid and valuable. The project must preserve them.
+
+## P5. Design principles
+
+### Principle 1 — No musical constraints
+
+Do not constrain oscillator counts, frequencies, ratios, phases, or interactions to what a human can play, hear, or recognize.
+
+### Principle 2 — Discover, do not prescribe
+
+Prefer mechanisms that allow learning to discover useful patterns over manually defining those patterns in advance.
+
+### Principle 3 — Physics-inspired, not physics-claimed
+
+Use established mathematical tools from oscillators, waves, dynamical systems, and signal processing where appropriate. Clearly distinguish physically established equations, mathematical abstractions, engineering approximations, and speculative architectural hypotheses.
+
+Do not claim that a computational analogy is a literal physical model unless its assumptions justify that claim.
+
+### Principle 4 — Mathematical contracts before implementation
+
+Every mechanism must specify state variables, update equations, parameter domains, numerical integration method, stability assumptions, boundary and reset behavior, computational and memory complexity, and tests that verify the contract.
+
+### Principle 5 — Numerical stability is mandatory
+
+Creative architectural freedom does not remove numerical constraints. Frequency bounds, coupling strength, integration step size, state normalization, and precision must be designed and tested together.
+
+### Principle 6 — Scalability is part of the architecture
+
+Dense pairwise interactions may be useful for small experiments but can become prohibitively expensive. The design should support structured, sparse, low-rank, blockwise, or approximate mechanisms without changing the research question silently.
+
+### Principle 7 — Baselines and ablations are mandatory
+
+Compare against appropriate GRU and Transformer baselines. Use parameter-matched and compute/time-aware comparisons. Ablate frequency, phase, resonance, coupling, chord features, and memory independently.
+
+### Principle 8 — Evidence over narrative
+
+Do not claim that ChordNet learns, reasons, remembers, or performs better unless the relevant behavior has been measured. Record configurations, seeds, hardware, software versions, failures, and results.
+
+## P6. Research roadmap
+
+The foundational philosophy guides the long-term research program, but it does not override the staged implementation plan.
+
+### Stage A — Validate the dynamical substrate
+
+Validate oscillator equations, integration, frequency bounds, damping, coupling, resonance, phase calculations, normalization, and stability.
+
+### Stage B — Validate information flow
+
+Demonstrate that input signals can reliably excite the system, that state changes are differentiable, and that useful information can be decoded from the resulting dynamics.
+
+### Stage C — Validate memory
+
+Test selective write, erase, read, persistence, reset, and associative recall.
+
+### Stage D — Validate learning
+
+Train on controlled synthetic tasks and compare with GRU and Transformer baselines.
+
+### Stage E — Explore richer vibrational dynamics
+
+Introduce separately switchable experiments for context-dependent frequency, phase-sensitive coupling, continuous and learned resonance kernels, multiple resonance bands, beat and envelope features, nonlinear and higher-order interactions, and self-organizing dynamic structures.
+
+### Stage F — Scale and evaluate
+
+Measure quality, parameter count, FLOPs where available, wall-clock time, throughput, peak VRAM, and scaling behavior.
+
+Do not introduce all advanced mechanisms simultaneously. Each extension must be independently testable and comparable to the validated baseline.
+
+## P7. Relationship to the ChordNet implementation specification
+
+This document defines the enduring research philosophy. It does not replace the versioned mathematical and implementation specification.
+
+The implementation specification remains responsible for exact equations, configuration keys, tensor shapes, initialization, numerical constraints, state lifecycle, tests, and experiment protocols.
+
+When a proposed implementation conflicts with this philosophy, record the conflict and evaluate it explicitly. Do not silently change the implementation contract.
+
+When the philosophy suggests a new mechanism, introduce it as a named experimental variant with a mathematical definition, a configuration switch, tests, an ablation, and a documented compute and memory cost.
+
+The initial fixed-frequency, harmonic-baseline implementation is a controlled starting point, not the final definition of ChordNet.
+
+## P8. Project statement
+
+**ChordNet — Intelligence Through Vibration**
+
+ChordNet investigates artificial intelligence through the computational principles of vibration, frequency, amplitude, phase, resonance, interference, coupling, memory, and emergent dynamic patterns.
+
+It is not designed to imitate music. It is designed to investigate whether interacting vibrational systems can become a useful foundation for learning and information processing.
+
+**The system should discover its own useful patterns. We define the dynamics, provide the learning process, and let experiments determine what works.**
+
+## P9. Short principle for project README
+
+> ChordNet is a sound- and vibration-inspired AI research architecture. It explores information processing through interacting oscillatory states, frequency, amplitude, phase, resonance, interference, dynamic coupling, and emergent patterns. Musical terminology is metaphorical, not restrictive. The goal is to discover whether learned vibrational dynamics can support useful computation, representation, and memory. All architectural claims are hypotheses to be validated through reproducible experiments.
+
+---
+
+# Part C. Challenge the Conventional LLM Paradigm (v1.0)
+
+*Strategic research direction. Source: `docs/archive/ChordNet_Challenge_the_Conventional_LLM_Paradigm_v1.0.md`.*
+
+
+## C1. The ambition
+
+ChordNet aims to challenge the dominant computational paradigm used by modern large language models (LLMs).
+
+The goal is not merely to build a Transformer variant with oscillator-inspired components. The goal is to investigate whether a fundamentally different computational substrate—based on vibration, frequency, amplitude, phase, resonance, interference, dynamic coupling, and persistent state—can learn useful representations, memory, prediction, and eventually language.
+
+The project should be ambitious in its research questions and strict in its evidence.
+
+**We are not trying to make a slightly different LLM. We are testing whether language intelligence can emerge from a different computational architecture.**
+
+This is a research ambition, not a claim that ChordNet currently matches or surpasses existing LLMs.
+
+## C2. What exactly are we challenging?
+
+Modern LLMs are not all identical, but a common architecture uses:
+- tokenization and token embeddings;
+- stacked neural network blocks;
+- attention or related sequence-mixing mechanisms;
+- learned projections and nonlinear transformations;
+- positional or sequence information;
+- autoregressive next-token prediction;
+- trained parameters and runtime caches/state.
+
+ChordNet should investigate alternative mechanisms for the underlying computational functions.
+
+| Common LLM function | ChordNet research hypothesis |
+|---|---|
+| Token representation | Excitation of a distributed vibrational state |
+| Sequence mixing / attention | Resonance, interference, and dynamic coupling |
+| Positional information | Temporal evolution, phase, and state history |
+| Intermediate representations | Collective oscillator and chord states |
+| Runtime context | Persistent, selectively updated dynamic memory |
+| Information routing | Learned resonance and context-dependent coupling |
+| Sequence prediction | Readout from the evolving vibrational system |
+
+This table is a research map, not a claim that the mechanisms are already equivalent in capability.
+
+## C3. Core research questions
+
+The project should answer these questions experimentally:
+
+1. Can a vibrational dynamical system learn useful representations from sequences?
+2. Can resonance and coupling perform useful information-mixing functions without conventional self-attention?
+3. Can phase carry useful information beyond amplitude and frequency?
+4. Can a system learn its own resonance relationships rather than relying on predefined harmonic ratios?
+5. Can persistent vibrational state support long-context memory and associative recall?
+6. Can dynamic frequency and coupling adapt to context without destabilizing the system?
+7. Can ChordNet learn language structure from raw token sequences?
+8. Can it generate coherent text autoregressively?
+9. How does its quality scale with data, parameters, compute, context length, and training time?
+10. Which tasks reveal genuine strengths or weaknesses relative to GRU and Transformer baselines?
+
+## C4. Do not copy the Transformer inside the oscillator model
+
+A critical project rule:
+
+Do not quietly reintroduce conventional attention, Transformer blocks, or a large conventional sequence model as the actual computational engine while keeping oscillators as a decorative front end.
+
+Hybrid models are allowed as explicit research baselines or later experiments, but they must be labeled honestly:
+- pure ChordNet;
+- ChordNet with conventional readout;
+- Transformer baseline;
+- hybrid Transformer–ChordNet.
+
+The pure architecture must be evaluated independently.
+
+## C5. Experimental ladder
+
+### Experiment 1 — Dynamical information processing
+
+**Question:** Can input sequences be encoded in oscillator dynamics and decoded reliably?
+
+Tasks:
+- signal reconstruction;
+- delayed signal prediction;
+- sequence classification;
+- temporal pattern discrimination.
+
+Ablations:
+- amplitude only;
+- frequency only;
+- phase only;
+- amplitude + frequency;
+- amplitude + frequency + phase;
+- fixed versus dynamic coupling.
+
+### Experiment 2 — Associative memory
+
+**Question:** Can vibrational state retain and retrieve information?
+
+Tasks:
+- key-value associative recall;
+- delayed recall;
+- increasing number of stored pairs;
+- distractor interference;
+- variable query delay.
+
+Metrics:
+- exact-match accuracy;
+- retrieval accuracy by memory load;
+- error versus delay;
+- memory-state saturation;
+- latency and compute.
+
+### Experiment 3 — Sequence modeling
+
+**Question:** Can ChordNet learn statistical structure in token sequences?
+
+Start with small character-level corpora and synthetic grammars. Evaluate:
+- next-token cross-entropy;
+- perplexity where tokenizer-compatible;
+- sequence length generalization;
+- sample coherence using both quantitative and carefully documented qualitative evaluation.
+
+Tiny Shakespeare is suitable as a smoke test, not as evidence of general language competence.
+
+### Experiment 4 — Pure ChordNet language model
+
+**Question:** Can the vibrational architecture perform autoregressive language modeling without Transformer attention?
+
+Requirements:
+- explicit token-to-excitation mapping;
+- defined oscillator state update;
+- defined coupling and resonance;
+- defined memory read/write;
+- defined decoder;
+- autoregressive generation loop;
+- reproducible training and evaluation.
+
+Report parameter count, training tokens, compute, wall-clock time, throughput, peak VRAM, and quality.
+
+### Experiment 5 — Scaling and comparison
+
+Compare pure ChordNet with GRU and small causal Transformer baselines.
+
+Use:
+1. parameter-matched comparisons;
+2. compute-aware comparisons;
+3. wall-clock comparisons;
+4. identical data and evaluation splits;
+5. multiple random seeds for final claims.
+
+Track performance against:
+- training data size;
+- number of oscillators;
+- hidden/readout dimension;
+- sequence length;
+- memory capacity;
+- training compute.
+
+Do not infer superiority from a single small task or one metric.
+
+## C6. What would count as a meaningful breakthrough?
+
+A meaningful result does not require beating a frontier LLM immediately.
+
+Evidence of progress could include:
+- learning a nontrivial sequence task without attention;
+- robust associative recall from persistent dynamic state;
+- useful phase-sensitive computation demonstrated by ablation;
+- learned resonance relationships that outperform fixed resonance on a controlled task;
+- better long-delay recall at comparable parameter or compute budgets;
+- competitive small-scale language modeling with a distinct computational mechanism;
+- a favorable scaling or energy profile supported by measurements.
+
+A negative result is also useful if it identifies a clear limitation.
+
+## C7. Research discipline
+
+The following rules are mandatory:
+
+- Do not claim that ChordNet is better than Transformers without direct evidence.
+- Do not claim that a component is responsible for a result without ablation.
+- Do not compare perplexity across incompatible tokenizers or datasets.
+- Report parameter count and compute, not just model size.
+- Record failed runs and numerical instability.
+- Keep the pure ChordNet result separate from hybrid results.
+- Preserve the exact configuration, seed, code revision, and hardware for every reported experiment.
+- Do not scale before the small model has passed mathematical and learning tests.
+
+## C8. Immediate next steps
+
+The current implementation work should continue in sequence:
+
+1. Complete Phase 1 mathematical and numerical validation.
+2. Complete Phase 2 minimal learning experiments.
+3. Implement and evaluate associative recall.
+4. Establish GRU and small Transformer baselines.
+5. Test sequence modeling with a small corpus.
+6. Only then begin a pure ChordNet language-model experiment.
+
+The strategic ambition does not justify skipping validation. A failed mathematical foundation would invalidate later language-model results.
+
+## C9. Project declaration
+
+**ChordNet is an attempt to challenge the conventional LLM paradigm by investigating intelligence through vibration.**
+
+We will test whether information can be represented, mixed, remembered, and transformed through interacting vibrational states rather than relying on the standard Transformer computational recipe.
+
+We do not assume that this approach will win. We intend to find out.
+
+**Build a different computational system. Measure what it can do. Let the evidence decide.**
+
+## C10. Precision of claims in architectural comparisons
+
+*Owner addendum, 2026-12-12. Binding for this document and public descriptions.*
+
+**Matrix operations.** ChordNet does not avoid matrix multiplication: embedding,
+projections, gates, the Gram matrix, coupling, chord projection, memory and decoder
+all use matrix operations. The difference from a Transformer is how information is
+mixed and how context is carried through the system state, not the absence of
+matrix computation.
+
+**Memory complexity.** With a fixed state dimension, ChordNet's state memory is O(1)
+in the processed sequence length T. Total memory is not O(1): it depends on N, batch
+size, the autograd graph, checkpointing and the coupling implementation. Dense
+coupling can need O(N²) memory or compute; state this cost separately from any
+constant-state claim.
+
+**Compute and parallelism.** Full self-attention typically costs O(T²) in sequence
+length, with a KV cache that grows with T during autoregressive inference. ChordNet's
+state transport can be linear in T when the per-token cost is bounded, but dynamic
+coupling and multi-substep integration are expensive, and a gate computed from the
+previous state cannot automatically be treated as a parallel scan. Do not claim better
+complexity without measuring total cost, including N, substeps, coupling density and
+sequence length.
+
+**Temporal structure.** Do not describe a Transformer as having no temporal
+structure: positional encodings, the causal mask and token order give it position
+and order. The precise difference: ChordNet tries to carry part of the temporal
+information in the evolution of a dynamical state (phase, velocity, damping, coupling)
+instead of relying only on explicit positional representations and attention over
+previous tokens.
+
+**Physical interpretability.** ChordNet offers dynamical-systems diagnostics (energy,
+spectrum, frequencies, phase relations, damping, integration stability). Do not claim
+such diagnostics are meaningless for Transformers; spectral and other analyses apply
+to standard networks too. In ChordNet these quantities are built into the model
+definition and its dynamics.
+
+**Resonance and novelty.** Frequency- and context-dependent resonant routing, phase
+features and their combination with memory are potentially important contributions.
+Do not claim that standard models have no equivalent without a systematic literature
+review. Limit novelty claims to the precisely defined combination of mechanisms and
+support them by comparison with the closest work, including oscillator RNNs (e.g.
+coRNN, UnICORNN, LinOSS) and SSM/LRU approaches.
+
+---
+
+# Part S. Specification and Implementation Contract (v0.3.1)
+
+*Binding contract for code, configuration and tests. Section numbers §1-§20 are
+referenced from code and tests and must stay stable.*
+
+
+## 1. Purpose and research stance
+
+### 1.1 Foundational principle
+
+Defined in Part P (P1-P3, P5) and Part C (C1-C4); not repeated here. Consequences for
+this contract: musical terms are metaphors; the harmonic-ratio set is one configurable
+`resonance.kind` behind a tested interface (§4.3.1), not a definition of resonance;
+new interaction mechanisms enter as named variants (§4.10); the pure architecture
+is evaluated separately from hybrids (C§4).
+Working rules for AI research collaborators (critical review, falsifiable experiments,
+one mechanism at a time, labelled evidence levels) are in
+`docs/archive/ChordNet_Claude_Research_Brief_Pulse_Chord_CNRM_v0.1.md`; they do not
+change this contract.
+
+### 1.2 Research stance
+
+ChordNet investigates whether information processing based on interacting dynamic
+oscillators, harmonic relationships, chord representations, and persistent
+selective memory can provide useful alternatives or complements to conventional
+sequence models.
+
+This document defines an implementable, testable architecture. It does **not**
+claim that ChordNet is superior to GRU, LSTM, or Transformer models. Such claims
+require controlled experiments.
+
+The implementation must prioritize: 1. mathematical correctness; 2. numerical
+stability; 3. bounded and usable memory; 4. computational and memory scalability;
+5. reproducible experiments; 6. fair baseline comparisons.
+
+Do not fabricate results, benchmark numbers, or claims. Every reported result must
+come from an executed experiment with recorded configuration, seed, hardware, and
+software versions.
+
+### 1.3 Notation
+
+| Symbol | Meaning |
+|---|---|
+| $N$ | number of oscillators ("strings") |
+| $B$ | batch size |
+| $e_t \in \mathbb{R}^{E}$ | token embedding |
+| $g_t = [e_t;\ \hat x_{t-1}] \in \mathbb{R}^{E+N}$ | **gate context** (input of the coupling gate and of any frequency modulation) |
+| $c_t \in \mathbb{R}^{d_c}$ | **pair-feature representation** (output of §5, `PairFeatures`); never an input of the gate |
+| $m_t \in \mathbb{R}^{d_m}$ | persistent memory before the write of token $t$ |
+| $\epsilon^{\text{erase}}_t$ | memory erase gate (code: `erase`); distinct from $e_t$ |
+| $h = \Delta t$ | integration substep; $S$ substeps per token |
+
+## 2. Hardware and software environment
+
+### 2.1 Target hardware
+
+Primary development target: laptop with NVIDIA GeForce RTX 5070 Laptop GPU. Do not
+hard-code VRAM capacity. Detect it at runtime.
+
+At startup, record: GPU name and compute capability; total and currently free VRAM;
+CUDA and cuDNN versions; PyTorch version; CPU model and system RAM; selected
+precision mode.
+
+The model must support CUDA and CPU fallback. CUDA OOM must be caught at the
+training orchestration level, logged, and handled by reducing batch size or
+sequence length where configured. Do not silently skip failed experiments.
+
+Device choice is an empirical matter: for small $N$ the per-token loop is
+kernel-launch bound and CPU may be faster than CUDA. Record the device used.
+
+### 2.2 Numerical precision
+
+- Keep oscillator states `x`, `v`, persistent memory `m`, the amplitude statistics
+  `x_ema`, `v_ema` and the coupling state `gate_ema` in FP32.
+- Keep sensitive accumulations, energy diagnostics, Laplacian construction, the
+  coupling Gram matrix, and stability calculations in FP32 (diagnostics may use FP64).
+- Use BF16 autocast for eligible linear layers and projections when supported
+  (CUDA with BF16 support). Otherwise run FP32 and record the resolved mode.
+- FP16 may be offered as an optional fallback, with gradient scaling.
+- Never allow autocast to silently downcast persistent state updates.
+- Tests assert state dtypes.
+
+### 2.3 Dependencies
+
+Declare all runtime and development dependencies in `pyproject.toml`. At minimum:
+`torch`, `numpy`, `PyYAML`, `pytest`, `tqdm`, `matplotlib`. `psutil` is optional
+(profiling extra) and used for system-RAM metadata when installed. Record exact
+versions in experiment outputs.
+
+## 3. Architecture overview
+
+For each token $t$, ChordNet performs:
+
+1. token embedding $e_t$;
+2. input excitation $u_t = U e_t$;
+3. dynamic coupling $K_t$ from the gate context $g_t = [e_t;\ \hat x_{t-1}]$,
+   **once per token**;
+4. oscillator integration over $S$ substeps with $K_t$ fixed;
+5. amplitude normalization, chord feature construction and projection to $c_t$;
+6. memory read from $m_t$, then memory write/erase producing $m_{t+1}$;
+7. decoder projection to vocabulary logits.
+
+The recurrent state carried between tokens is
+`x, v, m, x_ema, v_ema, gate_ema, gate_ready`. Its initialization, row reset,
+and chunk-boundary behavior are defined in §7.
+
+## 4. Mathematical model
+
+### 4.1 Oscillator parameters
+
+For $N$ oscillators, $x_t, v_t \in \mathbb{R}^N$ are displacement and velocity.
+Each oscillator has a learned natural frequency $\omega_i$ and damping $\zeta_i$:
+
+$$\omega_i = \omega_{\min} + (\omega_{\max} - \omega_{\min})\,\sigma(a_i),
+\qquad \omega_{\max} = \alpha\,\frac{2}{\Delta t},\quad 0 < \alpha < 1$$
+
+$$\zeta_i = \zeta_{\min} + \operatorname{softplus}(d_i)$$
+
+- $\sigma$ is the logistic sigmoid. The cap holds for every parameter value, so
+  $\omega_i \Delta t \le 2\alpha$ during training, not only at initialization.
+- Default $\alpha = 0.8$ (config `omega_max_factor`). With $\Delta t = 0.005$:
+  $\omega_{\max} = 320$, $\omega_{\max}\Delta t = 1.6$.
+- $\zeta_i$ has no upper bound in v0.3.1 (see §4.7 and Appendix A).
+- Initialization: §15. Log the distribution of learned frequencies and damping
+  during training to detect collapse or pathological concentration.
+
+### 4.2 Input excitation and coupling force
+
+Let $U(e_t) \in \mathbb{R}^N$ be the learned input projection. The force is
+
+$$F_t = s \odot \tanh(U e_t) - \kappa L_t x$$
+
+with the excitation scale $s$ from §4.6.
+
+**Important:** the linear coupling term stays outside `tanh`. Do not implement
+`tanh(U(e) - κLx)`. Keeping the coupling linear preserves the Laplacian structure
+and the fixed-coupling energy analysis (§4.8).
+
+### 4.3 Natural resonance compatibility
+
+#### 4.3.1 Resonance interface (contract for every kind)
+
+A resonance model maps frequencies to a compatibility matrix:
+
+$$R = \mathcal{R}(\omega),\qquad \omega \in \mathbb{R}^N_{>0},\ R \in \mathbb{R}^{N\times N}$$
+
+Every implementation must satisfy, and `tests/test_resonance_contract.py` checks
+for every implemented kind:
+
+1. symmetry $R_{ij} = R_{ji}$;
+2. zero diagonal $R_{ii} = 0$;
+3. finite values (no NaN/Inf), including extreme and equal frequencies;
+4. range $0 \le R_{ij} \le 1$;
+5. equal frequencies give equal affinity for every pair, at least as large as
+   any pair with a ratio strictly between 1 and 2;
+6. ratio invariance: $R$ for ratio $q$ equals $R$ for ratio $1/q$;
+7. permutation equivariance;
+8. differentiability with respect to $\omega$ (finite, nonzero gradients);
+9. determinism for fixed parameters;
+10. FP32 output under autocast.
+
+#### 4.3.2 Configuration and kinds
+
+```yaml
+resonance:
+  kind: harmonic_baseline        # harmonic_baseline | continuous_kernel | learned
+  harmonic_ratios: [1, 2, 3, 4, 5]
+  temperature: 0.05              # tau_r
+  sigma: 0.2                     # initial value of the learnable bandwidth sigma_r
+  sigma_min: 0.001               # floor of sigma_r
+```
+
+| kind | status in v0.3.1 |
+|---|---|
+| `harmonic_baseline` | implemented (§4.3.3) |
+| `continuous_kernel` | declared; continuous function of frequency distance; **not implemented** |
+| `learned` | declared; learned compatibility; **not implemented** |
+
+Building a declared but unimplemented kind raises `NotImplementedError` naming
+the kind. Unknown kinds are rejected by configuration validation. There is no
+silent fallback to another model.
+
+#### 4.3.3 `harmonic_baseline`
+
+Symmetric ratio set, deduplicated ($|H_s| = 9$ for the default):
+
+$$H_s = H \cup \{1/q : q \in H\}$$
+
+Soft-min distance with offset (implemented with `logsumexp`):
+
+$$d_{ij} = -\tau_r \log \sum_{q \in H_s} \exp\!\left(-\frac{\left|\log(\omega_i/\omega_j) - \log q\right|}{\tau_r}\right) + \tau_r \log|H_s|$$
+
+Affinity with learnable bandwidth:
+
+$$R_{ij} = \exp(-d_{ij}/\sigma_r),\qquad \sigma_r = \sigma_{\min} + \operatorname{softplus}(s_\sigma),\qquad R_{ii} = 0$$
+
+Properties: since the soft-min is at most $\tau_r \log|H_s|$ below the hard minimum,
+$d_{ij} \ge 0$ and $R_{ij} \in (0, 1]$. For an exact harmonic ratio
+$d_{ij} \approx \tau_r \log|H_s|$, so the attainable maximum is
+$R \approx \exp(-\tau_r\log|H_s|/\sigma_r) \approx 0.58$ for the defaults, not 1.
+This scale is absorbed by $\kappa$ and the gate. It is a known property of the
+baseline (Appendix A). The result is symmetrized ($\tfrac12(R + R^\top)$) to
+remove rounding asymmetry.
+
+$R$ depends only on parameters. It is computed once per forward chunk.
+
+### 4.4 Dynamic low-rank coupling
+
+Gate embeddings come from the gate context $g_t = [e_t;\ \hat x_{t-1}]$, where
+$\hat x_{t-1}$ is the normalized displacement of the previous token (§4.6). The gate
+never uses the chord of the current token, which is not yet computed.
+
+$$q(g_t) = \operatorname{reshape}(W_q g_t + b_q) \in \mathbb{R}^{N \times r},\quad r \ll N$$
+
+$$G^*_t = \sigma\!\left(b_0 + q\,q^\top/\sqrt{r}\right)$$
+
+A dense learned $N \times N$ bias is not permitted except as an explicitly selected
+small-model ablation.
+
+**Rate-limited EMA, a single equation with a single state:**
+
+$$G_t = G_{t-1} + \operatorname{clip}\!\left((1-\rho)\,(G^*_t - G_{t-1}),\ -\delta_G,\ \delta_G\right),\qquad 0 \le \rho < 1$$
+
+- `max_gate_delta: null` means no clip (plain EMA step).
+- **first_gate initialization:** for a row with `gate_ready = False`,
+  $G_{t-1} := G^*_t$, hence $G_t = G^*_t$ (§7).
+- Change bound: because $G, G^* \in [0,1]$ and $R \le 1$,
+  $|K_{t,ij} - K_{t-1,ij}| \le \min(1-\rho,\ \delta_G)$ elementwise for fixed $R$.
+
+Coupling and Laplacian:
+
+$$K_t = R \odot G_t \odot (1 - I),\qquad D_{ii} = \sum_j K_{t,ij},\qquad L_t = D - K_t$$
+
+Invariants (tested): $K_t = K_t^\top$, $K_{t,ii} = 0$, $0 \le K_{t,ij} \le 1$,
+$L_t$ symmetric positive semidefinite.
+
+**Lifecycle rule:** compute $K_t$ once per token and reuse it for all $S$ substeps.
+$L_t x$ is computed as $D x - K_t x$ without materializing $L_t$.
+
+### 4.5 Oscillator dynamics
+
+$$\ddot x + 2 Z \Omega \dot x + \Omega^2 x = s \odot \tanh(U e_t) - \kappa L_t x$$
+
+with $\Omega = \operatorname{diag}(\omega)$ and $Z = \operatorname{diag}(\zeta)$.
+Equivalently,
+
+$$a = s \odot \tanh(U e_t) - 2 Z\Omega v - \Omega^2 x - \kappa L_t x$$
+
+Use this decomposition consistently. Do not apply damping or stiffness twice.
+
+### 4.6 Amplitude normalization
+
+Excitation scaling (config `excitation_scaling`):
+
+$$s_i = \begin{cases} 1 & \texttt{none} \\ \operatorname{clip}(\omega_i^2,\ s_{\min},\ s_{\max}) & \texttt{omega2 (default)} \end{cases}$$
+
+Without scaling the static displacement scales as $F/\omega^2$, so low-frequency
+oscillators dominate. This is an experimental choice; compare at least
+`none`, `omega2`, and normalized states before the chord projection.
+
+Normalized states for the chord and for the gate context, one EMA per batch row
+and per oscillator, updated from detached values:
+
+$$\nu^x_t = \mu\,\nu^x_{t-1} + (1-\mu)\,\operatorname{sg}(x_t)^2,\qquad \hat x_t = \frac{x_t}{\sqrt{\epsilon + \nu^x_t}}$$
+
+and identically for $v$ ($\nu^v$, $\hat v$). State fields: `x_ema` $=\nu^x$,
+`v_ema` $=\nu^v$. Defaults: $\mu = 0.99$, $\epsilon = 10^{-6}$. $\epsilon$ is a floor:
+amplitudes with $x^2 \lesssim \epsilon$ are not amplified. The gate context uses
+$\hat x_{t-1} = x_{t-1}/\sqrt{\epsilon + \nu^x_{t-1}}$, which equals the normalizer
+output of token $t-1$; no extra state is stored. Log amplitude distributions by
+frequency quantile.
+
+### 4.7 Numerical integration and stability
+
+Semi-implicit Euler-Cromer with $h = \Delta t$, $S$ substeps per token, $K_t$ fixed:
+
+$$v^{(k+1)} = v^{(k)} + h\,a^{(k)},\qquad x^{(k+1)} = x^{(k)} + h\,v^{(k+1)},\qquad \Delta t_{\text{token}} = S\,\Delta t$$
+
+Initial frequency range relative to token duration (a starting point, not an
+optimum): $\omega_i \Delta t_{\text{token}} \in [0.5, 3.0]$. Defaults
+$\Delta t = 0.005$, $S = 16$, $\Delta t_{\text{token}} = 0.08$, $\omega \in [6.25, 37.5]$
+at initialization.
+
+**The frequency cap alone is not a stability guarantee.** $\omega_{\max}\Delta t < 2$
+is the undamped, uncoupled scalar bound. Stability is assessed on the coupled,
+damped system:
+
+1. **Coupled stiffness, worst case at construction.** Let $A = \Omega^2 + \kappa L$.
+   By Weyl's inequality and $0 \le K_{ij} \le 1$:
+   $$\lambda_{\max}(A) \le \omega_{\max}^2 + 2\kappa(N-1)$$
+   Required: $\sqrt{\omega_{\max}^2 + 2\kappa(N-1)}\;\Delta t < 2\beta$, with
+   $\alpha \le \beta < 1$ (config `coupled_stability_factor`, default 0.95, limit 1.9).
+   Violation raises (strict) or warns (non-strict).
+2. **Coupled stiffness, exact at runtime.** For the current $K_t$:
+   $\omega_{\text{eff}}\Delta t = \sqrt{\lambda_{\max}(\Omega^2 + \kappa L_t)}\;\Delta t < 2\beta$,
+   using the symmetric eigensolver (FP64).
+3. **Damped integrator, exact at runtime.** One substep is $z \mapsto M z$ with
+   $z = [x; v]$, $C = 2Z\Omega$:
+   $$M = \begin{bmatrix} I - h^2 A & h\,(I - hC) \\ -hA & I - hC \end{bmatrix},\qquad \text{required } \rho(M) < 1$$
+   For a scalar mode this is the Jury condition $(\omega h)^2 + 4\zeta\,\omega h < 4$,
+   i.e. $\omega h < 2(\sqrt{\zeta^2+1} - \zeta)$. Damping **lowers** the admissible
+   $\omega h$: at the cap $\omega h = 1.6$ the mode is unstable for $\zeta > 0.225$.
+4. **Time-varying coupling.** Frozen-matrix stability (items 2-3) does not imply
+   stability of the time-varying system. The rate limiter bounds the per-token
+   change ($|\Delta K| \le \min(1-\rho, \delta_G)$, §4.4), hence
+   $\|\Delta L_t\|_2 \le 2(N-1)\min(1-\rho,\delta_G)$. Track
+   $\max|K_t - K_{t-1}|$, $\omega_{\text{eff}}\Delta t$ and $\rho(M)$ over sequences,
+   plus state norms, acceleration norms, energy diagnostics and NaN/Inf incidence.
+
+Code: `OscillatorBank.stability_diagnostics(K)` returns
+`omega_eff_dt, coupled_limit, spectral_radius, stable`;
+`check_runtime_stability(K)` applies the strictness setting.
+
+Do not claim unconditional stability.
+
+### 4.8 Energy diagnostic
+
+For fixed symmetric nonnegative $K$ and no external excitation:
+
+$$E = \tfrac12 v^\top v + \tfrac12 x^\top(\Omega^2 + \kappa L)x$$
+
+With positive damping $E$ decreases in the unforced continuous-time system.
+Euler-Cromer conserves a nearby shadow energy, so the discrete $E$ may oscillate
+slightly while decaying. With input excitation or time-varying $L_t$, energy need
+not decrease. Tests distinguish: 1. fixed coupling, unforced, damped; 2. fixed
+coupling with input; 3. time-varying coupling. Do not assert monotonic decay in case 3.
+
+### 4.9 Future extension: context-dependent frequency dynamics
+
+The v0.3.1 baseline keeps a learned, context-independent $\omega_i$. A later,
+separately switchable variant may use
+
+$$\omega^{\text{eff}}_i(t) = \omega_{\min} + (\omega_{\max}-\omega_{\min})\,\sigma\!\left(a_i + \Delta a_i(g_t)\right)$$
+
+where $\Delta a_i$ is a learned modulation of the **gate context**
+$g_t = [e_t;\ \hat x_{t-1}]$, never of the current token's chord. For this variant:
+
+- modulate once per token (consistent with the coupling lifecycle);
+- use $\omega^{\text{eff}}$ consistently in stiffness, damping, excitation scaling
+  and resonance;
+- recompute $R$ when $\omega^{\text{eff}}$ changes (once per token);
+- regularize or rate-limit $\Delta a_i$; monitor frequency trajectories, rate of
+  change, resonance distributions and the §4.7 margins;
+- compare against the fixed-frequency baseline under matched compute and budgets.
+
+Do not introduce dynamic frequencies into the baseline silently.
+
+Phase can be estimated from the normalized state. Any phase estimator must define
+its convention and handle near-zero amplitude, where phase is ill-conditioned, and
+must be tested for numerical stability.
+
+### 4.10 Broader wave-interaction research directions
+
+Future variants may investigate: continuous frequency-distance kernels; multiple
+resonance bands per pair; phase-sensitive coupling; beat-frequency and envelope
+features; higher-order interactions among three or more oscillators; nonlinear
+coupling functions and learned interaction kernels.
+
+These are not requirements for the first implementation. Each is introduced as an
+explicit ablation or variant with stability, complexity and reproducibility tests.
+The baseline stays available for controlled comparison. New resonance functions
+enter as new `resonance.kind` values and must pass §4.3.1.
+
+## 5. Pair-feature map (code module `pair_features`)
+
+Naming (B13): this section defines the **pair-feature map**, the fixed pairwise
+feature construction and projection below. "Chord" without qualification refers to
+the research concept of §14 Phase 3.y. Code: module `chordnet.pair_features`, class
+`PairFeatures`, config key `pair_features`; checkpoints and configs saved with the old
+key `chord` still load (renamed on load).
+
+### 5.1 Feature definitions
+
+From the normalized states $\hat x, \hat v$ (§4.6), for pairs $i < j$ only:
+
+$$A_{ij} = \hat x_i \hat x_j,\qquad P_{ij} = \hat x_i \hat v_j - \hat x_j \hat v_i$$
+
+Feature vector $f_t = [\hat x,\ \hat v,\ A,\ P]$ of length $2N + 2N_p$ with
+$N_p = N(N-1)/2$. Only the upper triangle is materialized; a dense $N \times N$
+pair tensor is never built.
+
+### 5.2 Projection
+
+$c_t = W_c f_t + b_c \in \mathbb{R}^{d_c}$, $d_c$ configurable.
+
+- v0.3.1: a dense projection is used for $N \le 255$ only. For $N \ge 256$ the model
+  raises `NotImplementedError` until a scalable projection (low-rank factorized,
+  seeded random features, or blockwise streaming aggregation) is implemented in
+  the scaling phase.
+- Log parameter count and peak memory of the chord module independently.
+
+Ablations (`pair_features.features`): `full` (A and P), `amplitude` (A only), `phase`
+(P only), `none` (no pairwise features).
+
+## 6. Selective persistent memory
+
+### 6.1 Memory state
+
+$m_t \in \mathbb{R}^{d_m}$ persists across tokens within a sequence. Persistence does
+not mean unbounded accumulation: the memory supports selective writing, erasing
+and reading.
+
+### 6.2 Write and erase
+
+With $z_t = [c_t;\ m_t]$:
+
+$$w_t = \sigma(W_w z_t + b_w),\qquad \epsilon^{\text{erase}}_t = \sigma(W_\epsilon z_t + b_\epsilon),\qquad \tilde m_t = \tanh(W_{\tilde m} z_t + b_{\tilde m})$$
+
+$$m_{t+1} = M \tanh\!\left(\frac{m_t \odot (1 - \epsilon^{\text{erase}}_t) + \eta\, w_t \odot \tilde m_t}{M}\right)$$
+
+$M$ is the bound and $\eta$ the write scale. The smooth bound replaces hard
+clipping; saturation can still reduce gradients, so monitor it. Initialization of
+$b_\epsilon$: §15.
+
+### 6.3 Read and decoder
+
+The decoder reads the memory **before** the current token's write:
+
+$$r_t = \sigma(W_r z_t + b_r),\qquad h_t = \operatorname{LayerNorm}\!\left(W^{\text{dec}}_c c_t + W^{\text{read}}(r_t \odot m_t)\right)$$
+
+$$\ell_t = W_o h_t + b_o,\qquad P(y_{t+1}) = \operatorname{softmax}(\ell_t)$$
+
+$m_{t+1}$ becomes visible to token $t+1$. Code names: `candidate` ($W_{\tilde m}$),
+`read_gate` ($W_r$), `from_memory` ($W^{\text{read}}$); they are distinct.
+
+### 6.4 Diagnostics and ablations
+
+Log: mean and standard deviation of memory values; fraction near the bound;
+write, erase and read gate distributions; memory norm over sequence length.
+
+Ablations (`memory.mode`):
+
+| mode | read path in decoder | update |
+|---|---|---|
+| `full` | yes | write and erase |
+| `disabled` | removed (layer absent) | none; $m$ stays at its initial value |
+| `no_read` | removed (layer absent) | write and erase |
+| `no_write` | yes | $w_t = 0$ |
+| `no_erase` | yes | $\epsilon^{\text{erase}}_t = 0$ |
+
+Removing a path means the layer does not exist, not that its output is zeroed.
+
+## 7. State lifecycle and sequence boundaries
+
+APIs:
+
+- `model.initial_state(batch_size, device)`: all fields per the table below. Float
+  fields are always FP32 (§2.2).
+- `model.forward_chunk(tokens, state) -> (logits, state)`.
+- `detach_state(state)`: detaches every tensor at a TBPTT boundary.
+- `reset_state(state, mask)`: resets rows where `mask` (B,) is True; other rows are
+  bit-for-bit unchanged.
+
+| field | shape | initialization | row reset | chunk boundary |
+|---|---|---|---|---|
+| `x` | (B, N) | 0 | 0 | carried, detached |
+| `v` | (B, N) | 0 | 0 | carried, detached |
+| `m` | (B, $d_m$) | 0 | 0 | carried, detached |
+| `x_ema` | (B, N) | 1 | 1 | carried, detached |
+| `v_ema` | (B, N) | 1 | 1 | carried, detached |
+| `gate_ema` | (B, N, N) | unallocated (`None`) | values kept, row marked not ready | carried, detached |
+| `gate_ready` | (B,) bool | False | False | carried |
+
+Rules:
+
+- `gate_ready = False` means the row takes $G_{t-1} := G^*_t$ on its next token
+  (first_gate, §4.4); after any processed token all rows are ready. A reset never
+  zeroes the gate permanently.
+- Reset at the beginning of independent documents; do not reset between contiguous
+  chunks of the same document.
+- Never leak state between unrelated batch rows.
+- Variable-length batches with masks: required by the language-modeling phase;
+  not implemented in v0.3.1.
+
+Tests verify: row-selective reset of every field; non-finite rows are cleared by a
+reset; detach blocks gradients; a chunked forward equals the unchunked forward; a
+reset row reproduces a fresh start.
+
+## 8. Training and truncated BPTT
+
+- Process sequences in chunks of configurable length; carry state between chunks;
+  detach all carried state at chunk boundaries; do not backpropagate through the
+  whole document by default.
+- v0.3.1 `forward_tbptt` keeps all chunk graphs until backward and therefore suits
+  short synthetic sequences only. Long documents require per-chunk backward
+  (language-modeling phase).
+- Gradient checkpointing may be applied within a token's integration or to token
+  blocks, but must be benchmarked. Do not checkpoint stochastic computations unless
+  RNG state is handled.
+- $K_t$ is computed once per token; never retain one dense $K$ per substep.
+- Profile activation memory against $N$, chunk length, batch size, substeps and
+  chord projection method.
+
+## 9. Complexity and VRAM policy
+
+### 9.1 Complexity risks
+
+Dense coupling, the `gate_ema` state and pairwise chord features are $O(N^2)$. A dense
+FP32 $N\times N$ matrix needs $4N^2$ bytes per batch row (N=32: 4 KiB; 64: 16 KiB;
+128: 64 KiB; 256: 256 KiB; 512: 1 MiB; 1024: 4 MiB), excluding gradients,
+autograd-saved tensors, optimizer states and temporaries.
+
+`gate_ema` is a dense (B, N, N) state in v0.3.1, kept for small configurations. It is
+re-evaluated for $N \ge 1024$ (alternative: EMA over the low-rank factors). Do not
+optimize for untested sizes.
+
+### 9.2 Required scalability mechanisms
+
+$K$ once per token; TBPTT with detachment; configurable gradient checkpointing;
+low-rank gate; scalable chord projection for $N \ge 256$; runtime VRAM measurement and
+peak logging; automatic batch-size reduction only when enabled and logged; gradient
+accumulation; CUDA OOM handling with a failed-attempt record; optional
+structured/sparse coupling for larger $N$.
+
+### 9.3 Benchmark matrix
+
+Benchmark $N = 32, 64, 128, 256, 512, 1024$. Record parameter count; batch size and
+chunk length; substeps; peak allocated and reserved VRAM; tokens per second; step
+time; FLOPs where available; precision mode; device; chord projection type;
+coupling representation. Feasibility is discovered empirically.
+
+## 10. Model configurations
+
+Named YAML configurations: `small` (N=32), `medium` (N=64 or 128), `large` (N=256),
+`xlarge` (N=512), `research_max` (N=1024, potentially infeasible), and
+`experimental.yaml` for controlled variants.
+
+Every configuration states explicitly (no implicit defaults for architecture
+fields):
+
+- `model`: `vocab_size`, `embed_dim`, `decoder_dim`;
+- `model.oscillator`: `num_strings`, `dt`, `substeps`, `omega_token_init`,
+  `omega_min`, `omega_max_factor` ($\alpha$), `coupled_stability_factor` ($\beta$),
+  `zeta_init`, `zeta_min`, `kappa`, `excitation_scaling`, `excitation_scale_bounds`,
+  `stability_strict`, `amp_ema_momentum`, `amp_eps`;
+- `model.resonance`: `kind`, `harmonic_ratios`, `temperature`, `sigma`, `sigma_min`;
+- `model.coupling`: `context_dim` (must equal `embed_dim + num_strings`), `rank`,
+  `bias` ($b_0$), `ema_rho`, `max_gate_delta`;
+- `model.chord`: `dim`, `features`;
+- `model.memory`: `dim`, `bound`, `write_scale`, `mode`;
+- `train`: device, precision, batch size, chunk length, steps, optimizer settings,
+  gradient clip, evaluation cadence; `seed`; task or dataset settings.
+
+Validation fails with a clear error on inconsistent values (e.g. an initial
+frequency range outside $(\omega_{\min}, \omega_{\max})$).
+
+## 11. Language modeling task
+
+Initial corpus: **Tiny Shakespeare, character level**. It is an initial experimental
+corpus for fast iteration, not a benchmark of language ability.
+
+Record: corpus source and license; preprocessing and tokenizer; train/validation/test
+split; vocabulary size; sequence length; evaluation protocol; random seed. Report
+cross-entropy and perplexity. Do not compare perplexity across tokenizers or datasets.
+
+## 12. Experiment B: Associative recall
+
+### 12.1 Task format
+
+Sequences of key-value pairs followed by a query for one presented key; the model
+outputs the associated value. Abstract format:
+`K1 V3 SEP K2 V1 SEP K3 V4 SEP QUERY K2 ANSWER V1`.
+
+Configurable key/value vocabularies, number of pairs and sequence length. Train and
+test splits include in-distribution combinations and held-out key-value
+combinations. Exact token IDs are written to dataset metadata.
+
+**v0.3.1 concrete task (`AssociativeRecallTask`, `configs/assoc.yaml`).** Token ids:
+keys `0..K-1`, values `K..K+V-1`, distractors `K+V..K+V+R-1`, then `SEP`, `QUERY`,
+`ANSWER` (vocabulary $K+V+R+3$). A sequence with $P$ pairs and gap $G$ is
+`k_1 v_1 SEP ... k_P v_P SEP f_1..f_G QUERY k_q ANSWER` (length $3P+G+3$); keys are
+distinct within a sequence, values independent; the queried pair index is uniform;
+loss and accuracy at the ANSWER position only (target $v_q$), chance $1/V$.
+Held-out combinations: pairs with $(k + v) \bmod h = 0$ ($h$ = `holdout_mod`) never
+occur in training sequences; evaluation reports in-distribution accuracy and held-out
+accuracy (queried pair forced to a held-out combination, other pairs as in training).
+Training samples $P$ and $G$ uniformly per batch from `train_pairs` and `train_gap`;
+evaluation covers `eval_pairs` x `eval_gaps`, including $P$ above the trained maximum
+(capacity extrapolation). Number of pairs and number of distractor tokens are separate
+factors. All models (ChordNet variants and Phase 3.x baselines) see identical sequences.
+
+### 12.2 Metrics
+
+Exact-match accuracy of the retrieved value; token-level cross-entropy; accuracy by
+number of stored pairs; accuracy by query position and sequence length.
+
+### 12.3 Baselines
+
+GRU; small causal Transformer appropriate to the format; oscillator SSM/LRU
+(Phase 3.x). Identical examples, splits,
+tokenization and budgets. Report parameter count, estimated FLOPs, wall-clock
+training and inference time, and peak VRAM.
+
+## 13. Baselines and fairness
+
+At minimum: GRU, small causal Transformer, and an oscillator SSM/LRU baseline
+(Phase 3.x), the architecturally closest relative. Two protocols: (1) parameter-matched;
+(2) compute/time-aware. Parameter matching alone is not a fair comparison because
+ChordNet performs many operations per parameter. Keep optimizer family, data,
+splits, training tokens, evaluation code and seed policy consistent; report
+deviations. Final claims use multiple seeds with mean and variability; single-seed
+runs are labeled exploratory.
+
+## 14. Experimental program
+
+No phase is declared successful because the code runs. Each phase has explicit
+tests and measurable acceptance criteria.
+
+### Phase 1 -- Mathematical and numerical validation
+
+Oscillator integration (including an analytic damped-oscillator comparison);
+frequency cap and damping positivity; resonance contract (§4.3.1); coupling
+symmetry, nonnegativity, zero diagonal, rate-limit bound; Laplacian PSD; energy
+cases 1-3; amplitude scaling and normalization; stability checks of §4.7
+(construction bound, exact spectrum, damped spectral radius against scalar theory);
+NaN/Inf tests.
+
+### Phase 2 -- Minimal learning
+
+- configuration `small` (N=32);
+- synthetic task **marked delayed recall with interference**:
+  sequence `[MARK, key, f_1, ..., f_D, QUERY]`, target `key` at the QUERY position.
+  Token ids: keys `0..S-1`, distractors `S..S+R-1`, `QUERY = S+R`, `MARK = S+R+1`
+  (vocabulary $S+R+2$). The filler $f_1..f_D$ consists of distractors, except
+  `num_interfering` positions (uniform, without replacement) that hold unmarked keys
+  drawn uniformly from `0..S-1`. The model must return the marked key, not the most
+  recent key. Loss and accuracy at the QUERY position only; chance accuracy $1/S$.
+- **Train/evaluate split by delay.** Training samples one delay per batch uniformly
+  from `train_delay` = $[D_{\min}, D_{\max}]$ with the whole sequence in one TBPTT
+  chunk (`chunk_len` $\ge D_{\max}+3$), so the gradient reaches the key. Evaluation
+  runs at each `eval_delays` value, including delays longer than $D_{\max}$, without
+  gradients. Accuracy beyond $D_{\max}$ measures retention that was not directly trained.
+- verify gradients through oscillator, resonance, coupling, chord, memory, decoder;
+- compare `memory.mode = full` and `disabled` for `num_interfering` $\in \{0, 4\}$,
+  reporting accuracy per evaluation delay.
+- Acceptance: the code path is tested; the comparison is executed and reported
+  whatever its outcome (negative results are preserved, P§4).
+- History: the first Phase 2 run (unmarked task, delays 5/20/50, no interference)
+  reached accuracy 1.000 with and without memory (Part B, B3).
+- **Phase 2b result (one seed, seed 0, 512 sequences per delay;
+  `outputs/phase2_marked_recall_20261212-220045`).** Accuracy at delays
+  20 / 100 / 200* / 500* / 1000* (`*` = longer than any training delay; chance 0.0625):
+
+  | interfering | memory | @20 | @100 | @200* | @500* | @1000* |
+  |---|---|---|---|---|---|---|
+  | 0 | full | 0.881 | 0.891 | 0.764 | 0.246 | 0.053 |
+  | 0 | disabled | 0.586 | 0.352 | 0.213 | 0.098 | 0.049 |
+  | 4 | full | 1.000 | 1.000 | 1.000 | 0.359 | 0.088 |
+  | 4 | disabled | 0.062 | 0.049 | 0.049 | 0.062 | 0.064 |
+
+  Memory helps, most clearly under interference; retention falls to chance by 1000.
+  A single seed does not establish robustness. The final stability check of this run
+  used $K = 0$ (no $\kappa L$); it is superseded by the replication below.
+- **Phase 2c: replication (required before Phase 2 is closed).**
+  - 2x2 factorial (memory `full`/`disabled` x `num_interfering` 0/4), seeds 0-4,
+    CPU, FP32; report mean, standard deviation and per-seed values.
+  - Interference scaling, memory `full`, `num_interfering` $\in \{0,1,2,4,8,10\}$
+    (bounded by $D_{\min}$ = 10), seeds 0-1, CPU, FP32. Runs execute sequentially in one
+    process (a parallel CPU+CUDA attempt halved CPU throughput and was stopped for low RAM).
+  - Diagnostics at every progress check and at the end, for every evaluation delay:
+    frozen-coupling stability (§4.7) over the **actual** $K_t$ of every token (every
+    $\lceil T/128 \rceil$-th token at the end), and memory write/erase/read gate means
+    and saturation fraction $|m| > 0.95M$ (§6.4). Tracing does not change the computation.
+- **Phase 2c result (2026-12-13, CPU FP32, 512 sequences per delay).**
+  Factorial, seeds 0-4 (`outputs/phase2_marked_recall_factorial_cpu_20261213-110132`).
+  Paired difference full - disabled per seed, mean with 95% t-interval (4 df):
+
+  | interfering | delay | full mean +- SD | disabled mean | paired diff | 95% CI | positive seeds |
+  |---|---|---|---|---|---|---|
+  | 0 | 100 | 0.928 +- 0.081 | 0.577 | +0.351 | [+0.022, +0.680] | 5/5 |
+  | 0 | 200* | 0.721 +- 0.208 | 0.338 | +0.383 | [-0.085, +0.851] | 4/5 |
+  | 0 | 500* | 0.223 +- 0.108 | 0.078 | +0.145 | [+0.018, +0.271] | 5/5 |
+  | 4 | 100 | 0.858 +- 0.273 | 0.060 | +0.798 | [+0.452, +1.144] | 5/5 |
+  | 4 | 200* | 0.805 +- 0.284 | 0.059 | +0.746 | [+0.394, +1.099] | 5/5 |
+  | 4 | 500* | 0.263 +- 0.105 | 0.061 | +0.202 | [+0.067, +0.337] | 5/5 |
+
+  With interference, `disabled` is at chance in all 5 seeds; `full` reaches 0.89-1.00 at
+  @200 in 4 of 5 seeds (seed 1: 0.30, training did not converge). Without interference
+  the oscillator state alone sometimes retains the key (`disabled` seed 1: 0.867 at @100),
+  and the @200 paired interval includes 0. @1000 is near chance in all runs.
+  Interference scaling, `full`, seeds 0-1 (`outputs/phase2_marked_recall_scaling_cpu_20261213-153708`),
+  @200: interfering 0/1/2/4/8/10 gives seed 0: 0.764/0.912/0.996/1.000/0.936/0.998,
+  seed 1: 0.654/0.957/0.932/0.303/0.133/0.189. Interference makes optimization seed-dependent.
+  All 32 runs: spectral radius with the actual $K_t$ 0.992-0.998; memory saturation 0.
+- **Memory-contribution criterion** (fixed after Phase 2c, applies to future replications):
+  at @200, mean paired difference full - disabled $\ge +0.10$, positive in $\ge 4/5$ seeds,
+  95% interval excluding 0, no material loss at @20/@100; extend to 10 seeds if the
+  interval is too wide. Phase 2c meets it with interference 4, not without interference.
+- **Phase 2d result (2026-12-13).** Retrained checkpoints reproduce Phase 2c exactly
+  (`outputs/phase2_marked_recall_phase2d_ckpt_20261213-*`). State ablation at the query
+  (`outputs/phase2d_state_ablation_20261213-232100`), `full`, mean +- SD over seeds 0-4:
+
+  | interfering | delay | none | sham | reset_m | reset_xv | reset_osc_clean | reset_all |
+  |---|---|---|---|---|---|---|---|
+  | 0 | 100 | 0.928 +- 0.081 | 0.928 | 0.077 +- 0.037 | 0.776 +- 0.337 | 0.812 +- 0.240 | 0.073 |
+  | 0 | 200 | 0.721 +- 0.208 | 0.721 | 0.063 +- 0.029 | 0.696 +- 0.335 | 0.727 +- 0.212 | 0.059 |
+  | 4 | 100 | 0.858 +- 0.273 | 0.858 | 0.062 +- 0.009 | 0.861 +- 0.272 | 0.861 +- 0.270 | 0.065 |
+  | 4 | 200 | 0.805 +- 0.284 | 0.805 | 0.059 +- 0.007 | 0.816 +- 0.288 | 0.815 +- 0.286 | 0.058 |
+
+  Findings: `sham` equals `none` in every run (the intervention path is neutral).
+  In trained `full` models the key is held in $m$: `reset_m` gives chance in all 10
+  models. Resetting $x, v$ leaves accuracy unchanged in 9 of 10 models and sometimes
+  raises it (seed 1, no interference, @200: 0.65 -> 0.82). Exception: seed 2 without
+  interference needs both ($x, v$ reset: 1.00 -> 0.19 at @100). So the oscillator
+  retention seen in `disabled` models (Phase 2c) is not used once $m$ exists.
+  RMS of $x, v, m$ and the read gate do not separate correct from wrong answers
+  (e.g. interference 4, seed 1, @200: $m$ RMS 1.19 vs 1.17, read gate 0.52 vs 0.52);
+  max $|m|$ before the query is about 1.54 = 0.77 M. Failures are therefore not
+  explained by lost magnitude or saturation; what $m$ encodes needs a content probe.
+  Scope of the reset test: the state is reset before QUERY is processed, so the
+  oscillators still respond to QUERY itself. The test shows that the *carried*
+  oscillator state is not needed at the query; it does not show that the oscillators are
+  unused, e.g. while the key is written into $m$.
+- **Phase 2 closed (2026-12-13).** Exit evidence: replicated paired memory effect under
+  interference (Phase 2c) and a causal state ablation locating the key in $m$ (Phase 2d).
+  Linear probes (`experiments/linear_probe.py`) run as a diagnostic, not as an exit
+  condition. Open for later phases: retention at 1000, non-converging seeds.
+- **Phase 2d: state-ablation controls (method).** Retrain `full` x `num_interfering`
+  0/4 x seeds 0-4 with saved weights (`--save-checkpoints`). On each checkpoint, without
+  training, run the evaluation sequences up to the QUERY token, intervene on the state,
+  then process QUERY (`experiments/state_ablation.py`): `none`; `sham` (cloned state);
+  `reset_m`; `reset_xv` ($x = v = 0$, normalizer and gate state kept);
+  `reset_osc_clean` ($x = v = 0$, EMAs reset, `gate_ready` false, $m$ kept);
+  `reset_all` (§10 document reset). Per example: RMS of $x, v, m$ after the key and before
+  the query, max $|m|$, read gate at the query, split by success under `none`.
+  Non-converging seeds: inspect loss and gradient curves before changing steps,
+  learning rate or curriculum; a curriculum is a separate, versioned training protocol.
+
+### Phase 3 -- Associative recall
+
+Experiment B; GRU and Transformer baselines; accuracy by memory load and sequence
+length; memory gate and saturation inspection; runtime stability diagnostics (§4.7)
+logged during training.
+
+#### Phase 3.x -- Oscillator SSM/LRU control group (mandatory, before the language experiment)
+
+Purpose: isolate the contribution of resonance, dynamic coupling, phase features and
+memory from the plain oscillatory state-space core (Part B, B12).
+
+1. Implement a minimal oscillator SSM/LRU baseline. Its equations and state are
+   written into this Part S before implementation (§20).
+2. Same input representation, output decoder, data, splits and training protocol as
+   ChordNet.
+
+**Baseline definitions (v0.3.1, `src/chordnet/baselines.py`).** Every baseline replaces
+only the core that maps embeddings $e_t$ to the representation $c_t \in \mathbb{R}^{d_c}$;
+embedding, selective memory (§6, any `memory.mode`), decoder (§6.3), loss, data,
+optimizer, steps, batch size, seeds and evaluation are those of ChordNet.
+
+- **Oscillator SSM (`ossm`)**: $N_s$ uncoupled linear damped oscillators, discretized
+  exactly over one token duration $\Delta = S\,dt$ (no integrator stability limit):
+  $$s_k = -\zeta_k\omega_k + i\,\omega_k\sqrt{1-\zeta_k^2},\quad \lambda_k = e^{s_k\Delta},\quad
+  h_t = \lambda \odot h_{t-1} + \gamma \odot (B e_t),\quad \gamma_k = \sqrt{1-|\lambda_k|^2}$$
+  $h_t \in \mathbb{C}^{N_s}$, $B \in \mathbb{C}^{N_s\times d_e}$ (two real matrices).
+  $\omega, \zeta$ use the parameterization and initialization of §4 ($\omega$ sigmoid-capped,
+  log-spaced in `omega_token_init`; $\zeta = \zeta_{\min} + \mathrm{softplus}$, clamped to
+  $\le 0.999$ for the underdamped form). Readout $c_t = W_c[\mathrm{Re}\,h_t;\ \mathrm{Im}\,h_t] + b_c$.
+  This is the diagonal (S4D/LRU-type) oscillatory state-space core: no coupling, no
+  resonance, no nonlinearity in the state, no pair features. State: $h$ (complex, FP32).
+- **GRU (`gru`)**: one GRU layer with hidden size $H$; $c_t = W_c h_t + b_c$.
+- **Causal Transformer (`transformer`)**: $L$ pre-norm layers, model width $d_e$, 4 heads,
+  feed-forward width $2d_e$, causal mask, fixed sinusoidal positions (so evaluation beyond
+  the trained length is defined); $c_t = W_c\,\mathrm{LN}(z_t) + b_c$. Run with
+  `memory.mode: disabled` only; it attends over the whole sequence and has no carried state.
+- **ChordNet without resonance and dynamic coupling**: `oscillator.kappa = 0`. Resonance
+  enters only through $K_t$ (§4.4), so $\kappa = 0$ removes both.
+- **Memory variants**: `ossm` and `gru` run with `memory.mode` `disabled` (the plain
+  baseline, primary reference) and `full` (same selective memory as ChordNet, so the
+  comparison isolates the core). The Transformer runs `disabled` only.
+- **Parameter matching**: $N_s$, $H$, $L$ are chosen so that the total parameter count
+  (with the same memory and decoder) is within $\pm 10\%$ of full ChordNet; the chosen
+  sizes and counts are logged. Compute-aware comparison reports training tok/s and
+  wall-clock time of each run on the same device (CPU, FP32).
+3. Match parameter count within an agreed range; report **both** parameter-matched
+   and compute-matched results.
+4. Compare on: Phase 2b marked recall; sequence-modeling tasks; the small language corpus.
+5. Ablations (one at a time): no resonance factor ($R$ = const); no dynamic
+   gate/coupling; no phase features (`pair_features.features: amplitude`); no selective
+   memory (`memory.mode: disabled`); full ChordNet.
+6. Save configurations, seeds, checkpoints, logs and results for reproduction.
+
+Required comparison set:
+
+| Model | Isolates |
+|---|---|
+| Oscillator SSM / LRU | oscillatory dynamics and state transport without resonant routing |
+| ChordNet without resonance and dynamic coupling | remaining ChordNet components without the key routing mechanism |
+| Full ChordNet | resonance, dynamic coupling, phase features, selective memory |
+| GRU | classical recurrent reference |
+| Small causal Transformer | attention reference |
+
+Metrics for every model: parameter count; training FLOPs where reliably estimable;
+training and inference time; tokens per second; peak VRAM; task quality (loss,
+accuracy, task metrics); sequence length and query position; scaling with sequence
+length. Additionally for ChordNet: integration stability; frequency spectrum and
+distribution; energy and damping; resonance-gate and coupling statistics; contribution
+of phase features; memory read/write/erase gate behaviour.
+
+**Phase 3.x result, marked recall (2026-12-14, CPU FP32, seeds 0-4, 1500 steps).**
+Table: `outputs/phase3x_comparison.md` (`experiments/compare_phase3x.py`). Mean accuracy;
+converged = accuracy $\ge 0.9$ at @100.
+
+| model | memory | interf. | params | @100 | @200* | @500* | @1000* | converged | train tok/s |
+|---|---|---|---|---|---|---|---|---|---|
+| ChordNet | full | 0 | 150979 | 0.928 | 0.721 | 0.223 | 0.073 | 3/5 | 6717 |
+| ChordNet $\kappa=0$ | full | 0 | 150979 | 0.833 | 0.714 | 0.195 | 0.082 | 4/5 | 7211 |
+| GRU | disabled | 0 | 143706 | 1.000 | 1.000 | 1.000 | 1.000 | 5/5 | 93143 |
+| GRU | full | 0 | 151898 | 1.000 | 1.000 | 0.984 | 0.978 | 5/5 | 21511 |
+| Oscillator SSM | disabled | 0 | 143170 | 0.069 | 0.061 | 0.059 | 0.064 | 0/5 | 97605 |
+| Oscillator SSM | full | 0 | 151362 | 0.267 | 0.257 | 0.258 | 0.227 | 1/5 | 32833 |
+| Transformer | disabled | 0 | 152866 | 1.000 | 1.000 | 1.000 | 0.995 | 5/5 | 131081 |
+| ChordNet | full | 4 | 150979 | 0.858 | 0.805 | 0.263 | 0.095 | 4/5 | 6913 |
+| ChordNet $\kappa=0$ | full | 4 | 150979 | 0.880 | 0.873 | 0.288 | 0.072 | 4/5 | 9229 |
+| GRU | disabled | 4 | 143706 | 0.449 | 0.450 | 0.445 | 0.455 | 2/5 | 92825 |
+| GRU | full | 4 | 151898 | 1.000 | 1.000 | 0.987 | 0.950 | 5/5 | 32836 |
+| Oscillator SSM | full | 4 | 151362 | 0.462 | 0.448 | 0.379 | 0.329 | 2/5 | 32606 |
+| Transformer | disabled | 4 | 152866 | 1.000 | 1.000 | 1.000 | 0.993 | 5/5 | 131162 |
+
+**Pair-feature ablations (2026-12-14, same protocol, seeds 0-4).** `pair_features.features`
+= `none` (pair-feature map removed, 87491 params)
+and `amplitude` (A only, no phase term P, 119235 params). Not parameter-matched to full
+ChordNet (150979): smaller models, so read as "component removed", not as a matched comparison.
+
+| variant | interf. | @100 | @200* | @500* | @1000* | converged |
+|---|---|---|---|---|---|---|
+| no pair features | 0 | 0.791 | 0.689 | 0.461 | 0.421 | 3/5 |
+| amplitude only | 0 | 0.430 | 0.416 | 0.145 | 0.105 | 1/5 |
+| no pair features | 4 | 0.587 | 0.567 | 0.442 | 0.360 | 2/5 |
+| amplitude only | 4 | 0.673 | 0.639 | 0.226 | 0.111 | 3/5 |
+
+Observation: removing pair features lowers convergence (seed variance large, SD 0.2-0.4) but
+converged no-pair seeds extrapolate better to @500/@1000 than full ChordNet (0.46/0.42 vs
+0.22/0.07 at interf. 0). Amplitude-only is worst at interf. 0. With 5 seeds and this variance
+no component claim is supported; the phase term P is not shown to be necessary.
+
+**Experiment B result, associative recall (§12.1; 2026-12-14, CPU FP32, seeds 0-2, 3000 steps).**
+Per-run tables: `outputs/expB_assoc_*/summary.md`. Mean accuracy over 3 seeds, gap 10;
+P16 is above the trained maximum (8 pairs). Held-out = query pair with (k+v) % 5 == 0, never
+seen in training.
+
+| model | memory | P2 in | P4 in | P8 in | P16* in | P1 held | P2 held | P4 held |
+|---|---|---|---|---|---|---|---|---|
+| ChordNet | full | 0.936 | 0.795 | 0.553 | 0.319 | 0.479 | 0.256 | 0.065 |
+| ChordNet $\kappa=0$ | full | 0.940 | 0.796 | 0.549 | 0.341 | 0.471 | 0.258 | 0.083 |
+| GRU | disabled | 0.926 | 0.749 | 0.492 | 0.249 | 0.518 | 0.169 | 0.031 |
+| GRU | full | 0.925 | 0.784 | 0.515 | 0.290 | 0.392 | 0.125 | 0.016 |
+| Oscillator SSM | full | 0.926 | 0.732 | 0.458 | 0.272 | 0.770 | 0.357 | 0.080 |
+| Transformer | disabled | 0.704 | 0.521 | 0.396 | 0.173 | 0.996 | 0.627 | 0.402 |
+
+Observations. (1) In distribution, all recurrent models sit within a few points of each other;
+ChordNet is marginally highest at P4/P8 (+0.01 to +0.06 over GRU), not tested for significance
+with 3 seeds. (2) $\kappa=0$ again matches full ChordNet: no evidence that resonance/coupling
+contributes. (3) Held-out combinations collapse for every recurrent model (P4 held <= 0.08):
+they learn trained key-value combinations, not a general binding. (4) The Transformer is
+bimodal: seed 0 reaches P8 0.84 in-dist and 0.59 held-out; seeds 1-2 fail at P >= 2. When it
+converges it is the only model that generalises to held-out combinations. B12 still not met.
+
+#### Phase 3.z -- Oscillator transport isolation (owner decision 2026-12-14)
+
+Question: does the oscillator time evolution contribute anything that an ordinary learned
+recurrent update in the same pipeline does not? Model kind `chordnet_rnn`: ChordNet with the
+oscillator transport (input projection $U$, oscillator bank, resonance $R$, dynamic coupling)
+replaced by a GRU cell. Everything else is unchanged: embedding, amplitude EMA normaliser,
+pair-feature map, selective memory, decoder, training and data.
+
+Per token: $h_t = \mathrm{GRUCell}(e_t, h_{t-1})$ with $h \in \mathbb{R}^{2N}$;
+$x_t = h_{t,1:N}$, $v_t = h_{t,N+1:2N}$; then $\hat x, \hat v$ by the same EMA normaliser,
+$c_t = \mathrm{PairFeatures}(\hat x_t, \hat v_t)$, memory and decoder as in §3. State carries
+$x, v$ (so $h = [x; v]$), $m$ and the EMAs; gate fields are unused. Parameters (assoc config,
+N=32): oscillator transport 26977, GRU cell 24960; total 150699 vs 152716 (-1.3%, within
+±10%).
+
+Protocol: Experiment B (§12.1), `configs/assoc.yaml`, memory full, seeds 0-2, compared with
+ChordNet full and $\kappa=0$ above. Decision rule: if `chordnet_rnn` matches or beats
+ChordNet in-distribution and held-out (no seed-consistent ChordNet advantage), the oscillator
+branch stops in its current form; if ChordNet is consistently better, isolate which part of the
+oscillator transport carries the gain before any new architecture (CNRM stays gated).
+
+**Phase 3.z result (2026-12-14, CPU FP32, seeds 0-2, 3000 steps).** Run dir
+`outputs/expB_assoc_chordnet_rnn_*`. Mean accuracy, gap 10 unless stated.
+
+| model | P2 in | P4 in | P8 in | P16* in | P8 in G50* | P1 held | P2 held | P4 held | train tok/s |
+|---|---|---|---|---|---|---|---|---|---|
+| ChordNet (oscillator) | 0.936 | 0.795 | 0.553 | 0.319 | 0.507 | 0.479 | 0.256 | 0.065 | ~6k |
+| `chordnet_rnn` (GRU transport) | 0.934 | 0.788 | 0.503 | 0.303 | 0.491 | 0.544 | 0.191 | 0.029 | ~25k |
+
+Paired by seed, P8/G10 in-dist: ChordNet higher in 3/3 seeds, differences +0.049/+0.055/+0.045,
+mean +0.050, 95% t-interval (2 df) [+0.038, +0.062]. Held-out P4: ChordNet higher in 3/3
+(+0.016/+0.088/+0.006). Not consistent elsewhere: P8/G50 differences -0.017/+0.064/+0.002,
+held-out P1/P2 mixed. With $\kappa=0$ equal to full ChordNet, any gain comes from the
+uncoupled oscillator bank (local damped dynamics, $U$, $\omega^2$ excitation scaling), not from
+resonance or coupling. Reading: a small, seed-consistent in-distribution advantage at the
+largest trained load (P8, ~5 points) at 4-5x lower throughput; no generalisation advantage.
+Under the decision rule this is a "consistently better" result on one cell only; the next step,
+if pursued, is isolating which oscillator-bank property carries it (owner decision).
+
+**Phase 3.z replication (pre-registered 2026-12-14, before running).** ChordNet and
+`chordnet_rnn`, seeds 0-14 (3-14 new), same protocol. Primary endpoint: paired difference
+ChordNet - `chordnet_rnn` in-dist accuracy at P8/G10; 95% paired t-interval (14 df,
+t = 2.145). Pass: interval above 0. Secondary (reported, no decision): P8/G50, P4/G10, held-out
+P4/G10, throughput. If it passes, next isolation: learned vs fixed (untrained) frequencies.
+
+**Phase 3.z replication result (2026-12-14, seeds 0-14).** Paired difference ChordNet -
+`chordnet_rnn`, mean [95% t-interval, 14 df], seeds where ChordNet is higher:
+
+| cell | ChordNet | `chordnet_rnn` | difference | wins |
+|---|---|---|---|---|
+| **P8/G10 in-dist (primary)** | 0.553 | 0.523 | **+0.031 [+0.015, +0.047]** | 14/15 |
+| P2/G10 in-dist | 0.925 | 0.922 | +0.004 [-0.004, +0.011] | 8/15 |
+| P4/G10 in-dist | 0.787 | 0.778 | +0.009 [-0.006, +0.024] | 10/15 |
+| P8/G50* in-dist | 0.507 | 0.481 | +0.026 [-0.000, +0.052] | 10/15 |
+| P16*/G10 in-dist | 0.323 | 0.305 | +0.019 [+0.006, +0.031] | 12/15 |
+| P2/G10 held-out | 0.245 | 0.149 | +0.095 [+0.052, +0.138] | 12/15 |
+| P4/G10 held-out | 0.061 | 0.021 | +0.041 [+0.025, +0.056] | 15/15 |
+
+Throughput: ChordNet 5.2k, `chordnet_rnn` 27.2k train tok/s. **Primary endpoint passes**:
+the uncoupled oscillator bank gives a small, reproducible advantage over a GRU transport in the
+same pipeline at high memory load (+3 points at P8; the 3-seed estimate of +5 shrank), and
+a larger relative advantage on held-out combinations at P2/P4, though held-out accuracy stays
+low in absolute terms (0.25 / 0.06). This is a narrow advantage at 5x compute, not general
+superiority; Transformer and GRU baselines are unaffected by it. Next per pre-registration:
+learned vs fixed frequencies.
+
+**Phase 3.z fixed-frequency ablation (pre-registered 2026-12-14).** `oscillator.learn_omega`
+(default true). False: $\omega$ stays at its log-spaced initialisation (no gradient); damping,
+excitation scaling and everything else still train. ChordNet full vs ChordNet fixed-$\omega$,
+seeds 0-14, Experiment B, same protocol. Primary endpoint: paired difference at P8/G10 in-dist,
+95% t-interval (14 df). Initialisation is identical between arms (same seed; `learn_omega`
+only sets `requires_grad`, so the RNG stream and damping init are unchanged). If the interval
+contains 0, frequency learning is not shown to contribute (absence of evidence, not
+equivalence); next candidate: $\omega^2$ excitation-scaling ablation, all else unchanged. Cost
+of the Phase 3.z advantage: ~5.2x lower throughput for +3.1 points at P8/G10.
+
+**Fixed-frequency result (2026-12-14, seeds 0-14; run dirs `outputs/expB_assoc_chordnet_fixomega_*`;
+seeds 4 and 12 rerun after a memory-pressure kill, same seeds and protocol).** Paired
+differences, 95% t-interval (14 df), wins:
+
+| cell | learned $\omega$ | fixed $\omega$ | `chordnet_rnn` | learned - fixed | fixed - rnn |
+|---|---|---|---|---|---|
+| **P8/G10 in (primary)** | 0.553 | 0.529 | 0.523 | **+0.024 [+0.012, +0.037]** 13/15 | +0.006 [-0.015, +0.028] 8/15 |
+| P4/G10 in | 0.787 | 0.768 | 0.778 | +0.020 [+0.007, +0.033] 11/15 | -0.010 [-0.024, +0.003] 4/15 |
+| P16*/G10 in | 0.323 | 0.306 | 0.305 | +0.018 [+0.002, +0.033] 12/15 | +0.001 [-0.015, +0.017] 9/15 |
+| P8/G50* in | 0.507 | 0.486 | 0.481 | +0.021 [-0.001, +0.044] 10/15 | +0.005 [-0.024, +0.033] 8/15 |
+| P2/G10 held | 0.245 | 0.245 | 0.149 | +0.000 [-0.051, +0.051] 7/15 | +0.095 [+0.055, +0.135] 13/15 |
+| P4/G10 held | 0.061 | 0.065 | 0.020 | -0.004 [-0.026, +0.019] 7/15 | +0.044 [+0.028, +0.061] 15/15 |
+
+Reading. The two Phase 3.z effects separate cleanly. (1) The in-distribution gain at high load
+(P4/P8/P16) needs learned frequencies: with $\omega$ fixed, ChordNet falls to the GRU-transport
+level. (2) The held-out gain (P2/P4) survives with fixed $\omega$: it comes from the oscillator
+bank structure itself (damped second-order transport, excitation scaling, $x/v$ pair), not
+from frequency learning. Both are small; held-out accuracy stays low in absolute terms.
+Fixed-$\omega$ throughput 6.3k tok/s. Next isolation candidate for effect (2): $\omega^2$
+excitation scaling off (`excitation_scaling: none`), fixed and learned $\omega$.
+
+**Excitation-scaling ablation (pre-registered 2026-12-14).** New option
+`excitation_scaling: constant`: one fixed scalar $s = \mathrm{mean}_i\,\mathrm{clamp}(\omega_{i,0}^2)$
+for every mode (computed at init, not trained). It removes the per-mode $\omega^2$
+equalisation while keeping the overall drive RMS, so the comparison stays in the same numerical
+regime (`none` would drive modes with $s=1$, giving state amplitudes ~$10^{-2}$-$10^{-3}$ (squared EMA near the
+normaliser $\varepsilon = 10^{-6}$); a different regime, not run). Arms, seeds 0-14, Experiment B:
+constant + fixed $\omega$, constant + learned $\omega$; compared with the existing $\omega^2$ arms.
+Logged per run: end-of-sequence $x$/$v$ RMS and mean drive scale (`stability` entry).
+Primary endpoints: held-out P2/G10 (bank structure; constant+fixed vs $\omega^2$+fixed) and
+in-dist P8/G10 (frequency learning; constant+learned vs $\omega^2$+learned); 95% paired
+t-intervals, 14 df. If the held-out gain disappears under `constant`, per-mode $\omega^2$
+excitation is its mechanism.
+
+Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
+Transformer solve the task at every delay including the untrained 1000, converge in more
+seeds, and train 3-20x faster per token. ChordNet does not show an advantage on this
+task. ChordNet is clearly better than the linear oscillator SSM (with identical memory),
+so its nonlinear core matters relative to linear oscillatory transport. Removing coupling
+and resonance ($\kappa = 0$) changes nothing measurable (differences within seed SD):
+on this task resonant routing contributes no measured benefit. The B12 pass criterion
+is not met.
+
+Linear probes on the Phase 2d checkpoints (`outputs/phase2d_linear_probe_*`, probe fitted
+per delay, held-out test set): the key is linearly decodable from $m$ at @200 with
+0.921 (interference 0) and 0.870 (interference 4), above the model's own accuracy (0.721,
+0.805); at @500, 0.558 and 0.424 versus 0.223 and 0.263. From $[\hat x, \hat v]$ it is at
+chance at every delay. The model loses less information in $m$ than its accuracy suggests:
+at untrained delays the readout, not storage, fails first (hypothesis: $m$ drifts with
+delay out of the region the decoder was trained on; to be tested by cross-delay probes).
+Cross-delay probes (fitted at @100, tested at longer delays;
+`outputs/phase2d_linear_probe_transfer_*`), from $m$: @200 0.865 (interference 0) and
+0.850 (interference 4); @500 0.230 and 0.277. Reading: at @200 a linear readout trained
+at the trained delay still beats the model by 0.13 / 0.05, so the model's own readout
+loses information that $m$ still carries in a delay-stable form; at @500 the delay-100
+probe drops to the model's level (0.223 / 0.263) while a per-delay probe reaches
+0.558 / 0.424, so $m$ both drifts and loses part of the key by @500.
+
+Next per the decision rules (outcome A): no Pulse/Chord/CNRM implementation; locate
+the oscillator contribution with targeted ablations (`pair_features.features` none / amplitude
+running) and representation diagnostics; formulate a new hypothesis before changing the
+architecture or task.
+
+**Next experiments (2026-12-14, outcome A; agreed with the external reviewer):**
+(1) pair-feature ablations `pair_features.features` none / amplitude, memory full,
+seeds 0-4 (what makes ChordNet better than the oscillator SSM); (2) Experiment B
+capacity test (§12.1): 1-16 stored pairs, gaps 10/50, in-distribution and held-out
+combinations, ChordNet full and $\kappa=0$, GRU with and without memory, Transformer,
+oscillator SSM with memory, seeds 0-2, identical sequences; (3) GRU without memory under
+interference 4 with 25 more seeds (bimodal convergence, diagnostic only). If ChordNet
+wins on (2) but $\kappa=0$ matches it, the advantage is attributed to another component,
+not to resonant coupling. No architecture change before these results.
+
+**GRU without memory, interference 4, seeds 5-29** (`outputs/phase2_marked_recall_p3x_gru_bimodal_*`):
+@100 accuracy 1.00 in 9 seeds, chance level in 13, intermediate in 3 (0.22, 0.80, 0.89);
+with seeds 0-4, 11/30 converged. Converging seeds first pass 0.9 at steps 750-1250, so the
+pattern is a long plateau escaped within the 1500-step budget only sometimes, not two
+fixed end states; the intermediate seeds were still rising. ChordNet with memory
+converged in 4/5 under the same budget.
+
+Pass criterion (B12): full ChordNet shows a reproducible, statistically convincing
+advantage over the matched oscillator SSM/LRU baseline on predefined tasks, or a
+clearly measured other advantage (robustness, associative-recall capacity, scaling).
+
+#### Phase 3.y -- Pulse -> Chord -> CNRM research branch (proposed)
+
+Sources: `docs/archive/ChordNet_CNRM_ChordNet_Resonant_Memory_v0.1.md` and
+`docs/archive/ChordNet_Claude_Research_Brief_Pulse_Chord_CNRM_v0.1.md` (non-normative).
+Order, each step gated on the previous one: (1) Phase 2d and Phase 3.x complete;
+(2) a separate proposal for a minimum viable **Pulse** (primitive dynamic signal,
+state transition or relation; no variable assumed mandatory) and **Chord**
+(composite interaction pattern: transient, attractor, distributed or relational);
+(3) a small experiment testing whether interaction-pattern representations beat
+matched vector representations; (4) only then CNRM as below. Every proposed
+mechanism states definition, hypothesis, simpler alternative explanation,
+falsifying experiment, baseline, ablation, metrics and failure criterion.
+CHL (Chord Language) is a machine-native representation whose format follows from
+the representation model; no glyph or textual grammar work before that. Pulse, Chord
+and CNRM are not renamings of the current oscillator, the pair-feature map (§5) or $m$ (§6).
+
+##### CNRM (ChordNet Resonant Memory)
+
+Source: `docs/archive/ChordNet_CNRM_ChordNet_Resonant_Memory_v0.1.md` (concept v0.1,
+non-normative). Status: **hypothesis, not part of the contract.** The `SelectiveMemory`
+module (§6) is not changed; the current model stays the control architecture.
+
+- Idea: store a memory trace as a distributed resonant pattern across many oscillators
+  (frequency, phase, amplitude, state evolution, coupling), not one frequency per item.
+  Musical notes and intervals are a metaphor only; frequencies stay continuous and learned.
+- Hypotheses H1-H6: address-free distributed storage; retrieval from partial excitation;
+  coupling separates competing traces; phase adds discriminative information; several
+  plasticity time constants; gain over both $x, v$ and $m$. None is assumed true.
+- Gate: starts only after Phase 2d (state-ablation controls) and the Phase 3.x
+  SSM/LRU control group are complete and reported.
+- Staged plan, one mechanism per step, each with its own ablation:
+  CNRM-0 representation control (existing $m$ vs. a plain vector memory of equal
+  capacity vs. a static oscillator-bank representation); CNRM-1 amplitude / phase /
+  both / with state evolution; CNRM-2 fixed vs. learned static vs. dynamic coupling;
+  CNRM-3 selective plasticity with protection of old traces; CNRM-4 time constants
+  and consolidation.
+- Tasks: the Phase 2 marked-key task (compatibility) and the Phase 3 multi-pair
+  key-value recall, partial queries, controlled key similarity, capacity growth,
+  retention under new writes. Metrics include false retrieval for absent keys,
+  calibration, per-seed variance, parameters, FLOPs where possible, tok/s, peak VRAM.
+- Advancement: reproducible paired gain over a matched baseline on multi-pair
+  key-value recall, measured capacity and interference, stability, acceptable compute,
+  and an ablation that names the causing mechanism. If CNRM does not beat a plain
+  vector memory at matched parameters and compute, it is dropped (C10, P§4).
+
+### Phase 4 -- Language modeling
+
+Small character-level model on Tiny Shakespeare; baselines; ablations (§5.2, §6.4,
+§4.6); throughput and memory profiling; checkpointing.
+
+### Phase 5 -- Scaling
+
+Benchmark N=32..1024; feasible configurations; scalable chord projection;
+low-rank/sparse coupling and `gate_ema` alternatives; quality versus compute and
+memory.
+
+## 15. Initialization
+
+| item | initialization |
+|---|---|
+| `x`, `v` | 0 |
+| `m` | 0 |
+| `x_ema`, `v_ema` | 1 (unit scale) |
+| `gate_ema` | unallocated; first token of each row sets $G = G^*$ (first_gate) |
+| `gate_ready` | False |
+| $\omega_i$ | log-spaced over $[\omega_{lo}, \omega_{hi}]/\Delta t_{\text{token}}$ from `omega_token_init`, all distinct; $a_i = \operatorname{logit}\!\big((\omega_i - \omega_{\min})/(\omega_{\max}-\omega_{\min})\big)$ |
+| $\zeta_i$ | uniform on `zeta_init`; $d_i = \operatorname{softplus}^{-1}(\zeta_i - \zeta_{\min})$ |
+| $\sigma_r$ | `sigma`; $s_\sigma = \operatorname{softplus}^{-1}(\sigma - \sigma_{\min})$ |
+| erase bias $b_\epsilon$ | $-3$ ($\sigma(-3) \approx 0.047$: memory retains ~95 % per token at init) |
+| other linear layers, embedding, LayerNorm | PyTorch defaults |
+| seeds | Python, NumPy, PyTorch (CPU and CUDA) from the configured seed |
+
+Initial frequency coverage is verified by tests and reported.
+
+## 16. Project structure
+
+```text
+<repo>/
+├── pyproject.toml
+├── README.md
+├── configs/        small.yaml (medium, large, xlarge, research_max, experimental: later phases)
+├── src/chordnet/
+│   ├── __init__.py
+│   ├── config.py        # dataclasses, validation, YAML loading
+│   ├── model.py
+│   ├── oscillator.py
+│   ├── resonance.py     # resonance kinds + build_resonance
+│   ├── coupling.py
+│   ├── chord.py
+│   ├── memory.py
+│   ├── decoder.py
+│   ├── state.py
+│   ├── training.py
+│   ├── data.py
+│   └── metrics.py
+├── tests/
+│   ├── test_oscillator.py
+│   ├── test_resonance.py            # harmonic_baseline specifics
+│   ├── test_resonance_contract.py   # §4.3.1, every kind
+│   ├── test_coupling.py
+│   ├── test_chord.py
+│   ├── test_memory.py
+│   ├── test_state.py
+│   ├── test_model.py
+│   └── test_checkpoint.py           # with checkpoint.py (Phase 4)
+├── experiments/    delayed_recall.py (Phase 2); associative_recall.py, language_model.py,
+│                   benchmark_scaling.py, run_ablations.py (later phases)
+├── scripts/        train.py, evaluate.py, profile.py (later phases)
+├── docs/           CHORDNET.md (this document, normative); evidence, changelog, archive (non-normative)
+└── outputs/        one new directory per run, never overwritten
+```
+
+`checkpoint.py`, `baselines.py` and generation are added in the phases that need
+them. The structure follows real needs.
+
+## 17. Testing requirements
+
+### 17.1 Unit tests
+
+Frequency cap and positivity (also under adversarial optimization); damping
+positivity; resonance contract (§4.3.1) for every implemented kind and loud failure
+for unimplemented kinds; symmetric nonnegative coupling with zero diagonal;
+single-equation EMA with bounded step and first_gate per row; coupling change bound;
+Laplacian PSD; integration accuracy and finiteness; energy cases 1-3; stability
+checks (construction, exact spectrum, damped spectral radius versus scalar theory);
+chord indexing `i < j` only, feature values, shapes and gradients; memory bounded and
+differentiable, read before write, each ablation path; row-selective reset,
+detachment, dtype policy.
+
+### 17.2 Checkpoint tests
+
+`test_checkpoint.py` (Phase 4): model and optimizer state save/load; recurrent state
+save/load; configuration and seed metadata; resumed training gives finite loss;
+clear compatibility errors.
+
+### 17.3 Integration tests
+
+One training step on CPU; one on CUDA when available (BF16); chunked forward equals
+unchunked; reset between unrelated documents; small associative-recall batch end to
+end (Phase 3); benchmark output includes hardware and memory fields (Phase 5).
+
+## 18. Logging and reproducibility
+
+Every run saves: resolved configuration; git commit hash if available; dependency
+versions; hardware metadata; seeds; training and validation metrics; throughput and
+peak VRAM; parameter count; failure details including OOM; checkpoint paths.
+Structured JSONL metrics; raw logs and summaries kept separate; never overwrite a
+previous experiment directory.
+
+## 19. Deliverables
+
+1. runnable PyTorch model; 2. documented configuration files; 3. unit and integration
+tests; 4. associative-recall experiment; 5. language-modeling experiment; 6. GRU and
+Transformer baselines; 7. scaling benchmark; 8. profiling and reproducibility
+metadata; 9. README; 10. experiment report separating measured results from hypotheses.
+
+## 20. Implementation instructions
+
+Implement incrementally, one phase at a time. Do not proceed to the next phase until
+the current phase's tests pass and its numerical assumptions are documented here.
+Do not invent benchmark values, claim tests passed without running them, or change
+equations silently. A necessary implementation decision is first written into this
+specification, then implemented.
+
+## Appendix A. Known limitations of v0.3.1 (measured or derived)
+
+1. **Damping can break the frequency cap's margin.** At $\omega h = 1.6$ the damped
+   Euler-Cromer mode is unstable for $\zeta > 0.225$ (§4.7 item 3). $\zeta$ is
+   unbounded. The runtime check detects this; no parameterization prevents it yet.
+   Open decision: cap $\zeta$, derive $\omega_{\max}$ jointly with $\zeta_{\max}$, or
+   rely on runtime checks.
+2. **Baseline resonance maximum is below 1** ($\approx 0.58$ with defaults, §4.3.3).
+3. **Frozen-matrix stability** does not guarantee stability under time-varying $K_t$;
+   only the change bound and monitoring are provided (§4.7 item 4).
+4. **Normalization warm-up:** from `x_ema = 1`, a 1e-3 amplitude needs about 1400
+   tokens to be normalized with $\mu = 0.99$.
+5. **Dense `gate_ema`** is $O(BN^2)$ (§9.1).
+6. **TBPTT** retains all chunk graphs until backward (§8).
+
+---
+
+# Part B. Conflict register
+
+Recorded 2026-12-12 under P§7 and C§4. Status `open` means it awaits an owner decision;
+Part S is unchanged until then.
+
+| ID | Source | Conflict or gap in Part S | Proposed resolution | Status |
+|---|---|---|---|---|
+| B1 | P Principle 5 | Frequency cap and damping are not designed together: at $\omega h = 1.6$ a mode is unstable for $\zeta > 0.225$, and $\zeta$ is unbounded (§4.7, Appendix A.1). | Cap $\zeta$, or derive $\omega_{\max}$ jointly with $\zeta_{\max}$ from the Jury condition, or rely on runtime checks. | open |
+| B2 | P Principle 7; C Exp. 1 | Missing independent ablations: no resonance ($R$ = const), fixed vs dynamic coupling (static gate or $\kappa = 0$), fixed (untrained) frequencies, "frequency only" chord features (the chord has A and P, no frequency feature). | Resonance, coupling, phase and memory ablations now required in §14 Phase 3.x; fixed frequencies and "frequency only" still open. | partly decided |
+| B3 | P Stage C; C Exp. 2 | Phase 2 delayed recall (delays 5/20/50) does not discriminate memory: `full` and `disabled` both reach accuracy 1.000. Memory is not yet validated. | Record as a preserved negative result; extend Phase 2 with longer delays (200/500/1000) and distractor interference (C Exp. 2). Phase 2c (5 seeds): memory criterion met with interference 4, not without interference (oscillator state alone sometimes retains the key). | partly resolved |
+| B4 | C§4 | The architecture label is undefined. The current model has no attention, but the decoder is Linear+LayerNorm and the memory is a conventional gated vector memory. | Add `architecture_class` (`pure_chordnet` / `chordnet_conventional_readout` / `hybrid` / `baseline`) to configuration and run metadata; always report the memory-disabled result alongside. | open |
+| B5 | C Exp. 1 | Experiment 1 (signal reconstruction, delayed signal prediction, sequence classification, temporal pattern discrimination) has no counterpart in §14. | Map to Phase 2 (extended) or a new phase before associative recall. | open |
+| B6 | P Principle 3 | Part S does not label equations as physical model, engineering approximation or architectural abstraction. | Add a label column in §4 (e.g. damped oscillator and Laplacian = physical model; Euler-Cromer and $\omega^2$ scaling = approximation; gate and memory = abstraction). | open |
+| B7 | P§3.7 | P allows directed coupling; Part S requires symmetric $K$ (needed for PSD Laplacian and the energy analysis). | Keep symmetric $K$ as the baseline constraint; directed coupling only as a later named variant. | open |
+| B8 | P§3.8 | Document boundaries inside variable-length batches (masks) are not implemented. | Already planned for Phase 4 (§7). | planned |
+| B9 | C§7 | Every reported experiment needs a code revision; the project is not a git repository, so `git_commit` is `null`. | `git init` and first commit. | open |
+| B10 | C Exp. 4 | No autoregressive generation loop. `forward_chunk` with carried state supports it. | Phase 4. | planned |
+| B11 | C§6 | Energy profile (power/energy per token) is not measured anywhere. | Add to §9.3 benchmark fields if hardware counters are available. | open |
+| B12 | owner, 2026-12-12 | **Contribution of the oscillator dynamics is not isolated.** A linear damped oscillator is a state-space mode with complex eigenvalues $-\zeta\omega \pm i\omega\sqrt{1-\zeta^2}$, so ChordNet without nonlinear, dynamic coupling is close to diagonal SSMs. Compared only with GRU and Transformer, a gain could be wrongly attributed to resonance, phase features or coupling. | Mandatory oscillator SSM/LRU baseline and ablations (§14 Phase 3.x); matched parameter and compute budgets; results by sequence length, throughput and peak VRAM; no attribution to a component without ablation. Pass criterion in §14 Phase 3.x. | Phase 3.x run on marked recall: criterion not met (GRU/Transformer beat ChordNet; $\kappa=0$ ablation shows no routing benefit). Open on other tasks. |
+| B13 | Research brief §3.2 | **Term "Chord" is overloaded.** The brief uses Chord for a composite interaction pattern (open definition); §5 used chord for the fixed pairwise feature map $[\hat x, \hat v, A, P]$ and projection. | Owner decision 2026-12-13: "Chord" is reserved for the research concept (§14 Phase 3.y). The §5 module is renamed **pair-feature map** (`PairFeatures`). Docs renamed now; code rename (module, class, config key `chord` -> `pair_features`, `chord_dim`, state-dict keys with a loader mapping for old checkpoints) after Phase 2d, so running checkpoints stay loadable. | done (2026-12-14): code renamed, legacy keys load |
+| B14 | Research brief §9 | Brief: avoid quadratic feature construction unless the experiment requires it and its memory is measured. §5 builds $N(N-1)/2$ pair features per token. | Already conforming for current phases: upper triangle only, dense projection capped at $N \le 255$, chord parameters and peak memory logged separately (§5.2). Revisit with measured bottlenecks in Phase 5. | conforming, monitor |
+
+# Part D. Owner decisions on direction
+
+| Date | Decision |
+|---|---|
+| 2026-12-12 | **Phase 2 direction is unchanged.** First prove that the vibrational system can learn and remember (Phase 2-3, P Stages B-C). Only then attempt the ambitious goal: a small language model without attention (C Exp. 4). Success is not assumed; that is why it is worth trying. |
+| 2026-12-12 | **Oscillator SSM/LRU baseline is mandatory** (B12, §14 Phase 3.x). It runs as the next controlled experiment after Phase 2b completes; the running Phase 2b experiment is not interrupted. |
+| 2026-12-12 | **Precision of claims** (C10) applies to this document and all public descriptions of the project. |
+| 2026-12-13 | **CNRM** (ChordNet Resonant Memory) is recorded as a separate research branch (§14 Phase 3.y), gated after Phase 2d and Phase 3.x. The existing memory module is not changed. |
+| 2026-12-13 | **Phase 2 closed; Phase 3.x started** (owner: "use the next 6 h"). Reference ChordNet frozen at the Phase 2d configuration; baselines GRU, oscillator SSM, causal Transformer and ChordNet with $\kappa = 0$ on the Phase 2 task, seeds 0-4. |
+| 2026-12-13 | **Naming (B13):** "Chord" = research concept (§14 Phase 3.y); the implemented §5 module = pair-feature map (`PairFeatures`), code rename after Phase 2d. |
+| 2026-12-13 | **Pulse -> Chord -> CNRM** research direction and the collaborator brief are recorded (§1.1, §14 Phase 3.y). No implementation before Phase 2d and Phase 3.x; the current prototype is not refactored or reinterpreted. |
+
+# Part H. Document history
+
+| Document | Status | Location |
+|---|---|---|
+| ChordNet v0.2 Implementation Specification | superseded | `docs/archive/` |
+| ChordNet v0.3 Corrected Architecture Specification | superseded | `docs/archive/` |
+| ChordNet v0.3.1 Sound/Vibration Research Specification (draft) | superseded by Part S | `docs/archive/...original.md` |
+| ChordNet v0.3.1 Specification and Implementation Contract | merged as Part S | `docs/archive/` |
+| Fundamental Research Philosophy v1.0 | merged as Part P | `docs/archive/` |
+| Challenge the Conventional LLM Paradigm v1.0 | merged as Part C | `docs/archive/` |
+| SSM/LRU Baseline and Docs Cleanup (2026-12-12) | merged: B12, §12.3, §13, §14 Phase 3.x, C10, Part D | `docs/archive/` |

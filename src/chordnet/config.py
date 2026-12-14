@@ -1,0 +1,263 @@
+"""ChordNet configuration.
+
+Architecture-relevant fields have no defaults on purpose (spec §10: avoid implicit
+defaults for parameters that materially change behavior). Every value must come
+from a YAML file or explicit construction.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+EULER_CROMER_BOUND = 2.0  # undamped Euler-Cromer is stable for omega*dt < 2
+
+
+@dataclass(frozen=True)
+class OscillatorConfig:
+    num_strings: int
+    dt: float
+    substeps: int
+    # Target range for omega * token_duration at initialization (spec §4.7).
+    omega_token_init: tuple[float, float]
+    omega_min: float
+    # alpha in omega_max = alpha * 2 / dt; frequencies are sigmoid-capped to [omega_min, omega_max].
+    omega_max_factor: float
+    # beta: the coupled system must satisfy sqrt(lambda_max(Omega^2 + kappa L)) * dt < 2 * beta.
+    coupled_stability_factor: float
+    zeta_init: tuple[float, float]
+    zeta_min: float
+    kappa: float
+    # omega2: per-mode s = clamp(omega^2); constant: one fixed scalar = mean init clamp(omega^2)
+    # (RMS-matched control without per-mode scaling, Phase 3.z); none: s = 1.
+    excitation_scaling: Literal["none", "omega2", "constant"]
+    excitation_scale_bounds: tuple[float, float]
+    stability_strict: bool
+    amp_ema_momentum: float
+    amp_eps: float
+    # Phase 3.z ablation: false keeps omega at its log-spaced init (no gradient).
+    learn_omega: bool = True
+
+    @property
+    def token_duration(self) -> float:
+        return self.substeps * self.dt
+
+    @property
+    def omega_max(self) -> float:
+        return self.omega_max_factor * EULER_CROMER_BOUND / self.dt
+
+    def __post_init__(self) -> None:
+        if self.num_strings < 2:
+            raise ValueError("num_strings must be >= 2")
+        if self.dt <= 0 or self.substeps < 1:
+            raise ValueError("dt must be > 0 and substeps >= 1")
+        if not 0 < self.omega_max_factor < 1:
+            raise ValueError("omega_max_factor (alpha) must lie in (0, 1)")
+        if not self.omega_max_factor <= self.coupled_stability_factor < 1:
+            raise ValueError("coupled_stability_factor (beta) must satisfy alpha <= beta < 1")
+        if not 0 < self.omega_min < self.omega_max:
+            raise ValueError("need 0 < omega_min < omega_max")
+        lo, hi = self.omega_token_init
+        if not 0 < lo <= hi:
+            raise ValueError("omega_token_init must satisfy 0 < lo <= hi")
+        if not (self.omega_min < lo / self.token_duration and hi / self.token_duration < self.omega_max):
+            raise ValueError(
+                f"omega_token_init maps to [{lo / self.token_duration:.3g}, {hi / self.token_duration:.3g}], "
+                f"outside the open interval (omega_min, omega_max) = ({self.omega_min}, {self.omega_max:.3g})"
+            )
+        zlo, zhi = self.zeta_init
+        if not self.zeta_min < zlo <= zhi:
+            raise ValueError("zeta_init must satisfy zeta_min < lo <= hi")
+        if self.kappa < 0:
+            raise ValueError("kappa must be nonnegative")
+        smin, smax = self.excitation_scale_bounds
+        if not 0 < smin <= smax:
+            raise ValueError("excitation_scale_bounds must satisfy 0 < min <= max")
+        if not 0 <= self.amp_ema_momentum < 1:
+            raise ValueError("amp_ema_momentum must lie in [0, 1)")
+
+
+RESONANCE_KINDS = ("harmonic_baseline", "continuous_kernel", "learned")
+
+
+@dataclass(frozen=True)
+class ResonanceConfig:
+    kind: Literal["harmonic_baseline", "continuous_kernel", "learned"]
+    harmonic_ratios: tuple[float, ...]
+    temperature: float  # tau_r of the soft-min
+    sigma: float  # initial value of the learnable bandwidth sigma_r
+    sigma_min: float  # floor: sigma_r = sigma_min + softplus(s)
+
+    def __post_init__(self) -> None:
+        if self.kind not in RESONANCE_KINDS:
+            raise ValueError(f"resonance.kind must be one of {RESONANCE_KINDS}, got {self.kind!r}")
+        if not self.harmonic_ratios or any(q <= 0 for q in self.harmonic_ratios):
+            raise ValueError("harmonic_ratios must be positive and non-empty")
+        if self.temperature <= 0:
+            raise ValueError("temperature must be positive")
+        if not 0 < self.sigma_min < self.sigma:
+            raise ValueError("need 0 < sigma_min < sigma")
+
+
+@dataclass(frozen=True)
+class CouplingConfig:
+    context_dim: int  # embed_dim + num_strings when used in ChordNet: g_t = [e_t ; x_hat_{t-1}]
+    rank: int
+    bias: float
+    ema_rho: float
+    max_gate_delta: float | None  # null = plain EMA step
+
+    def __post_init__(self) -> None:
+        if self.rank < 1 or self.context_dim < 1:
+            raise ValueError("rank and context_dim must be >= 1")
+        if not 0 <= self.ema_rho < 1:
+            raise ValueError("ema_rho must lie in [0, 1)")
+        if self.max_gate_delta is not None and self.max_gate_delta <= 0:
+            raise ValueError("max_gate_delta must be positive or null")
+
+
+@dataclass(frozen=True)
+class PairFeaturesConfig:
+    dim: int
+    features: Literal["full", "amplitude", "phase", "none"]
+
+    def __post_init__(self) -> None:
+        if self.dim < 1:
+            raise ValueError("pair_features dim must be >= 1")
+
+
+@dataclass(frozen=True)
+class MemoryConfig:
+    dim: int
+    bound: float  # M
+    write_scale: float  # eta
+    mode: Literal["full", "disabled", "no_read", "no_write", "no_erase"]
+
+    def __post_init__(self) -> None:
+        if self.dim < 1 or self.bound <= 0 or self.write_scale <= 0:
+            raise ValueError("memory dim, bound and write_scale must be positive")
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    vocab_size: int
+    embed_dim: int
+    decoder_dim: int
+    oscillator: OscillatorConfig
+    resonance: ResonanceConfig
+    coupling: CouplingConfig
+    pair_features: PairFeaturesConfig
+    memory: MemoryConfig
+
+    def __post_init__(self) -> None:
+        expected = self.embed_dim + self.oscillator.num_strings
+        if self.coupling.context_dim != expected:
+            raise ValueError(
+                f"coupling.context_dim must equal embed_dim + num_strings = {expected} "
+                "(gate input is [e_t ; x_hat_{t-1}])"
+            )
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    device: Literal["auto", "cpu", "cuda"]
+    precision: Literal["fp32", "bf16"]
+    batch_size: int
+    chunk_len: int
+    steps: int
+    lr: float
+    weight_decay: float
+    grad_clip: float
+    eval_every: int
+    eval_batches: int
+
+
+@dataclass(frozen=True)
+class DelayedRecallConfig:
+    """Marked delayed recall with interference (spec §14 Phase 2)."""
+
+    num_symbols: int
+    num_distractors: int
+    num_interfering: int
+    train_delay: tuple[int, int]
+    eval_delays: tuple[int, ...]
+
+    def __post_init__(self) -> None:
+        if self.num_symbols < 2 or self.num_distractors < 1:
+            raise ValueError("need num_symbols >= 2 and num_distractors >= 1")
+        lo, hi = self.train_delay
+        if not 1 <= lo <= hi:
+            raise ValueError("train_delay must satisfy 1 <= min <= max")
+        if self.num_interfering < 0 or self.num_interfering > lo:
+            raise ValueError("num_interfering must lie in [0, train_delay min]")
+        if not self.eval_delays or min(self.eval_delays) < self.num_interfering:
+            raise ValueError("eval_delays must be non-empty and >= num_interfering")
+
+
+@dataclass(frozen=True)
+class AssociativeRecallConfig:
+    """Multi-pair key-value associative recall (spec §12.1)."""
+
+    num_keys: int
+    num_values: int
+    num_distractors: int
+    train_pairs: tuple[int, int]
+    eval_pairs: tuple[int, ...]
+    train_gap: tuple[int, int]
+    eval_gaps: tuple[int, ...]
+    holdout_mod: int  # (key + value) % holdout_mod == 0 is held out of training; 0 = none
+
+    def __post_init__(self) -> None:
+        if self.num_keys < 2 or self.num_values < 2 or self.num_distractors < 1:
+            raise ValueError("need num_keys >= 2, num_values >= 2, num_distractors >= 1")
+        lo, hi = self.train_pairs
+        if not 1 <= lo <= hi or max(self.eval_pairs) > self.num_keys:
+            raise ValueError("pairs must satisfy 1 <= min <= max and never exceed num_keys")
+        glo, ghi = self.train_gap
+        if not 0 <= glo <= ghi or min(self.eval_gaps) < 0:
+            raise ValueError("gaps must be >= 0 with min <= max")
+        if self.holdout_mod < 0 or self.holdout_mod == 1:
+            raise ValueError("holdout_mod must be 0 (none) or >= 2")
+
+
+@dataclass(frozen=True)
+class ChordNetConfig:
+    seed: int
+    model: ModelConfig
+    train: TrainConfig | None
+    task: DelayedRecallConfig | AssociativeRecallConfig | None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _tuplify(section: dict) -> dict:
+    return {k: tuple(v) if isinstance(v, list) else v for k, v in section.items()}
+
+
+def config_from_dict(raw: dict) -> ChordNetConfig:
+    m = raw["model"]
+    model = ModelConfig(
+        vocab_size=m["vocab_size"],
+        embed_dim=m["embed_dim"],
+        decoder_dim=m["decoder_dim"],
+        oscillator=OscillatorConfig(**_tuplify(m["oscillator"])),
+        resonance=ResonanceConfig(**_tuplify(m["resonance"])),
+        coupling=CouplingConfig(**m["coupling"]),
+        pair_features=PairFeaturesConfig(**m["pair_features"] if "pair_features" in m else m["chord"]),  # "chord": pre-B13 configs
+        memory=MemoryConfig(**m["memory"]),
+    )
+    train = TrainConfig(**raw["train"]) if raw.get("train") else None
+    task = None
+    if raw.get("task"):
+        t = _tuplify(raw["task"])
+        task = AssociativeRecallConfig(**t) if "num_keys" in t else DelayedRecallConfig(**t)
+    return ChordNetConfig(seed=raw["seed"], model=model, train=train, task=task)
+
+
+def load_config(path: str | Path) -> ChordNetConfig:
+    with open(path, encoding="utf-8") as f:
+        return config_from_dict(yaml.safe_load(f))

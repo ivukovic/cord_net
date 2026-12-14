@@ -1,0 +1,208 @@
+"""Experiment B: multi-pair associative recall (spec §12.1), ChordNet and Phase 3.x baselines.
+
+Training samples (pairs, gap) per batch from task.train_pairs / task.train_gap with the
+whole sequence in one chunk. Evaluation, without gradients, covers eval_pairs x eval_gaps
+for in-distribution and held-out (key, value) combinations. Every model sees identical
+sequences (same generators and seeds).
+
+Usage:
+    python experiments/assoc_recall.py --model chordnet --modes full --seeds 0 1 2
+    python experiments/assoc_recall.py --model gru --modes disabled full --seeds 0 1 2
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import math
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "experiments"))
+
+from chordnet import load_config  # noqa: E402
+from chordnet.baselines import BASELINE_KINDS  # noqa: E402
+from chordnet.data import AssociativeRecallTask  # noqa: E402
+from chordnet.training import (  # noqa: E402
+    JsonlLogger,
+    Timer,
+    autocast_context,
+    make_run_dir,
+    peak_vram,
+    resolve_device,
+    resolve_precision,
+    run_metadata,
+    set_seed,
+)
+from delayed_recall import build_model  # noqa: E402
+
+
+@torch.no_grad()
+def evaluate(model, task, pairs, gap, held_out, batches, batch_size, seed, device, precision) -> dict:
+    gen = torch.Generator().manual_seed(seed + 1000 * pairs + gap + (500_000 if held_out else 0))
+    correct = total = 0
+    loss_sum = 0.0
+    model.eval()
+    for _ in range(batches):
+        tokens, targets = task.batch(batch_size, pairs, gap, gen, held_out_query=held_out)
+        tokens, targets = tokens.to(device), targets.to(device)
+        with autocast_context(precision, device):
+            logits, _ = model.forward_chunk(tokens, model.initial_state(batch_size))
+        last = logits[:, -1].float()
+        loss_sum += F.cross_entropy(last, targets, reduction="sum").item()
+        correct += (last.argmax(-1) == targets).sum().item()
+        total += batch_size
+    model.train()
+    return {"accuracy": correct / total, "loss": loss_sum / total}
+
+
+@torch.no_grad()
+def final_stability(model, task, device, precision) -> dict | None:
+    if not hasattr(model, "bank"):
+        return None
+    gen = torch.Generator().manual_seed(4242)
+    tokens, _ = task.batch(8, max(task.cfg.eval_pairs), max(task.cfg.eval_gaps), gen)
+    trace: dict = {}
+    model.eval()
+    with autocast_context(precision, device):
+        _, state = model.forward_chunk(tokens.to(device), model.initial_state(8), trace)
+    model.train()
+    out = model.bank.stability_diagnostics(torch.cat(trace["k"], dim=0))
+    # amplitude regime (Phase 3.z excitation ablation): end-of-sequence state RMS and drive scale
+    out["x_rms"] = state.x.pow(2).mean().sqrt().item()
+    out["v_rms"] = state.v.pow(2).mean().sqrt().item()
+    out["drive_scale_mean"] = model.bank.excitation_scale().mean().item()
+    return out
+
+
+def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
+    task = AssociativeRecallTask(cfg.task)
+    if task.vocab_size != cfg.model.vocab_size:
+        raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
+    tc = cfg.train
+    longest = task.seq_len(cfg.task.train_pairs[1], cfg.task.train_gap[1])
+    if tc.chunk_len < longest:
+        raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {longest}")
+    model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=mode))
+    if model_kind != "chordnet":
+        build_model(model_cfg, model_kind)  # size search consumes RNG; reseed below
+    set_seed(seed)
+    model, extra = build_model(model_cfg, model_kind)
+    model = model.to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=tc.lr, weight_decay=tc.weight_decay)
+    train_gen = torch.Generator().manual_seed(seed)
+    eval_seed = 10_000 + seed
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+    record = {"model": model_kind, "mode": mode, "seed": seed, "params": model.num_parameters(), **extra}
+    train_time, tokens_seen = 0.0, 0
+    for step in range(1, tc.steps + 1):
+        pairs, gap = task.sample_train(train_gen)
+        tokens, targets = task.batch(tc.batch_size, pairs, gap, train_gen)
+        tokens, targets = tokens.to(device), targets.to(device)
+        with Timer(device) as timer:
+            with autocast_context(precision, device):
+                logits, _ = model.forward_chunk(tokens, model.initial_state(tc.batch_size))
+            loss = F.cross_entropy(logits[:, -1].float(), targets)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), tc.grad_clip).item()
+            opt.step()
+        train_time += timer.elapsed
+        tokens_seen += tokens.numel()
+        if not math.isfinite(loss.item()):
+            record.update(status="failed", reason=f"non-finite loss at step {step}")
+            return record
+        if step % tc.eval_every == 0 and step != tc.steps:
+            ev = evaluate(model, task, cfg.task.train_pairs[1], cfg.task.train_gap[1], False, 2,
+                          tc.batch_size, eval_seed, device, precision)
+            entry = {"model": model_kind, "mode": mode, "seed": seed, "step": step, "train_loss": loss.item(),
+                     "grad_norm": grad_norm, "progress_pairs": cfg.task.train_pairs[1],
+                     "progress_accuracy": ev["accuracy"]}
+            logger.log(entry)
+            print(json.dumps(entry), flush=True)
+    final = {}
+    with Timer(device) as eval_timer:
+        for split, held in (("in_dist", False), ("held_out", True)):
+            for pairs in cfg.task.eval_pairs:
+                for gap in cfg.task.eval_gaps:
+                    final[f"{split}/p{pairs}/g{gap}"] = evaluate(model, task, pairs, gap, held, tc.eval_batches,
+                                                                 tc.batch_size, eval_seed, device, precision)
+    entry = {"model": model_kind, "mode": mode, "seed": seed, "step": tc.steps, "final_eval": final,
+             "stability": final_stability(model, task, device, precision)}
+    logger.log(entry)
+    print(json.dumps(entry), flush=True)
+    record.update(status="ok", final_eval=final, chance_accuracy=1.0 / cfg.task.num_values,
+                  train_seconds=train_time, train_tokens_per_second=tokens_seen / train_time,
+                  eval_seconds=eval_timer.elapsed, stability=entry["stability"], **peak_vram(device))
+    return record
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--config", default=str(ROOT / "configs" / "assoc.yaml"))
+    p.add_argument("--model", default="chordnet", choices=("chordnet", "chordnet_rnn") + BASELINE_KINDS)
+    p.add_argument("--modes", nargs="+", default=["full"])
+    p.add_argument("--seeds", type=int, nargs="+", default=[0])
+    p.add_argument("--steps", type=int, default=None)
+    p.add_argument("--device", default=None)
+    p.add_argument("--tag", default="")
+    p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
+    args = p.parse_args()
+
+    cfg = load_config(args.config)
+    for item in args.set:
+        key, value = item.split("=", 1)
+        section, field = key.split(".")
+        sub = dataclasses.replace(getattr(cfg.model, section), **{field: yaml.safe_load(value)})
+        cfg = dataclasses.replace(cfg, model=dataclasses.replace(cfg.model, **{section: sub}))
+    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device)) if v is not None}
+    if overrides:
+        cfg = dataclasses.replace(cfg, train=dataclasses.replace(cfg.train, **overrides))
+    device = resolve_device(cfg.train.device)
+    precision = resolve_precision(cfg.train.precision, device)
+
+    run_dir = make_run_dir(ROOT / "outputs", "expB_assoc" + (f"_{args.tag}" if args.tag else ""))
+    meta = run_metadata(device, precision, cfg.seed)
+    meta.update(argv=sys.argv, model=args.model, overrides=args.set, modes=args.modes, seeds=args.seeds,
+                task_token_map=AssociativeRecallTask(cfg.task).token_map())
+    (run_dir / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
+    (run_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
+    logger = JsonlLogger(run_dir / "metrics.jsonl")
+    print(f"run dir: {run_dir}", flush=True)
+
+    results = []
+    for mode in args.modes:
+        for seed in args.seeds:
+            try:
+                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger))
+            except torch.cuda.OutOfMemoryError as exc:
+                results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
+                torch.cuda.empty_cache()
+            (run_dir / "results.json").write_text(json.dumps(results, indent=2))
+
+    pairs, gaps = cfg.task.eval_pairs, cfg.task.eval_gaps
+    tp, tg = cfg.task.train_pairs[1], cfg.task.train_gap[1]
+    cols = [f"P{p}/G{g}{'*' if p > tp or g > tg else ''}" for p in pairs for g in gaps]
+    lines = [f"| model | memory | seed | split | {' | '.join(cols)} | train tok/s |", "|" + "---|" * (5 + len(cols))]
+    for r in results:
+        if r.get("status") != "ok":
+            lines.append(f"| {r['model']} | {r['mode']} | {r['seed']} | {r.get('status')} |")
+            continue
+        for split in ("in_dist", "held_out"):
+            accs = " | ".join(f"{r['final_eval'][f'{split}/p{p}/g{g}']['accuracy']:.3f}" for p in pairs for g in gaps)
+            lines.append(f"| {r['model']} | {r['mode']} | {r['seed']} | {split} | {accs} | {r['train_tokens_per_second']:.0f} |")
+    lines.append(f"\n`*` = pairs or gap above the trained maximum ({tp} pairs, gap {tg}). Chance {1 / cfg.task.num_values:.4f}.")
+    (run_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

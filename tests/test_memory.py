@@ -1,0 +1,72 @@
+import torch
+
+from chordnet import MemoryConfig, SelectiveMemory
+
+
+def _mem(mode="full", dim=6, rep_dim=4):
+    torch.manual_seed(0)
+    return SelectiveMemory(rep_dim, MemoryConfig(dim=dim, bound=2.0, write_scale=0.5, mode=mode))
+
+
+def test_update_stays_bounded_under_extreme_input():
+    mem = _mem()
+    with torch.no_grad():
+        mem.write_gate.bias.fill_(20.0)
+        mem.erase_gate.bias.fill_(-20.0)
+    m = torch.zeros(3, 6)
+    for _ in range(500):
+        _, m = mem(100 * torch.randn(3, 4), m)
+    assert torch.isfinite(m).all() and (m.abs() < 2.0).all()
+
+
+def test_update_is_differentiable():
+    mem = _mem()
+    c = torch.randn(3, 4, requires_grad=True)
+    read, m = mem(c, torch.randn(3, 6))
+    (read.sum() + m.sum()).backward()
+    for lin in (mem.write_gate, mem.erase_gate, mem.candidate, mem.read_gate):
+        assert torch.isfinite(lin.weight.grad).all() and lin.weight.grad.abs().sum() > 0
+    assert c.grad.abs().sum() > 0
+
+
+def test_read_uses_memory_before_write():
+    mem = _mem()
+    c, m = torch.randn(3, 4), torch.randn(3, 6)
+    read, _ = mem(c, m)
+    expected = torch.sigmoid(mem.read_gate(torch.cat([c, m], -1))) * m
+    assert torch.allclose(read, expected)
+
+
+def test_disabled_removes_read_and_update():
+    mem = _mem("disabled")
+    m = torch.randn(3, 6)
+    read, m_next = mem(torch.randn(3, 4), m)
+    assert read is None and m_next is m
+
+
+def test_no_read_still_updates():
+    mem = _mem("no_read")
+    m = torch.randn(3, 6)
+    read, m_next = mem(torch.randn(3, 4), m)
+    assert read is None and not torch.allclose(m_next, m)
+
+
+def test_no_write_keeps_empty_memory_empty():
+    mem = _mem("no_write")
+    m = torch.zeros(3, 6)
+    for _ in range(5):
+        _, m = mem(torch.randn(3, 4), m)
+    assert (m == 0).all()
+
+
+def test_no_erase_bypasses_erase_gate():
+    mem = _mem("no_erase")
+    _, m = mem(torch.randn(3, 4), torch.randn(3, 6))
+    m.sum().backward()
+    assert mem.erase_gate.weight.grad is None
+    assert mem.write_gate.weight.grad is not None
+
+
+def test_erase_bias_initialization_retains_memory():
+    mem = _mem()
+    assert torch.allclose(torch.sigmoid(mem.erase_gate.bias), torch.tensor(0.0474), atol=1e-3)
