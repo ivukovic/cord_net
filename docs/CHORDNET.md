@@ -1549,9 +1549,22 @@ Per-mode amplitude after training (end-of-sequence $x$ RMS, max/min over modes):
 6.9-26.2 (15 seeds), $\omega^2$ diagnostic 8.9-16.3 (GPU, seeds 0-4); mean $x$ RMS 0.13-0.16 in
 both. Training does not keep the modes balanced. The scales $s_i$ are fixed buffers, so they act
 during all of training; whether the gain needs them only early (initialisation) or throughout is
-not tested. Reading: the Phase 3.z advantage is a normalisation property of a
+not tested (pre-registered below). Reading: the Phase 3.z advantage is a normalisation property of a
 second-order bank (every mode starts audible), not evidence for resonant computation.
 Isolation phase closed.
+
+**Init-only vs persistent calibration (pre-registered 2026-12-15).** New
+`excitation_scaling: calibrated_learned`: $s_i = \mathrm{clamp}(\exp(\ell_i))$ with $\ell$ a
+parameter initialised at $\log$ of the calibrated scales, so the arm starts identical to
+calibrated+fixed and training may move the scales (AdamW, same lr and weight decay as all other
+parameters; +32 parameters). The scale cannot be folded into $U$ instead, because it multiplies
+$\tanh(U e_t)$ and folding would change the saturation. Arm: calibrated_learned + fixed $\omega$,
+seeds 0-14, CPU FP32, compared with calibrated+fixed (persistent). Primary endpoint: held-out
+P2/G10 paired difference calibrated+fixed - calibrated_learned+fixed; secondary in-dist P8/G10.
+Rule: interval contains 0 means no evidence that persistent calibration matters (init effect
+suffices; absence of difference, not equivalence); interval above 0 means persistent calibration
+has an ongoing role; interval below 0 means learning the scales helps. Logged: final per-mode
+scale, $x$ RMS, $\omega$ (no intermediate checkpoints).
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

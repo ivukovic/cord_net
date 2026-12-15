@@ -349,3 +349,21 @@ def test_calibrated_excitation_equalises_simulated_response():
     rms = bank._response_rms(bank.omega, bank.zeta, bank.excitation_scale())
     assert (rms.max() / rms.min()) < 1.05
     del state
+
+
+def test_calibrated_learned_starts_at_calibrated_scale_and_trains():
+    import dataclasses
+    from chordnet import load_config
+    from chordnet.oscillator import OscillatorBank
+
+    cfg = load_config("configs/assoc.yaml").model.oscillator
+    torch.manual_seed(0)
+    fixed = OscillatorBank(dataclasses.replace(cfg, excitation_scaling="calibrated"))
+    torch.manual_seed(0)
+    learned = OscillatorBank(dataclasses.replace(cfg, excitation_scaling="calibrated_learned"))
+    assert torch.equal(fixed.zeta_raw, learned.zeta_raw)
+    assert torch.allclose(learned.excitation_scale(), fixed.excitation_scale(), rtol=1e-5)
+    assert learned.log_scale.requires_grad
+    learned.excitation_scale().sum().backward()
+    assert learned.log_scale.grad is not None and learned.log_scale.grad.abs().sum() > 0
+    assert not any(n == "log_scale" for n, _ in fixed.named_parameters())
