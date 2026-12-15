@@ -1547,8 +1547,9 @@ response at init recovers the $\omega^2$ gain; no detectable difference from $\o
 
 Per-mode amplitude after training (end-of-sequence $x$ RMS, max/min over modes): calibrated
 6.9-26.2 (15 seeds), $\omega^2$ diagnostic 8.9-16.3 (GPU, seeds 0-4); mean $x$ RMS 0.13-0.16 in
-both. Training does not keep the modes balanced; what matters is the balanced response at
-init, not balance during use. Reading: the Phase 3.z advantage is a normalisation property of a
+both. Training does not keep the modes balanced. The scales $s_i$ are fixed buffers, so they act
+during all of training; whether the gain needs them only early (initialisation) or throughout is
+not tested. Reading: the Phase 3.z advantage is a normalisation property of a
 second-order bank (every mode starts audible), not evidence for resonant computation.
 Isolation phase closed.
 
