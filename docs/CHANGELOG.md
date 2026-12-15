@@ -162,3 +162,4 @@ identical to the v0.3.1 contract:
 - 2026-12-14: excitation_scaling "calibrated" (equal simulated per-mode response), per-mode amplitude logging, --precision flag in assoc_recall; equal-response control pre-registered. 111 tests pass.
 - 2026-12-15: Equal-response control (15 seeds) recorded: calibrated matches omega^2, beats constant 15/15; isolation phase closed.
 - 2026-12-15: excitation_scaling "calibrated_learned" (learnable per-mode scale initialised at calibrated); init-only vs persistent calibration pre-registered. 112 tests pass.
+- 2026-12-15: Init-only vs persistent calibration (15 seeds) recorded: learned scales from calibrated init beat fixed calibrated 15/15; scales shrink ~5x.

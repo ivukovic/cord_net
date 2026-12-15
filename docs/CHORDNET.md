@@ -1569,6 +1569,30 @@ decay acts on $\ell$ (pulls $s_i$ toward 1); this is part of the arm and is reco
 removed. Logged: final per-mode scale, init scale (learned/initial ratio), $x$ RMS, $\omega$ (no
 intermediate checkpoints). At init the arm's scales equal calibrated to float tolerance (test).
 
+**Init-only vs persistent calibration: result (2026-12-15).** 15 seeds, one CPU process.
+Means, G10 (in-dist P4/P8/P16, held-out P2/P4): calibrated+fixed 0.772/0.525/0.304, 0.217/0.051;
+calibrated_learned+fixed **0.830/0.612/0.365, 0.323/0.114**; throughput 6.8k vs 7.6k tok/s.
+
+Paired, calibrated+fixed - calibrated_learned+fixed (95% t-interval, 14 df, wins):
+- primary, held-out P2: **-0.106 [-0.146, -0.066]**, 0/15.
+- secondary, in-dist P8: **-0.087 [-0.108, -0.067]**, 0/15.
+- held-out P4: -0.063 [-0.088, -0.037], 0/15.
+
+Rule: interval below 0, so learning the scales helps. Neither "init suffices" nor "fixed
+persistent calibration is needed" holds: starting balanced and then letting the scales move is
+best. Learned/initial scale ratio over all modes and seeds: min 0.130, median 0.190, max 0.324,
+so every scale shrank about 5x. Weight decay alone would shrink $\ell$ by about 3% over 3000
+steps, so the shrinkage is driven by the loss gradient. End-of-sequence $x$ RMS 0.060-0.072
+(calibrated+fixed 0.13-0.16); per-mode max/min 6.8-24.0.
+
+Exploratory, not pre-registered, unpaired against earlier tables: calibrated_learned+fixed means
+are above $\omega^2$+learned (P8 0.553, held-out P2 0.245) and `chordnet_rnn` (0.523, 0.149) in
+every reported cell. A paired comparison against those arms needs its own pre-registration.
+Reading: the initial per-mode balance matters (constant falls far behind), and the trained model
+prefers about 5x smaller drive than the calibrated or $\omega^2$ scale, i.e. the default drive is
+too strong. Open: whether a learned global gain on $\omega^2$ scales gives the same gain.
+
+
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
 seeds, and train 3-20x faster per token. ChordNet does not show an advantage on this
