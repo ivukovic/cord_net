@@ -1581,8 +1581,11 @@ Paired, calibrated+fixed - calibrated_learned+fixed (95% t-interval, 14 df, wins
 Rule: interval below 0, so learning the scales helps. Neither "init suffices" nor "fixed
 persistent calibration is needed" holds: starting balanced and then letting the scales move is
 best. Learned/initial scale ratio over all modes and seeds: min 0.130, median 0.190, max 0.324,
-so every scale shrank about 5x. Weight decay alone would shrink $\ell$ by about 3% over 3000
-steps, so the shrinkage is driven by the loss gradient. End-of-sequence $x$ RMS 0.060-0.072
+so every scale shrank about 5x ($\Delta\ell \approx -1.66$ at the median). Weight decay alone
+(lr 3e-3, wd 0.01, 3000 steps, upper bound with constant lr) shrinks $\ell$ by at most about 9%,
+i.e. $\Delta\ell \approx -0.4$ to $-0.6$ for $\ell \approx 4$-$6.4$, a factor of about 0.55-0.65 in
+$s$. Weight decay therefore explains part of the shrinkage; the rest comes from the loss gradient.
+The two are not separated in this run. End-of-sequence $x$ RMS 0.060-0.072
 (calibrated+fixed 0.13-0.16); per-mode max/min 6.8-24.0.
 
 Exploratory, not pre-registered, unpaired against earlier tables: calibrated_learned+fixed means
