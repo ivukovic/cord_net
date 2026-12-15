@@ -81,6 +81,8 @@ def final_stability(model, task, device, precision) -> dict | None:
     out["drive_scale_mean"] = model.bank.excitation_scale().mean().item()
     out["x_rms_per_mode"] = state.x.pow(2).mean(0).sqrt().tolist()
     out["drive_scale_per_mode"] = model.bank.excitation_scale().tolist()
+    # init (calibrated) scale, so learned/initial ratios can be read for calibrated_learned
+    out["init_scale_per_mode"] = model.bank.calibrated_scale.tolist()
     out["omega"] = model.bank.omega.tolist()
     return out
 

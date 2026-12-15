@@ -1563,8 +1563,11 @@ seeds 0-14, CPU FP32, compared with calibrated+fixed (persistent). Primary endpo
 P2/G10 paired difference calibrated+fixed - calibrated_learned+fixed; secondary in-dist P8/G10.
 Rule: interval contains 0 means no evidence that persistent calibration matters (init effect
 suffices; absence of difference, not equivalence); interval above 0 means persistent calibration
-has an ongoing role; interval below 0 means learning the scales helps. Logged: final per-mode
-scale, $x$ RMS, $\omega$ (no intermediate checkpoints).
+has an ongoing role; interval below 0 means learning the scales helps. No equivalence margin
+is pre-registered, so an interval containing 0 cannot show that initialisation suffices. Weight
+decay acts on $\ell$ (pulls $s_i$ toward 1); this is part of the arm and is recorded, not
+removed. Logged: final per-mode scale, init scale (learned/initial ratio), $x$ RMS, $\omega$ (no
+intermediate checkpoints). At init the arm's scales equal calibrated to float tolerance (test).
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
