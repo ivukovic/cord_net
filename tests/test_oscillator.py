@@ -367,3 +367,30 @@ def test_calibrated_learned_starts_at_calibrated_scale_and_trains():
     learned.excitation_scale().sum().backward()
     assert learned.log_scale.grad is not None and learned.log_scale.grad.abs().sum() > 0
     assert not any(n == "log_scale" for n, _ in fixed.named_parameters())
+
+
+def test_calibrated_global_starts_at_calibrated_and_scale_decay_groups():
+    import dataclasses
+    import sys
+    sys.path.insert(0, "experiments")
+    from assoc_recall import _param_groups
+    from chordnet import load_config
+    from chordnet.model import ChordNet
+    from chordnet.oscillator import OscillatorBank
+
+    cfg = load_config("configs/assoc.yaml").model
+    osc = cfg.oscillator
+    torch.manual_seed(0)
+    fixed = OscillatorBank(dataclasses.replace(osc, excitation_scaling="calibrated"))
+    torch.manual_seed(0)
+    glob = OscillatorBank(dataclasses.replace(osc, excitation_scaling="calibrated_global"))
+    assert torch.allclose(glob.excitation_scale(), fixed.excitation_scale(), rtol=1e-6)
+    glob.excitation_scale().sum().backward()
+    assert glob.log_gain.grad.abs() > 0 and glob.log_gain.numel() == 1
+    for mode, name in [("calibrated_global", "log_gain"), ("calibrated_learned", "log_scale")]:
+        m = dataclasses.replace(cfg, oscillator=dataclasses.replace(osc, excitation_scaling=mode, scale_decay=False))
+        groups = _param_groups(ChordNet(m), m)
+        zero = [g for g in groups if g.get("weight_decay") == 0.0]
+        assert len(zero) == 1 and len(zero[0]["params"]) == 1
+    m = dataclasses.replace(cfg, oscillator=dataclasses.replace(osc, excitation_scaling="calibrated_global"))
+    assert not isinstance(_param_groups(ChordNet(m), m), list)

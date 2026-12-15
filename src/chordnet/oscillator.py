@@ -63,11 +63,13 @@ class OscillatorBank(nn.Module):
         smin, smax = cfg.excitation_scale_bounds
         self.register_buffer("constant_scale", (omega0**2).clamp(smin, smax).mean(), persistent=False)
         calibrated = torch.ones(n)
-        if cfg.excitation_scaling in ("calibrated", "calibrated_learned"):
+        if cfg.excitation_scaling in ("calibrated", "calibrated_learned", "calibrated_global"):
             calibrated = self._calibrated_scale(omega0, zeta0, (omega0**2).clamp(smin, smax))
         self.register_buffer("calibrated_scale", calibrated, persistent=False)
         if cfg.excitation_scaling == "calibrated_learned":
             self.log_scale = nn.Parameter(calibrated.log())
+        if cfg.excitation_scaling == "calibrated_global":
+            self.log_gain = nn.Parameter(torch.zeros(()))
         self._enforce(
             worst_case_coupled_omega_dt(cfg.omega_max, cfg.kappa, n, cfg.dt) < self.coupled_limit,
             "worst-case coupled omega*dt "
@@ -97,6 +99,8 @@ class OscillatorBank(nn.Module):
         smin, smax = self.cfg.excitation_scale_bounds
         if self.cfg.excitation_scaling == "calibrated_learned":
             return self.log_scale.exp().clamp(smin, smax)
+        if self.cfg.excitation_scaling == "calibrated_global":
+            return (self.calibrated_scale * self.log_gain.exp()).clamp(smin, smax)
         return (self.omega**2).clamp(smin, smax)
 
     def _enforce(self, ok: bool, msg: str) -> None:

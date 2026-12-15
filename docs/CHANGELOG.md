@@ -163,3 +163,4 @@ identical to the v0.3.1 contract:
 - 2026-12-15: Equal-response control (15 seeds) recorded: calibrated matches omega^2, beats constant 15/15; isolation phase closed.
 - 2026-12-15: excitation_scaling "calibrated_learned" (learnable per-mode scale initialised at calibrated); init-only vs persistent calibration pre-registered. 112 tests pass.
 - 2026-12-15: Init-only vs persistent calibration (15 seeds) recorded: learned scales from calibrated init beat fixed calibrated 15/15; scales shrink ~5x.
+- 2026-12-15: excitation_scaling "calibrated_global" (one learned global gain) + oscillator.scale_decay flag (weight decay 0 on learned scales); global-vs-per-mode control pre-registered. 113 tests pass.

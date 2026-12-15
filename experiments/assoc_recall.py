@@ -64,6 +64,17 @@ def evaluate(model, task, pairs, gap, held_out, batches, batch_size, seed, devic
 
 
 @torch.no_grad()
+def _param_groups(model, model_cfg):
+    """All parameters at the default weight decay, except learned excitation scales when
+    oscillator.scale_decay is false (weight decay 0)."""
+    if model_cfg.oscillator.scale_decay:
+        return model.parameters()
+    names = ("log_scale", "log_gain")
+    scale = [p for n, p in model.named_parameters() if n.split(".")[-1] in names]
+    rest = [p for n, p in model.named_parameters() if n.split(".")[-1] not in names]
+    return [{"params": rest}, {"params": scale, "weight_decay": 0.0}]
+
+
 def final_stability(model, task, device, precision) -> dict | None:
     if not hasattr(model, "bank"):
         return None
@@ -82,6 +93,8 @@ def final_stability(model, task, device, precision) -> dict | None:
     out["x_rms_per_mode"] = state.x.pow(2).mean(0).sqrt().tolist()
     out["drive_scale_per_mode"] = model.bank.excitation_scale().tolist()
     # init (calibrated) scale, so learned/initial ratios can be read for calibrated_learned
+    if hasattr(model.bank, "log_gain"):
+        out["log_gain"] = model.bank.log_gain.item()
     out["init_scale_per_mode"] = model.bank.calibrated_scale.tolist()
     out["omega"] = model.bank.omega.tolist()
     return out
@@ -101,7 +114,7 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
     set_seed(seed)
     model, extra = build_model(model_cfg, model_kind)
     model = model.to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=tc.lr, weight_decay=tc.weight_decay)
+    opt = torch.optim.AdamW(_param_groups(model, model_cfg), lr=tc.lr, weight_decay=tc.weight_decay)
     train_gen = torch.Generator().manual_seed(seed)
     eval_seed = 10_000 + seed
     if device.type == "cuda":

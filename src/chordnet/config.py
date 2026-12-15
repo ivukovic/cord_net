@@ -37,13 +37,19 @@ class OscillatorConfig:
     # equal to the mean response under omega2 (Phase 3.z equal-response control);
     # calibrated_learned: per-mode s_i = clamp(exp(log_s_i)), log_s a parameter initialised at
     # the calibrated scales (init-only calibration control).
-    excitation_scaling: Literal["none", "omega2", "constant", "calibrated", "calibrated_learned"]
+    # calibrated_global: calibrated per-mode scales times one learned global gain exp(log_gain),
+    # log_gain initialised at 0 (global-gain control).
+    excitation_scaling: Literal[
+        "none", "omega2", "constant", "calibrated", "calibrated_learned", "calibrated_global"
+    ]
     excitation_scale_bounds: tuple[float, float]
     stability_strict: bool
     amp_ema_momentum: float
     amp_eps: float
     # Phase 3.z ablation: false keeps omega at its log-spaced init (no gradient).
     learn_omega: bool = True
+    # false: the learned excitation-scale parameters (log_scale, log_gain) get weight_decay 0.
+    scale_decay: bool = True
 
     @property
     def token_duration(self) -> float:

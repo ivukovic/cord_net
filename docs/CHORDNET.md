@@ -1595,6 +1595,23 @@ Reading: the initial per-mode balance matters (constant falls far behind), and t
 prefers about 5x smaller drive than the calibrated or $\omega^2$ scale, i.e. the default drive is
 too strong. Open: whether a learned global gain on $\omega^2$ scales gives the same gain.
 
+**Global gain vs per-mode scales (pre-registered 2026-12-15).** Question: is the gain from
+calibrated_learned a single global drive reduction, or per-mode adaptation? New mode
+`excitation_scaling: calibrated_global`: $s_i = \mathrm{clamp}(s_i^{\mathrm{cal}}\,e^{g})$, one
+learned scalar $g$ initialised at 0 (identical to calibrated+fixed at init, test). New config
+`oscillator.scale_decay: false` puts the learned scale parameters ($\ell_i$ or $g$) at weight
+decay 0 (other parameters unchanged), so the weight-decay confound of the previous run is removed.
+Arms (fixed $\omega$, seeds 0-14, CPU FP32, G10): A = calibrated_global, no scale decay; B =
+calibrated_learned (per-mode), no scale decay. Existing arms for reference: C = calibrated+fixed,
+D = calibrated_learned with scale decay 0.01.
+Primary endpoint: held-out P2/G10 paired difference B - A (per-mode minus global). Secondary:
+in-dist P8/G10 B - A; A - C (does a global gain alone help; P2 and P8); B - D (effect of weight
+decay on the scales; P2 and P8). Rule for B - A: interval above 0 means per-mode adaptation
+matters beyond a global gain; interval containing 0 means no evidence that it does (absence of
+difference, not equivalence; no margin pre-registered); below 0 means the global gain is better.
+Logged: $g$ and per-mode scale ratios (final/initial), $x$ RMS, per-mode $x$ RMS.
+Follow-up if a variant is best: pre-registered paired comparison with `chordnet_rnn`.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
