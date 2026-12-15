@@ -34,7 +34,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Oscillator transport vs a GRU cell in the same pipeline (Phase 3.z, 15 seeds) | Oscillators win by a small, reproducible margin: +0.031 [+0.015, +0.047] at 8 pairs, at ~5x lower throughput. |
 | Where does that margin come from? | The in-distribution gain needs learned frequencies. The held-out gain survives fixed frequencies, so it comes from the bank structure. |
 | What in the bank structure? | Per-mode $\omega^2$ excitation scaling. With one constant scale instead (same mean drive), the bank falls far below the GRU cell (P8 0.28 vs 0.52, 15/15 seeds). |
-| Is it the balanced per-mode response? (equal-response control, pre-registered) | Running. Excitation scales are calibrated so every mode has the same response RMS at init; frequencies are fixed. 5/15 seeds done; results after the remaining seeds. |
+| Is it the balanced per-mode response? (equal-response control, pre-registered) | Yes. Scales calibrated so every mode has the same response at init match $\omega^2$ (held-out P2 diff +0.027 [-0.029, +0.084]; P8 +0.004 [-0.013, +0.022]) and beat the constant scale 15/15. The advantage is a normalisation property, not resonant computation. Isolation phase closed. |
 
 ## Layout
 

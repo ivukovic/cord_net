@@ -1524,6 +1524,34 @@ per-mode response is the mechanism (absence of difference, not proof of equivale
 per-mode end-of-sequence $x$ RMS, drive scale and $\omega$. Diagnostic only (no endpoint):
 $\omega^2$+fixed seeds 0-4 rerun on GPU FP32 for per-mode amplitudes.
 
+**Equal-response control: result (2026-12-15).** Seeds 0-4 and 5-14 ran in two CPU processes
+(the first was stopped by host memory pressure after seed 4; seeds 5-14 rerun unchanged).
+Means, G10 (in-dist P4/P8/P16, held-out P2/P4):
+
+| arm | P4 | P8 | P16 | held P2 | held P4 |
+|---|---|---|---|---|---|
+| $\omega^2$ + fixed $\omega$ | 0.768 | 0.529 | 0.306 | 0.245 | 0.065 |
+| calibrated + fixed $\omega$ | 0.772 | 0.525 | 0.304 | 0.217 | 0.051 |
+| constant + fixed $\omega$ | 0.422 | 0.277 | 0.179 | 0.065 | 0.004 |
+
+Paired (95% t-interval, 14 df, wins):
+- primary, held-out P2, $\omega^2$+fixed - calibrated+fixed: **+0.027 [-0.029, +0.084]**, 10/15.
+- secondary, in-dist P8, same: **+0.004 [-0.013, +0.022]**, 8/15.
+- held-out P4, same: +0.014 [-0.008, +0.035], 7/15.
+- calibrated+fixed - constant+fixed: P2 held-out +0.152 [+0.109, +0.194], P8 +0.248
+  [+0.228, +0.267], held-out P4 +0.048 [+0.033, +0.062], all 15/15.
+
+Rule met: the primary interval contains 0 and calibrated beats constant. Balanced per-mode
+response at init recovers the $\omega^2$ gain; no detectable difference from $\omega^2$
+(absence of evidence, not equivalence: the held-out P2 interval is wide, upper bound +0.084).
+
+Per-mode amplitude after training (end-of-sequence $x$ RMS, max/min over modes): calibrated
+6.9-26.2 (15 seeds), $\omega^2$ diagnostic 8.9-16.3 (GPU, seeds 0-4); mean $x$ RMS 0.13-0.16 in
+both. Training does not keep the modes balanced; what matters is the balanced response at
+init, not balance during use. Reading: the Phase 3.z advantage is a normalisation property of a
+second-order bank (every mode starts audible), not evidence for resonant computation.
+Isolation phase closed.
+
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
 seeds, and train 3-20x faster per token. ChordNet does not show an advantage on this
