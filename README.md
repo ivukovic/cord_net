@@ -8,6 +8,46 @@ oscillator-SSM baselines, with ablations and paired multi-seed statistics.
 > Research prototype. Results below are what the experiments measured, including negative ones.
 > The governing specification and full result log is [`docs/CHORDNET.md`](docs/CHORDNET.md).
 
+## Research map
+
+```mermaid
+flowchart TD
+    A["Phase 2<br/>memory carries the key"]:::pos
+    B["Phase 3.x<br/>GRU and Transformer beat ChordNet,<br/>3-20x faster"]:::neg
+    C["Coupling and resonance<br/>kappa=0 matches full model"]:::neg
+    D["Experiment B<br/>associative recall: recurrent models near-tied"]:::neu
+    E["Phase 3.z<br/>oscillator transport beats a GRU cell<br/>+0.031 at 8 pairs, 15 seeds"]:::pos
+    F["Where from?<br/>learned frequencies and bank structure"]:::neu
+    G["Per-mode omega^2 excitation scaling<br/>is the mechanism (constant scale: far worse)"]:::pos
+    H["Equal-response control<br/>balanced per-mode response is enough"]:::pos
+    I["Init-only vs persistent<br/>learned scales beat fixed ones, shrink ~5x"]:::pos
+    J["RUNNING: global gain vs per-mode scales<br/>no weight decay on the scales"]:::run
+    K["NEXT: paired comparison with the GRU cell,<br/>then a new task"]:::todo
+    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K
+    classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
+    classDef neg fill:#f8d7da,stroke:#c62828,color:#111
+    classDef neu fill:#e8eaf6,stroke:#3949ab,color:#111
+    classDef run fill:#fff3cd,stroke:#f9a825,stroke-width:3px,color:#111
+    classDef todo fill:#eeeeee,stroke:#9e9e9e,stroke-dasharray:4 3,color:#111
+```
+
+Green = positive finding, red = negative, blue = neutral or exploratory, yellow = running now.
+
+In-distribution accuracy at 8 key-value pairs (associative recall, 15 seeds, mean). Same bank
+and pipeline throughout; only the excitation scaling and the transport differ.
+
+```mermaid
+xychart-beta
+    title "Accuracy at 8 pairs, gap 10 (chance 0.0625)"
+    x-axis ["const fixed", "const learned", "GRU cell", "calib fixed", "w2 fixed", "w2 learned", "calib learned"]
+    y-axis "accuracy" 0 --> 0.7
+    bar [0.277, 0.449, 0.523, 0.525, 0.529, 0.553, 0.612]
+```
+
+`calib learned` (scales start balanced, then train) is the best arm so far. It was added after
+the other arms and compared with only `calib fixed` (paired, 15/15 seeds). Its gap to the
+others is not yet a pre-registered comparison.
+
 ## How it works
 
 Per token $t$:
@@ -23,7 +63,7 @@ Per token $t$:
 
 Stability is checked on the coupled system (frequency cap, spectral radius of the Euler-Cromer update).
 
-## Status (2026-12-14)
+## Status (2026-12-15)
 
 | Question | Finding |
 |---|---|
