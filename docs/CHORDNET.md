@@ -1855,6 +1855,13 @@ for later work (not tested): a readout or normalization that is invariant to pad
 should recover most of the lost accuracy in both arms, so it is a confound to fix before any
 memory redesign such as CNRM.
 
+**Pre-registration: pooled probe (2026-12-16; same weights, cells, splits and features).** One
+probe per target and feature set is fitted on the train / val splits of all four cells together
+and tested on each cell's test split (no test data in fitting). If it stays near the per-cell
+probes at every padding length, a single fixed linear readout exists for all lengths and the
+trained readout fails to use it; if it falls toward the transfer probe, the encoding itself
+changes with length. Same rerun also reproduces the per-cell and transfer numbers.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

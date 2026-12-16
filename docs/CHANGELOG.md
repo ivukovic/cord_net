@@ -176,3 +176,4 @@ identical to the v0.3.1 contract:
 - 2026-12-16: Hold time vs total length on saved XOR weights (experiments/xor_eval_ckpt.py): hold time is not limiting (A 0.92-0.96 at fixed length); padding before/after the bits is.
 - 2026-12-16: XOR final-state linear probes (experiments/xor_probe.py) pre-registered and launched.
 - 2026-12-16: XOR probes: bits and XOR stay linearly decodable (0.93-1.00) where the model is near chance; transfer probe tracks the model -> readout drift, not storage loss. In A the answer is in memory m.
+- 2026-12-16: Pooled XOR probe pre-registered and launched.

@@ -4,8 +4,9 @@ For each checkpoint and (g1, g2, g3) cell, the model runs (no gradients) on fres
 including ANSWER; logistic regressions predict bit a, bit b and a xor b from the final state:
     m        [x_hat, v_hat] ("osc")        [m, x_hat, v_hat] ("all")
 For the GRU-transport control, [x, v] is the GRU hidden state, normalized the same way.
-Probes are fitted per cell (is the information still in the state?) and, for transfer, fitted on
-the shortest cell and tested on each cell (does the representation drift?). Splits use generators
+Probes are fitted per cell (is the information still in the state?), for transfer, fitted on
+the shortest cell and tested on each cell (does the representation drift?), and pooled, fitted on
+all cells together and tested on each (is there one readout that works at every length?). Splits use generators
 disjoint from training and evaluation seeds. Linear unreadability does not prove absence of information.
 
 Usage:
@@ -88,9 +89,13 @@ def main() -> None:
                 for target in ("a", "b", "xor"):
                     splits = {sp: (d[0], d[1][target]) for sp, d in data[c].items()}
                     ref = {sp: (d[0], d[1][target]) for sp, d in data[CELLS[0]].items()}
+                    pooled = {sp: ({f: torch.cat([data[cc][sp][0][f] for cc in CELLS]) for f in data[c][sp][0]},
+                                   torch.cat([data[cc][sp][1][target] for cc in CELLS])) for sp in ("train", "val")}
                     for fname, names in FEATURES.items():
                         row[f"{name}/{target}/{fname}"] = probe(splits, names, 2)["test_accuracy"]
                         row[f"{name}/{target}/{fname}/transfer"] = probe(ref, names, 2, splits)["test_accuracy"]
+                        # one probe fitted on all cells together (train/val splits), tested on this cell's test split
+                        row[f"{name}/{target}/{fname}/pooled"] = probe({**pooled, "test": splits["test"]}, names, 2)["test_accuracy"]
             rows.append(row)
             print(json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in row.items()
                               if "transfer" not in k and ("model_acc" in k or "/all" in k or not k.startswith("g"))}),
