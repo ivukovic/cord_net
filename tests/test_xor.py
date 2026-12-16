@@ -54,3 +54,14 @@ def test_config_dispatch_and_validation():
         TemporalXorConfig(8, (3, 1), (4,))
     with pytest.raises(ValueError):
         TemporalXorConfig(8, (0, 8), ())
+
+
+def test_unequal_gap_triples_config_and_layout():
+    cfg = TemporalXorConfig(8, (0, 8), (4,), [[8, 16, 32], [32, 8, 64]])
+    assert cfg.eval_gap_triples == ((8, 16, 32), (32, 8, 64))
+    with pytest.raises(ValueError):
+        TemporalXorConfig(8, (0, 8), (4,), [[1, 2]])
+    task = TemporalXorTask(cfg)
+    tokens, targets = task.batch(16, (2, 5, 1), torch.Generator().manual_seed(3))
+    a, b = tokens[:, 2], tokens[:, 2 + 1 + 5]
+    assert tokens.shape == (16, 12) and bool((targets == (a ^ b)).all())

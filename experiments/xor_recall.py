@@ -45,13 +45,16 @@ from delayed_recall import build_model  # noqa: E402
 
 
 @torch.no_grad()
-def evaluate(model, task, gap, batches, batch_size, seed, device, precision) -> dict:
-    gen = torch.Generator().manual_seed(seed + 1000 * gap)
+def evaluate(model, task, gaps, batches, batch_size, seed, device, precision) -> dict:
+    """gaps: (g1, g2, g3). Equal gaps keep the generator seed of the first B2 runs."""
+    g1, g2, g3 = gaps
+    offset = 1000 * g1 if g1 == g2 == g3 else 7_000_000 + 10_000 * g1 + 100 * g2 + g3
+    gen = torch.Generator().manual_seed(seed + offset)
     correct = total = 0
     loss_sum = 0.0
     model.eval()
     for _ in range(batches):
-        tokens, targets = task.batch(batch_size, (gap, gap, gap), gen)
+        tokens, targets = task.batch(batch_size, gaps, gen)
         tokens, targets = tokens.to(device), targets.to(device)
         with autocast_context(precision, device):
             logits, _ = model.forward_chunk(tokens, model.initial_state(batch_size))
@@ -63,7 +66,7 @@ def evaluate(model, task, gap, batches, batch_size, seed, device, precision) -> 
     return {"accuracy": correct / total, "loss": loss_sum / total}
 
 
-def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
+def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None) -> dict:
     task = TemporalXorTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -102,19 +105,24 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
             record.update(status="failed", reason=f"non-finite loss at step {step}")
             return record
         if step % tc.eval_every == 0 and step != tc.steps:
-            ev = evaluate(model, task, ghi, 2, tc.batch_size, eval_seed, device, precision)
+            ev = evaluate(model, task, (ghi, ghi, ghi), 2, tc.batch_size, eval_seed, device, precision)
             entry = {"model": model_kind, "mode": mode, "seed": seed, "step": step, "train_loss": loss.item(),
                      "grad_norm": grad_norm, "progress_gap": ghi, "progress_accuracy": ev["accuracy"]}
             logger.log(entry)
             print(json.dumps(entry), flush=True)
     with Timer(device) as eval_timer:
-        final = {f"g{g}": evaluate(model, task, g, tc.eval_batches, tc.batch_size, eval_seed, device, precision)
+        final = {f"g{g}": evaluate(model, task, (g, g, g), tc.eval_batches, tc.batch_size, eval_seed, device, precision)
                  for g in cfg.task.eval_gaps}
+        for t in cfg.task.eval_gap_triples:
+            final["g" + "-".join(map(str, t))] = evaluate(model, task, t, tc.eval_batches, tc.batch_size, eval_seed,
+                                                          device, precision)
     probe, _ = task.batch(8, (max(cfg.task.eval_gaps),) * 3, torch.Generator().manual_seed(4242))
     entry = {"model": model_kind, "mode": mode, "seed": seed, "step": tc.steps, "final_eval": final,
              "stability": stability_report(model, probe, device, precision)}
     logger.log(entry)
     print(json.dumps(entry), flush=True)
+    if ckpt_dir is not None:  # trained weights, so later evaluations need no retraining
+        torch.save(model.state_dict(), ckpt_dir / f"{model_kind}_{mode}_seed{seed}.pt")
     record.update(status="ok", final_eval=final, chance_accuracy=0.5, train_seconds=train_time,
                   train_tokens_per_second=tokens_seen / train_time, eval_seconds=eval_timer.elapsed,
                   stability=entry["stability"], **peak_vram(device))
@@ -159,20 +167,21 @@ def main() -> None:
     for mode in args.modes:
         for seed in args.seeds:
             try:
-                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger))
+                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()
             (run_dir / "results.json").write_text(json.dumps(results, indent=2))
 
-    gaps, tg = cfg.task.eval_gaps, cfg.task.train_gap[1]
-    cols = [f"G{g}{'*' if g > tg else ''}" for g in gaps]
+    tg = cfg.task.train_gap[1]
+    keys = [f"g{g}" for g in cfg.task.eval_gaps] + ["g" + "-".join(map(str, t)) for t in cfg.task.eval_gap_triples]
+    cols = [k.upper() + ("*" if max(map(int, k[1:].split("-"))) > tg else "") for k in keys]
     lines = [f"| model | memory | seed | {' | '.join(cols)} | train tok/s |", "|" + "---|" * (4 + len(cols))]
     for r in results:
         if r.get("status") != "ok":
             lines.append(f"| {r['model']} | {r['mode']} | {r['seed']} | {r.get('status')} |")
             continue
-        accs = " | ".join(f"{r['final_eval'][f'g{g}']['accuracy']:.3f}" for g in gaps)
+        accs = " | ".join(f"{r['final_eval'][k]['accuracy']:.3f}" for k in keys)
         lines.append(f"| {r['model']} | {r['mode']} | {r['seed']} | {accs} | {r['train_tokens_per_second']:.0f} |")
     lines.append(f"\n`*` = gap above the trained maximum ({tg}). Chance 0.5.")
     (run_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

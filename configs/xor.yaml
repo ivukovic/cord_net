@@ -64,3 +64,4 @@ task:                               # Experiment B2 (spec §12.4)
   num_distractors: 8
   train_gap: [0, 8]                 # each of the three gap segments, uniform per batch
   eval_gaps: [4, 8, 16, 32, 64]     # all three segments equal to g; 16, 32 and 64 are above the trained maximum
+  eval_gap_triples: [[8, 16, 32], [16, 32, 64], [32, 8, 64]]  # unequal (g1, g2, g3) cells

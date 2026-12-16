@@ -1763,6 +1763,16 @@ seeds suggested (9/15 rather than 5/5 above 0.9 at $g$ = 32), and both arms appr
 $g$ = 64. Together with Experiment B, the learned-gain oscillator bank beats the GRU-cell
 transport on two structurally different tasks, at one model size.
 
+**Pre-registration: Experiment B2, unequal gaps (owner go 2026-12-16).** `eval_gap_triples`
+adds evaluation cells with different $(g_1, g_2, g_3)$: (8, 16, 32), (16, 32, 64), (32, 8, 64).
+$g_2$ is the time the first bit must be held while distractors arrive; $g_1$ and $g_3$ are
+distractors before the first bit and after the second. Training, config and arms are unchanged
+(A and R, seeds 0-14); the models are retrained because the earlier runs saved no weights, and
+from now on trained weights are saved per seed. Primary: A - R on the mean accuracy over the
+three triples, 15 seeds, paired 95% t-interval (14 df). Secondary: A - R per triple; and a
+reproducibility check: the equal-gap cells must match the earlier B2 runs (same seeds and
+generators, CPU), any difference is reported.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
