@@ -1,0 +1,56 @@
+import pytest
+import torch
+
+from chordnet.config import TemporalXorConfig, config_from_dict
+from chordnet.data import TemporalXorTask
+
+CFG = TemporalXorConfig(num_distractors=8, train_gap=(0, 8), eval_gaps=(4, 8, 16, 32))
+
+
+def test_layout_and_target():
+    task = TemporalXorTask(CFG)
+    g = torch.Generator().manual_seed(0)
+    tokens, targets = task.batch(64, (3, 5, 2), g)
+    assert tokens.shape == (64, task.seq_len((3, 5, 2))) == (64, 14)
+    a, b = tokens[:, 3], tokens[:, 3 + 1 + 5]
+    assert bool(((a < 2) & (b < 2)).all())
+    assert bool((targets == (a ^ b)).all())
+    assert bool((tokens[:, -2] == task.query_token).all()) and bool((tokens[:, -1] == task.answer_token).all())
+    other = torch.ones(14, dtype=torch.bool)
+    other[[3, 9]] = False
+    other[-2:] = False
+    assert bool(((tokens[:, other] >= 2) & (tokens[:, other] < 2 + CFG.num_distractors)).all())  # only distractors elsewhere
+    assert task.vocab_size == 12
+
+
+def test_bits_are_balanced_and_xor_is_not_predictable_from_one_bit():
+    task = TemporalXorTask(CFG)
+    g = torch.Generator().manual_seed(1)
+    tokens, targets = task.batch(4096, (2, 2, 2), g)
+    a, b = tokens[:, 2], tokens[:, 5]
+    assert abs(targets.float().mean().item() - 0.5) < 0.05
+    for bit in (a, b):  # target is independent of either bit alone
+        assert abs(targets[bit == 1].float().mean().item() - 0.5) < 0.06
+
+
+def test_zero_gaps_and_sample_train_range():
+    task = TemporalXorTask(CFG)
+    g = torch.Generator().manual_seed(2)
+    tokens, _ = task.batch(8, (0, 0, 0), g)
+    assert tokens.shape == (8, 4)
+    seen = {task.sample_train(g) for _ in range(300)}
+    assert all(0 <= x <= 8 for t in seen for x in t) and max(max(t) for t in seen) == 8
+
+
+def test_config_dispatch_and_validation():
+    import yaml
+    from pathlib import Path
+    raw = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "xor.yaml").read_text(encoding="utf-8"))
+    cfg = config_from_dict(raw)
+    assert isinstance(cfg.task, TemporalXorConfig) and cfg.model.vocab_size == TemporalXorTask(cfg.task).vocab_size
+    with pytest.raises(ValueError):
+        TemporalXorConfig(0, (0, 8), (4,))
+    with pytest.raises(ValueError):
+        TemporalXorConfig(8, (3, 1), (4,))
+    with pytest.raises(ValueError):
+        TemporalXorConfig(8, (0, 8), ())

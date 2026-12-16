@@ -167,3 +167,4 @@ identical to the v0.3.1 contract:
 - 2026-12-16: Global gain vs per-mode scales (15 seeds) recorded: one learned global gain matches or beats per-mode scales; gain 0.15 in all seeds; scale weight decay has no detectable effect.
 - 2026-12-16: oscillator.excitation_gain (fixed multiplier on calibrated scales); fixed-gain 0.15 control pre-registered. 114 tests pass.
 - 2026-12-16: Fixed gain 0.15 vs learned gain recorded (learned better held-out P2, equal in-dist); learned global gain vs chordnet_rnn: +0.104 P8, +0.179 held-out P2.
+- 2026-12-16: Experiment B2 temporal XOR (§12.4): task, `configs/xor.yaml`, `experiments/xor_recall.py`, tests; pilot and pre-registration (A vs E vs `chordnet_rnn`, seeds 0-4, primary A - R at g = 32).

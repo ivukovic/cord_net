@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import torch
 
-from chordnet.config import AssociativeRecallConfig, DelayedRecallConfig
+from chordnet.config import AssociativeRecallConfig, DelayedRecallConfig, TemporalXorConfig
 
 
 @dataclass(frozen=True)
@@ -155,3 +155,47 @@ class AssociativeRecallTask:
         tail = torch.stack([torch.full((batch_size,), self.query_token), keys[rows, q],
                             torch.full((batch_size,), self.answer_token)], dim=1)
         return torch.cat([body, filler, tail], dim=1), values[rows, q] + c.num_keys
+
+
+@dataclass(frozen=True)
+class TemporalXorTask:
+    """f.. a f.. b f.. QUERY ANSWER -> a xor b (spec §12.4). Bits are tokens 0 and 1."""
+
+    cfg: TemporalXorConfig
+
+    @property
+    def query_token(self) -> int:
+        return 2 + self.cfg.num_distractors
+
+    @property
+    def answer_token(self) -> int:
+        return self.query_token + 1
+
+    @property
+    def vocab_size(self) -> int:
+        return self.query_token + 2
+
+    @staticmethod
+    def seq_len(gaps: tuple[int, int, int]) -> int:
+        return sum(gaps) + 4
+
+    def token_map(self) -> dict:
+        return {"bits": [0, 1], "distractors": list(range(2, 2 + self.cfg.num_distractors)),
+                "query": self.query_token, "answer": self.answer_token, "target": "a xor b as token id 0/1"}
+
+    def sample_train(self, generator: torch.Generator) -> tuple[int, int, int]:
+        lo, hi = self.cfg.train_gap
+        g = torch.randint(lo, hi + 1, (3,), generator=generator)
+        return int(g[0]), int(g[1]), int(g[2])
+
+    def batch(self, batch_size: int, gaps: tuple[int, int, int], generator: torch.Generator
+              ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return tokens (B, g1+g2+g3+4) and targets (B,) in {0, 1}."""
+        bits = torch.randint(0, 2, (batch_size, 2), generator=generator)
+
+        def filler(n: int) -> torch.Tensor:
+            return torch.randint(2, 2 + self.cfg.num_distractors, (batch_size, n), generator=generator)
+
+        tail = torch.stack([torch.full((batch_size,), self.query_token), torch.full((batch_size,), self.answer_token)], dim=1)
+        tokens = torch.cat([filler(gaps[0]), bits[:, :1], filler(gaps[1]), bits[:, 1:], filler(gaps[2]), tail], dim=1)
+        return tokens, bits[:, 0] ^ bits[:, 1]

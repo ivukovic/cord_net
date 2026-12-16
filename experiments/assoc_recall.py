@@ -76,10 +76,15 @@ def _param_groups(model, model_cfg):
 
 
 def final_stability(model, task, device, precision) -> dict | None:
-    if not hasattr(model, "bank"):
-        return None
     gen = torch.Generator().manual_seed(4242)
     tokens, _ = task.batch(8, max(task.cfg.eval_pairs), max(task.cfg.eval_gaps), gen)
+    return stability_report(model, tokens, device, precision)
+
+
+def stability_report(model, tokens, device, precision) -> dict | None:
+    """Stability and amplitude diagnostics of the oscillator bank on a probe batch (None for GRU transport)."""
+    if not hasattr(model, "bank"):
+        return None
     trace: dict = {}
     model.eval()
     with autocast_context(precision, device):

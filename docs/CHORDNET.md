@@ -1106,6 +1106,23 @@ GRU; small causal Transformer appropriate to the format; oscillator SSM/LRU
 tokenization and budgets. Report parameter count, estimated FLOPs, wall-clock
 training and inference time, and peak VRAM.
 
+### 12.4 Experiment B2: temporal XOR with distractors (`TemporalXorTask`, `configs/xor.yaml`)
+
+Second task for the Phase 3.z comparison (2026-12-16). Two bits arrive at different times,
+distractors lie before, between and after them, and the answer is their XOR. A single bit
+carries no information about the answer, so the model must hold the first bit through the
+second gap and combine it with the second; there is no key to look up.
+
+Token ids: bits `0, 1`, distractors `2..R+1`, then `QUERY`, `ANSWER` (vocabulary $R+4$; $R$ = 8
+gives 12). A sequence with segment gaps $(g_1, g_2, g_3)$ is
+`f_1..f_{g1} a f_1..f_{g2} b f_1..f_{g3} QUERY ANSWER` (length $g_1 + g_2 + g_3 + 4$); $a$, $b$
+independent uniform bits; distractors uniform; loss and accuracy at the ANSWER position only,
+target token $a \oplus b$ (token id 0 or 1), chance 0.5. Training samples each of $g_1, g_2, g_3$
+uniformly from `train_gap` per batch. Evaluation uses $g_1 = g_2 = g_3 = g$ for each `eval_gaps`
+value, including $g$ above the trained maximum (length extrapolation, the analogue of the
+extrapolation cells of §12.1). There is no held-out combination split: with two bits all four
+combinations occur in training. All models see identical sequences (same generators and seeds).
+
 ## 13. Baselines and fairness
 
 At minimum: GRU, small causal Transformer, and an oscillator SSM/LRU baseline
@@ -1696,6 +1713,18 @@ transport by a clear margin in every cell (Phase 3.z margin was +0.031 at P8 wit
 scaling). Throughput is unchanged: about 5-7k vs 27k tok/s. The task, model size and seeds are
 the Experiment B setup only; transfer to other tasks is untested. Next: test the
 same comparison on a new task before any CNRM work (direction decision, needs the user).
+
+**Pre-registration: Experiment B2, temporal XOR (owner go 2026-12-16; task §12.4, `configs/xor.yaml`).**
+Pilot (seed 100, not a registered seed; `outputs/expB2_xor_pilot_*`): both A and `chordnet_rnn`
+reach 1.0 at $g \le 8$ by step 250-500, so the trained range has no discriminating power; at
+$g$ = 16 / 32 the pilot gave A 1.000 / 0.797 and `chordnet_rnn` 0.818 / 0.475. From the pilot,
+`eval_gaps` gained 64; nothing else changed. Arms, seeds 0-4 each, identical sequences:
+A = `calibrated_global`, fixed $\omega$, scale_decay false; E = `calibrated` with
+`excitation_gain` 0.15, fixed $\omega$; R = `chordnet_rnn` (default config). Primary endpoint:
+A - R accuracy at $g$ = 32, paired 95% t-interval (4 df, t = 2.776). Secondary: A - R at
+$g$ = 16 and 64; A - E and E - R at 16 / 32 / 64; seeds with accuracy $\ge 0.9$ at $g$ = 32
+per arm. 5 seeds is a direction check: an interval crossing 0 is reported as inconclusive,
+not as no effect. No tuning after these runs.
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal

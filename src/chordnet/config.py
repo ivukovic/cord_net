@@ -237,11 +237,27 @@ class AssociativeRecallConfig:
 
 
 @dataclass(frozen=True)
+class TemporalXorConfig:
+    """Temporal XOR of two bits separated by distractors (spec §12.4)."""
+
+    num_distractors: int
+    train_gap: tuple[int, int]  # each of the three gap segments is drawn uniformly from this range
+    eval_gaps: tuple[int, ...]  # all three segments equal to g
+
+    def __post_init__(self) -> None:
+        if self.num_distractors < 1:
+            raise ValueError("need num_distractors >= 1")
+        glo, ghi = self.train_gap
+        if not 0 <= glo <= ghi or not self.eval_gaps or min(self.eval_gaps) < 0:
+            raise ValueError("gaps must be >= 0 with min <= max and eval_gaps non-empty")
+
+
+@dataclass(frozen=True)
 class ChordNetConfig:
     seed: int
     model: ModelConfig
     train: TrainConfig | None
-    task: DelayedRecallConfig | AssociativeRecallConfig | None
+    task: DelayedRecallConfig | AssociativeRecallConfig | TemporalXorConfig | None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -267,7 +283,8 @@ def config_from_dict(raw: dict) -> ChordNetConfig:
     task = None
     if raw.get("task"):
         t = _tuplify(raw["task"])
-        task = AssociativeRecallConfig(**t) if "num_keys" in t else DelayedRecallConfig(**t)
+        kind = AssociativeRecallConfig if "num_keys" in t else DelayedRecallConfig if "num_symbols" in t else TemporalXorConfig
+        task = kind(**t)
     return ChordNetConfig(seed=raw["seed"], model=model, train=train, task=task)
 
 
