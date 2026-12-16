@@ -1664,6 +1664,39 @@ Then (separate, analysis only): paired comparison of the better of A/E with the 
 `chordnet_rnn` seeds 0-14 at held-out P2/G10 (primary) and P8/G10, if its config and evaluation
 are identical; otherwise it is rerun.
 
+**Fixed gain vs learned global gain: result (2026-12-16).** E ran in two CPU processes (seeds
+0-7, 8-14). Means, G10 (in-dist P4/P8/P16, held-out P2/P4): A learned global gain
+0.843/0.627/0.372, 0.328/0.125; **E fixed gain 0.15** 0.837/0.611/0.371, 0.248/0.104; C calibrated
+fixed (gain 1) 0.772/0.525/0.304, 0.217/0.051.
+
+Paired (95% t-interval, 14 df, wins of the first arm):
+- primary, held-out P2, A - E: **+0.080 [+0.023, +0.137]**, 11/15.
+- in-dist P8, A - E: +0.016 [-0.003, +0.035], 11/15; held-out P4 +0.021 [-0.008, +0.050];
+  P16 +0.001 [-0.021, +0.023].
+- E - C: P8 +0.086 [+0.066, +0.106] 15/15; P16 +0.067 [+0.044, +0.090] 15/15; held-out P4 +0.053
+  [+0.025, +0.081] 15/15; held-out P2 +0.031 [-0.017, +0.079] 8/15.
+
+Rule: the primary interval is above 0, so learning the gain helps on held-out P2 beyond the right
+fixed scale. In distribution the fixed scale recovers almost all of the gain (no detectable
+difference at P8/P16). Reading: the in-distribution improvement is mostly the drive level; the
+held-out improvement also needs the trajectory (start at gain 1, shrink during training).
+Caveat from the pre-registration applies: 0.15 was taken from A on the same seeds.
+
+**Learned global gain vs `chordnet_rnn` (analysis only, existing runs, 2026-12-16).** The
+`chordnet_rnn` runs (seeds 0-2 and 3-14) differ from arm A's config only in oscillator fields,
+which the GRU transport does not use; evaluation is identical, so they were not rerun. Paired,
+A - `chordnet_rnn`:
+- primary, held-out P2: **+0.179 [+0.123, +0.235]**, 14/15.
+- in-dist P8: **+0.104 [+0.081, +0.127]**, 15/15; P16 +0.067 [+0.046, +0.089] 15/15; held-out P4
+  +0.105 [+0.075, +0.135] 15/15.
+- E - `chordnet_rnn`: held-out P2 +0.099 [+0.032, +0.165] 12/15; P8 +0.088 [+0.067, +0.109] 15/15.
+
+The oscillator bank with balanced, correctly scaled drive beats the same pipeline with a GRU-cell
+transport by a clear margin in every cell (Phase 3.z margin was +0.031 at P8 with $\omega^2$
+scaling). Throughput is unchanged: about 5-7k vs 27k tok/s. The task, model size and seeds are
+the Experiment B setup only; transfer to other tasks is untested. Next: test the
+same comparison on a new task before any CNRM work (direction decision, needs the user).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

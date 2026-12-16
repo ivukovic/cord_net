@@ -22,8 +22,10 @@ flowchart TD
     H["Equal-response control<br/>balanced per-mode response is enough"]:::pos
     I["Init-only vs persistent<br/>learned scales beat fixed ones, shrink ~5x"]:::pos
     J["Global gain vs per-mode scales<br/>one learned gain is enough: drive ~6.7x weaker"]:::pos
-    K["NEXT: paired comparison with the GRU cell,<br/>then a new task"]:::todo
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K
+    K["Fixed gain 0.15 vs learned gain<br/>fixed recovers in-dist; learned better held-out"]:::pos
+    L["Best variant vs GRU cell, 15 seeds<br/>+0.104 at 8 pairs, +0.179 held-out"]:::pos
+    M["NEXT: same comparison on a new task"]:::todo
+    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M
     classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
     classDef neg fill:#f8d7da,stroke:#c62828,color:#111
     classDef neu fill:#e8eaf6,stroke:#3949ab,color:#111
@@ -39,15 +41,15 @@ and pipeline throughout; only the excitation scaling and the transport differ.
 ```mermaid
 xychart-beta
     title "Accuracy at 8 pairs, gap 10 (chance 0.0625)"
-    x-axis ["const fixed", "const learned", "GRU cell", "calib fixed", "w2 fixed", "w2 learned", "calib per-mode", "calib global"]
+    x-axis ["const fixed", "const learned", "GRU cell", "calib fixed", "w2 fixed", "w2 learned", "calib per-mode", "calib x0.15", "calib global"]
     y-axis "accuracy" 0 --> 0.7
-    bar [0.277, 0.449, 0.523, 0.525, 0.529, 0.553, 0.602, 0.627]
+    bar [0.277, 0.449, 0.523, 0.525, 0.529, 0.553, 0.602, 0.611, 0.627]
 ```
 
-`calib global` (balanced scales times one learned gain) is the best arm so far; `calib per-mode`
-learns every scale separately (both without weight decay on the scales). Both were compared
-paired only with `calib fixed` and with each other. Their gap to the GRU cell is not yet a
-pre-registered comparison.
+`calib global` (balanced scales times one learned gain) is the best arm so far. `calib per-mode`
+learns every scale separately; `calib x0.15` uses a fixed gain of 0.15. Against the GRU cell in
+the same pipeline, `calib global` wins by +0.104 at 8 pairs and +0.179 on held-out pairs (paired,
+15 seeds), at about 5x lower throughput.
 
 ## How it works
 
@@ -78,6 +80,8 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Is it the balanced per-mode response? (equal-response control, pre-registered) | Yes. Scales calibrated so every mode has the same response at init match $\omega^2$ (held-out P2 diff +0.027 [-0.029, +0.084]; P8 +0.004 [-0.013, +0.022]) and beat the constant scale 15/15. The advantage is a normalisation property, not resonant computation. Isolation phase closed. |
 | Initial balance only, or fixed scales throughout? | Neither: scales that start calibrated and are then learned beat fixed calibrated scales (held-out P2 +0.106 [+0.066, +0.146], P8 +0.087, 15/15). Training shrinks every scale about 5x. |
 | Per-mode adaptation or one global gain? | One global gain is enough. Per-mode vs global: held-out P2 -0.001 [-0.073, +0.072]; P8 -0.025 [-0.047, -0.003] (global slightly better). The gain settles at 0.15 in every seed: the default drive is ~6.7x too strong. |
+| Fixed gain 0.15 or learned gain? | In distribution a fixed 0.15 gain does as well; held-out P2 needs the learned gain (+0.080 [+0.023, +0.137]). |
+| Best variant vs the GRU cell (same pipeline, 15 seeds) | Oscillators win clearly: P8 +0.104 [+0.081, +0.127] 15/15; held-out P2 +0.179 [+0.123, +0.235] 14/15. Still ~5x slower. One task only so far. |
 
 ## Layout
 

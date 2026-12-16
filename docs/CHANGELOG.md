@@ -166,3 +166,4 @@ identical to the v0.3.1 contract:
 - 2026-12-15: excitation_scaling "calibrated_global" (one learned global gain) + oscillator.scale_decay flag (weight decay 0 on learned scales); global-vs-per-mode control pre-registered. 113 tests pass.
 - 2026-12-16: Global gain vs per-mode scales (15 seeds) recorded: one learned global gain matches or beats per-mode scales; gain 0.15 in all seeds; scale weight decay has no detectable effect.
 - 2026-12-16: oscillator.excitation_gain (fixed multiplier on calibrated scales); fixed-gain 0.15 control pre-registered. 114 tests pass.
+- 2026-12-16: Fixed gain 0.15 vs learned gain recorded (learned better held-out P2, equal in-dist); learned global gain vs chordnet_rnn: +0.104 P8, +0.179 held-out P2.
