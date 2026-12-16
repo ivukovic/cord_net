@@ -1862,6 +1862,23 @@ probes at every padding length, a single fixed linear readout exists for all len
 trained readout fails to use it; if it falls toward the transfer probe, the encoding itself
 changes with length. Same rerun also reproduces the per-cell and transfer numbers.
 
+**Result, pooled probe** (`outputs/expB2_xor_probe_pooled_{A,R}.json`; per-cell and transfer numbers
+reproduce exactly, max abs difference 0.0). $a \oplus b$, all features, mean of 15 seeds, at padding
+0 / 32 / 64 / 96: A model 1.000 / 0.940 / 0.832 / 0.612, pooled probe 1.000 / 0.999 / 0.993 / 0.939
+(per-cell 1.000 / 1.000 / 0.996 / 0.945); R model 0.996 / 0.691 / 0.516 / 0.521, pooled probe
+1.000 / 0.998 / 0.992 / 0.981 (per-cell 1.000 / 1.000 / 0.996 / 0.987). Pooled on $m$ alone: A
+1.000 / 0.999 / 0.982 / 0.917, R 1.000 / 0.972 / 0.898 / 0.819; on the transport state alone:
+A 0.768 / 0.648 / 0.649 / 0.625, R 1.000 / 0.986 / 0.977 / 0.952.
+
+One fixed linear readout of the final state solves XOR at every padding length in both arms, almost
+as well as a probe fitted per length. The encoding does not change in kind with length; the state
+moves within a region a single linear map can still separate, and the trained readout, fitted only
+on padding $\le 8$, does not cover it. The length failure is therefore a readout generalization
+problem of the training distribution, shared by both arms, and not a storage limit. In A the
+decodable answer is in $m$; the oscillator state alone carries little of it. This weakens the
+case that the A - R gap at long lengths reflects better storage in oscillators: it reflects a
+readout that stays valid over a wider range. Next step is an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
