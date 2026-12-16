@@ -8,37 +8,9 @@ oscillator-SSM baselines, with ablations and paired multi-seed statistics.
 > Research prototype. Results below are what the experiments measured, including negative ones.
 > The governing specification and full result log is [`docs/CHORDNET.md`](docs/CHORDNET.md).
 
-## Research map
+## Research journey
 
-```mermaid
-flowchart TD
-    A["Phase 2<br/>memory carries the key"]:::pos
-    B["Phase 3.x<br/>GRU and Transformer beat ChordNet,<br/>3-20x faster"]:::neg
-    C["Coupling and resonance<br/>kappa=0 matches full model"]:::neg
-    D["Experiment B<br/>associative recall: recurrent models near-tied"]:::neu
-    E["Phase 3.z<br/>oscillator transport beats a GRU cell<br/>+0.031 at 8 pairs, 15 seeds"]:::pos
-    F["Where from?<br/>learned frequencies and bank structure"]:::neu
-    G["Per-mode omega^2 excitation scaling<br/>is the mechanism (constant scale: far worse)"]:::pos
-    H["Equal-response control<br/>balanced per-mode response is enough"]:::pos
-    I["Init-only vs persistent<br/>learned scales beat fixed ones, shrink ~5x"]:::pos
-    J["Global gain vs per-mode scales<br/>one learned gain is enough: drive ~6.7x weaker"]:::pos
-    K["Fixed gain 0.15 vs learned gain<br/>fixed recovers in-dist; learned better held-out"]:::pos
-    L["Best variant vs GRU cell, 15 seeds<br/>+0.104 at 8 pairs, +0.179 held-out"]:::pos
-    M["New task: temporal XOR, 15 seeds<br/>oscillators hold bits longer: +0.250 at gap 32, 14/15"]:::pos
-    O["XOR with unequal gaps, 15 seeds<br/>+0.307, 15/15"]:::pos
-    P["What limits length: padding, not hold time<br/>hold 96: 0.94; padding 96+96: 0.61"]:::neu
-    Q["Probes: information kept, readout drifts<br/>probe 0.93-1.00 where model ~0.5"]:::neu
-    S["Pooled probe: one readout works at all lengths<br/>failure = readout trained on short padding"]:::neu
-    N["NEXT: decide with owner"]:::todo
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> O --> P --> Q --> S --> N
-    classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
-    classDef neg fill:#f8d7da,stroke:#c62828,color:#111
-    classDef neu fill:#e8eaf6,stroke:#3949ab,color:#111
-    classDef run fill:#fff3cd,stroke:#f9a825,stroke-width:3px,color:#111
-    classDef todo fill:#eeeeee,stroke:#9e9e9e,stroke-dasharray:4 3,color:#111
-```
-
-Green = positive finding, red = negative, blue = neutral or exploratory, yellow = running now.
+<p align="center"><img src="docs/img/research-journey.svg" alt="ChordNet research journey: foundations, what helps the oscillators, the temporal XOR task, why it fails at length, next step" width="880"></p>
 
 In-distribution accuracy at 8 key-value pairs (associative recall, 15 seeds, mean). Same bank
 and pipeline throughout; only the excitation scaling and the transport differ.
@@ -55,6 +27,15 @@ xychart-beta
 learns every scale separately; `calib x0.15` uses a fixed gain of 0.15. Against the GRU cell in
 the same pipeline, `calib global` wins by +0.104 at 8 pairs and +0.179 on held-out pairs (paired,
 15 seeds), at about 5x lower throughput.
+
+Temporal XOR (two bits separated by distractors, answer their XOR; training saw at most 8
+distractors per segment). Solid lines: the models. Dashed: one linear probe on the final state,
+fitted on all lengths together.
+
+<p align="center"><img src="docs/img/xor-padding.svg" alt="Temporal XOR accuracy vs padding: oscillators 1.00, 0.94, 0.83, 0.61; GRU cell 1.00, 0.69, 0.52, 0.52; pooled probes stay at 0.94-1.00 for both" width="880"></p>
+
+The oscillators degrade more slowly than the GRU cell, but both still hold the answer in their
+state: the failure at length is a readout trained on short padding, not lost information.
 
 ## How it works
 
