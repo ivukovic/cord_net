@@ -1650,6 +1650,20 @@ nothing measurable. Simplest best variant so far: calibrated scales times one le
 consistent learned gain (0.15 +/- 0.01) suggests that a fixed scale of about 0.15x calibrated
 might do as well; untested.
 
+**Fixed gain vs learned global gain (pre-registered 2026-12-16).** New config
+`oscillator.excitation_gain` (default 1.0, only with `excitation_scaling: calibrated`):
+$s_i = \mathrm{clamp}(\gamma\, s_i^{\mathrm{cal}})$ with fixed $\gamma$. Arm E: calibrated,
+$\gamma = 0.15$ (median learned gain of arm A, rounded), fixed $\omega$, seeds 0-14, CPU FP32,
+two processes (seeds 0-7, 8-14). Compared with A (learned global gain, starts at 1).
+Primary endpoint: held-out P2/G10 paired difference A - E; secondary in-dist P8/G10 A - E, and
+E - C. Rule: interval containing 0 means no evidence that learning the gain matters beyond the
+right fixed scale (absence of difference, not equivalence); above 0 means learning the gain
+helps (e.g. a large drive early in training is useful); below 0 means the fixed scale is better.
+Caveat: $\gamma$ was chosen from arm A's results on the same seeds, so E is not independent of A.
+Then (separate, analysis only): paired comparison of the better of A/E with the existing
+`chordnet_rnn` seeds 0-14 at held-out P2/G10 (primary) and P8/G10, if its config and evaluation
+are identical; otherwise it is rerun.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -66,6 +66,8 @@ class OscillatorBank(nn.Module):
         if cfg.excitation_scaling in ("calibrated", "calibrated_learned", "calibrated_global"):
             calibrated = self._calibrated_scale(omega0, zeta0, (omega0**2).clamp(smin, smax))
         self.register_buffer("calibrated_scale", calibrated, persistent=False)
+        if cfg.excitation_gain != 1.0 and cfg.excitation_scaling != "calibrated":
+            raise ValueError(f"excitation_gain={cfg.excitation_gain} needs excitation_scaling=calibrated")
         if cfg.excitation_scaling == "calibrated_learned":
             self.log_scale = nn.Parameter(calibrated.log())
         if cfg.excitation_scaling == "calibrated_global":
@@ -94,9 +96,11 @@ class OscillatorBank(nn.Module):
             return torch.ones_like(self.omega)
         if self.cfg.excitation_scaling == "constant":
             return self.constant_scale * torch.ones_like(self.omega)
-        if self.cfg.excitation_scaling == "calibrated":
-            return self.calibrated_scale
         smin, smax = self.cfg.excitation_scale_bounds
+        if self.cfg.excitation_scaling == "calibrated":
+            if self.cfg.excitation_gain == 1.0:
+                return self.calibrated_scale
+            return (self.calibrated_scale * self.cfg.excitation_gain).clamp(smin, smax)
         if self.cfg.excitation_scaling == "calibrated_learned":
             return self.log_scale.exp().clamp(smin, smax)
         if self.cfg.excitation_scaling == "calibrated_global":

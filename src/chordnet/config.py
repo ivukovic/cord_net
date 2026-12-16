@@ -50,6 +50,9 @@ class OscillatorConfig:
     learn_omega: bool = True
     # false: the learned excitation-scale parameters (log_scale, log_gain) get weight_decay 0.
     scale_decay: bool = True
+    # fixed multiplier on the calibrated scales: s_i = clamp(gain * s_i^cal); only for "calibrated"
+    # (fixed-gain control for the learned global gain).
+    excitation_gain: float = 1.0
 
     @property
     def token_duration(self) -> float:

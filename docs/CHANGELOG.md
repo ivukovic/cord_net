@@ -165,3 +165,4 @@ identical to the v0.3.1 contract:
 - 2026-12-15: Init-only vs persistent calibration (15 seeds) recorded: learned scales from calibrated init beat fixed calibrated 15/15; scales shrink ~5x.
 - 2026-12-15: excitation_scaling "calibrated_global" (one learned global gain) + oscillator.scale_decay flag (weight decay 0 on learned scales); global-vs-per-mode control pre-registered. 113 tests pass.
 - 2026-12-16: Global gain vs per-mode scales (15 seeds) recorded: one learned global gain matches or beats per-mode scales; gain 0.15 in all seeds; scale weight decay has no detectable effect.
+- 2026-12-16: oscillator.excitation_gain (fixed multiplier on calibrated scales); fixed-gain 0.15 control pre-registered. 114 tests pass.

@@ -394,3 +394,20 @@ def test_calibrated_global_starts_at_calibrated_and_scale_decay_groups():
         assert len(zero) == 1 and len(zero[0]["params"]) == 1
     m = dataclasses.replace(cfg, oscillator=dataclasses.replace(osc, excitation_scaling="calibrated_global"))
     assert not isinstance(_param_groups(ChordNet(m), m), list)
+
+
+def test_fixed_excitation_gain_scales_calibrated_and_is_rejected_elsewhere():
+    import dataclasses
+    import pytest
+    from chordnet import load_config
+    from chordnet.oscillator import OscillatorBank
+
+    osc = dataclasses.replace(load_config("configs/assoc.yaml").model.oscillator, excitation_scaling="calibrated")
+    torch.manual_seed(0)
+    base = OscillatorBank(osc)
+    torch.manual_seed(0)
+    scaled = OscillatorBank(dataclasses.replace(osc, excitation_gain=0.15))
+    assert torch.allclose(scaled.excitation_scale(), 0.15 * base.excitation_scale())
+    assert not any(p.requires_grad and "scale" in n for n, p in scaled.named_parameters())
+    with pytest.raises(ValueError):
+        OscillatorBank(dataclasses.replace(osc, excitation_scaling="omega2", excitation_gain=0.15))
