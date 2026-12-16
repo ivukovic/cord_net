@@ -1773,6 +1773,19 @@ three triples, 15 seeds, paired 95% t-interval (14 df). Secondary: A - R per tri
 reproducibility check: the equal-gap cells must match the earlier B2 runs (same seeds and
 generators, CPU), any difference is reported.
 
+**Result, unequal gaps** (`outputs/expB2_xor_chordnet_{calglobal,rnn}_tri_{a,b}_*`, weights saved per
+seed). Mean accuracy at (8, 16, 32) / (16, 32, 64) / (32, 8, 64): A 0.967 / 0.892 / 0.898;
+R 0.753 / 0.536 / 0.549.
+- **Primary, A - R on the three-triple mean: +0.307 [+0.236, +0.377], 15/15.**
+- Per triple: (8, 16, 32) +0.214 [+0.106, +0.322] 13/15; (16, 32, 64) +0.356 [+0.274, +0.438] 15/15;
+  (32, 8, 64) +0.350 [+0.264, +0.435] 15/15.
+- Reproducibility: every equal-gap cell of the retrained runs equals the earlier B2 runs exactly
+  (max abs difference 0.0, A and R, 15 seeds).
+
+The advantage holds when the three gaps differ. A keeps 0.89-0.90 on triples with 64 distractors
+in one segment and a total length of 104-116, while R is near chance there; on equal gaps of 64
+(length 196) A dropped to 0.727, so total length, not only the longest segment, limits A.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

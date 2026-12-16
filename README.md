@@ -25,8 +25,9 @@ flowchart TD
     K["Fixed gain 0.15 vs learned gain<br/>fixed recovers in-dist; learned better held-out"]:::pos
     L["Best variant vs GRU cell, 15 seeds<br/>+0.104 at 8 pairs, +0.179 held-out"]:::pos
     M["New task: temporal XOR, 15 seeds<br/>oscillators hold bits longer: +0.250 at gap 32, 14/15"]:::pos
+    O["XOR with unequal gaps, 15 seeds<br/>+0.307, 15/15"]:::pos
     N["NEXT: decide with owner"]:::todo
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> N
+    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> O --> N
     classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
     classDef neg fill:#f8d7da,stroke:#c62828,color:#111
     classDef neu fill:#e8eaf6,stroke:#3949ab,color:#111
@@ -84,6 +85,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Fixed gain 0.15 or learned gain? | In distribution a fixed 0.15 gain does as well; held-out P2 needs the learned gain (+0.080 [+0.023, +0.137]). |
 | Best variant vs the GRU cell (same pipeline, 15 seeds) | Oscillators win clearly: P8 +0.104 [+0.081, +0.127] 15/15; held-out P2 +0.179 [+0.123, +0.235] 14/15. Still ~5x slower. One task only so far. |
 | Second task: temporal XOR with distractors (15 seeds) | All arms perfect at trained gaps (≤ 8). On longer gaps the learned-gain oscillators hold the bits longer than the GRU cell: gap 32 +0.250 [+0.158, +0.342] 14/15 (new seeds 5-14 alone +0.254), gap 64 +0.208 [+0.115, +0.301] 13/15. Learned gain settles at 0.27-0.63 here (0.15 on recall); fixed 0.15 was weaker at gap 64 (5 seeds). |
+| Temporal XOR, unequal gaps (15 seeds) | Gaps before / between / after the bits differ, e.g. (16, 32, 64): oscillators 0.89-0.97, GRU cell 0.54-0.75; mean advantage +0.307 [+0.236, +0.377], 15/15. Retrained runs reproduce earlier numbers exactly. |
 
 ## Layout
 
