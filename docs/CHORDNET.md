@@ -1744,6 +1744,12 @@ at a different value on this task, so the right drive level is task-dependent an
 matters. Limits: 5 seeds, one model size, extrapolation only (no in-range difference), and the
 GRU cell is one transport control, not a tuned GRU baseline. Next step is an owner decision.
 
+**Pre-registration: Experiment B2 replication to 15 seeds (owner go 2026-12-16).** Arms A and R
+only, seeds 5-14 added to seeds 0-4, identical config, code and evaluation; no change of
+architecture or hyperparameters. Primary: A - R at $g$ = 32 over seeds 0-14, paired 95%
+t-interval (14 df, t = 2.145). Secondary: A - R at $g$ = 16 and 64; seeds 5-14 alone at
+$g$ = 32 (replication without the seeds that set the endpoint); seeds $\ge 0.9$ at $g$ = 32.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
