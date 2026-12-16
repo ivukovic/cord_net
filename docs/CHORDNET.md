@@ -1786,6 +1786,40 @@ The advantage holds when the three gaps differ. A keeps 0.89-0.90 on triples wit
 in one segment and a total length of 104-116, while R is near chance there; on equal gaps of 64
 (length 196) A dropped to 0.727, so total length, not only the longest segment, limits A.
 
+**Pre-registration: hold time vs total length (2026-12-16, evaluation only, saved weights of the
+unequal-gap runs, A and R, 15 seeds; `experiments/xor_eval_ckpt.py`).** Two families separate the
+time the first bit must be held ($g_2$) from padding before and after ($g_1 = g_3$):
+F1, fixed hold $g_2$ = 32, padding $g_1 = g_3 \in$ {0, 16, 32, 64, 96};
+F2, fixed total gap 96, hold $g_2 \in$ {8, 32, 64, 96} with $g_1 = g_3 = (96 - g_2)/2$.
+Check cell (16, 32, 64) must reproduce the training-run evaluation exactly. Reported per arm:
+mean accuracy per cell, paired A - R per cell (14 df). Question: within A, is the drop larger
+along F1 (padding at fixed hold) or along F2 (longer hold at fixed length)? Descriptive; no
+primary endpoint, no training.
+
+**Result, hold time vs total length** (`outputs/expB2_xor_lengths.json`). Check cell (16, 32, 64)
+reproduces exactly (max abs difference 0.0). Mean accuracy A / R, A - R (15 seeds):
+
+| cell $(g_1, g_2, g_3)$ | A | R | A - R |
+|---|---|---|---|
+| F1 (0, 32, 0) | 1.000 | 0.995 | +0.005 [-0.002, +0.012] 4/15 |
+| F1 (16, 32, 16) | 0.996 | 0.853 | +0.144 [+0.083, +0.205] 13/15 |
+| F1 (32, 32, 32) | 0.942 | 0.692 | +0.250 [+0.158, +0.342] 14/15 |
+| F1 (64, 32, 64) | 0.841 | 0.543 | +0.297 [+0.195, +0.399] 14/15 |
+| F1 (96, 32, 96) | 0.607 | 0.516 | +0.091 [-0.018, +0.200] 10/15 |
+| F2 (44, 8, 44) | 0.921 | 0.643 | +0.278 [+0.186, +0.371] 15/15 |
+| F2 (32, 32, 32) | 0.942 | 0.692 | +0.250 [+0.158, +0.342] 14/15 |
+| F2 (16, 64, 16) | 0.957 | 0.779 | +0.178 [+0.084, +0.272] 12/15 |
+| F2 (0, 96, 0) | 0.938 | 0.822 | +0.116 [+0.029, +0.202] 9/15 |
+
+Holding the bit is not what fails. At a fixed total length (F2) A stays at 0.92-0.96 whatever
+the hold time, up to 12x the trained maximum, and even R holds a bit through 96 distractors at
+0.822 when there is no padding. Accuracy falls with padding at a fixed hold (F1): distractors
+before the first bit and after the second cost more than distractors between the bits. Both arms
+degrade the same way, and A degrades more slowly. Hypothesis for later work (not tested here):
+long distractor stretches drive the state (oscillator amplitudes, EMA normalizer, memory) away
+from the region seen in training, so the readout fails, not the storage of the bit; compare the
+Phase 2d probe result where the readout, not $m$, failed first.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

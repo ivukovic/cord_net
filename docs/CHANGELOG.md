@@ -173,3 +173,4 @@ identical to the v0.3.1 contract:
 - 2026-12-16: Experiment B2 replication: A - chordnet_rnn at g = 32 +0.250 [+0.158, +0.342] 14/15 (seeds 5-14 alone +0.254 9/10); g = 64 +0.208.
 - 2026-12-16: Experiment B2 unequal-gap evaluation (eval_gap_triples), per-seed weight checkpoints in xor_recall; pre-registered A vs chordnet_rnn, 15 seeds.
 - 2026-12-16: Experiment B2 unequal gaps: A - chordnet_rnn +0.307 [+0.236, +0.377] 15/15 on the three-triple mean; retrained equal-gap cells reproduce exactly.
+- 2026-12-16: Hold time vs total length on saved XOR weights (experiments/xor_eval_ckpt.py): hold time is not limiting (A 0.92-0.96 at fixed length); padding before/after the bits is.
