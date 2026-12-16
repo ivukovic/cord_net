@@ -1820,6 +1820,16 @@ long distractor stretches drive the state (oscillator amplitudes, EMA normalizer
 from the region seen in training, so the readout fails, not the storage of the bit; compare the
 Phase 2d probe result where the readout, not $m$, failed first.
 
+**Pre-registration: linear probes on the final XOR state (2026-12-16; saved weights, A and R,
+15 seeds; `experiments/xor_probe.py`).** Cells F1 (0, 32, 0), (32, 32, 32), (64, 32, 64),
+(96, 32, 96). State after ANSWER; features $m$, $[\hat x, \hat v]$ and all three; targets bit $a$,
+bit $b$ and $a \oplus b$; logistic regression, L2 chosen on validation, 2048 / 512 / 1024
+train / val / test sequences per cell from generators disjoint from training and evaluation.
+Probes are fitted per cell and, for transfer, on (0, 32, 0) and tested on each cell.
+Reading: if per-cell probes for $a$ and $b$ stay high where model accuracy falls, the
+information is still in the state and the readout fails (drift); if they fall with the model,
+the information is lost during the distractors. Descriptive; no model training.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
