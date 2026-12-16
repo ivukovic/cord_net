@@ -1612,6 +1612,44 @@ difference, not equivalence; no margin pre-registered); below 0 means the global
 Logged: $g$ and per-mode scale ratios (final/initial), $x$ RMS, per-mode $x$ RMS.
 Follow-up if a variant is best: pre-registered paired comparison with `chordnet_rnn`.
 
+**Global gain vs per-mode scales: result (2026-12-16).** A and B ran in parallel (two CPU
+processes, 16 threads each), seeds 0-14. Means, G10 (in-dist P4/P8/P16, held-out P2/P4):
+
+| arm | P4 | P8 | P16 | held P2 | held P4 | tok/s |
+|---|---|---|---|---|---|---|
+| A calibrated_global, no scale decay | 0.843 | 0.627 | 0.372 | 0.328 | 0.125 | 5.8k |
+| B calibrated_learned, no scale decay | 0.829 | 0.602 | 0.361 | 0.328 | 0.128 | 5.8k |
+| C calibrated + fixed | 0.772 | 0.525 | 0.304 | 0.217 | 0.051 | 6.8k |
+| D calibrated_learned, scale decay 0.01 | 0.830 | 0.612 | 0.365 | 0.323 | 0.114 | 7.6k |
+
+(Throughput is not comparable across rows: A and B shared the CPU.)
+
+Paired (95% t-interval, 14 df, wins of the first arm):
+- primary, held-out P2, B - A: **-0.001 [-0.073, +0.072]**, 8/15.
+- in-dist P8, B - A: **-0.025 [-0.047, -0.003]**, 5/15.
+- held-out P4, B - A: +0.003 [-0.035, +0.041], 8/15.
+- A - C: held-out P2 +0.111 [+0.048, +0.174] 14/15; P8 +0.102 [+0.083, +0.121] 15/15;
+  held-out P4 +0.074 [+0.045, +0.104] 15/15.
+- B - D: held-out P2 +0.005 [-0.051, +0.060]; P8 -0.010 [-0.042, +0.021]; held-out P4 +0.015
+  [-0.025, +0.055].
+
+Rule for B - A: the primary interval contains 0, so there is no evidence that per-mode adaptation
+matters beyond a global gain (absence of difference, not equivalence; the interval is wide). The
+secondary P8 interval is below 0: per-mode scales are slightly worse than one global gain in
+distribution. A - C: one learned global gain alone gives the whole improvement over fixed
+calibrated scales. B - D: weight decay on the scales has no detectable effect, so the earlier
+shrinkage was driven by the loss.
+
+Learned values: A global gain $e^{g}$ 0.141-0.158 (median 0.150) across seeds, very consistent;
+B per-mode final/initial ratios 0.152-0.486 (median 0.237), within-seed max/min 1.94-2.92.
+End-of-sequence $x$ RMS: A 0.053-0.061, B 0.066-0.081.
+
+Reading: the mechanism is (1) a balanced per-mode drive at init (calibrated or $\omega^2$) and
+(2) an overall drive about 6-7x smaller than the default. Per-mode learned adaptation adds
+nothing measurable. Simplest best variant so far: calibrated scales times one learned gain. The
+consistent learned gain (0.15 +/- 0.01) suggests that a fixed scale of about 0.15x calibrated
+might do as well; untested.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
