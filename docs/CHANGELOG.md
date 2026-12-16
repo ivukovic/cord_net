@@ -168,3 +168,4 @@ identical to the v0.3.1 contract:
 - 2026-12-16: oscillator.excitation_gain (fixed multiplier on calibrated scales); fixed-gain 0.15 control pre-registered. 114 tests pass.
 - 2026-12-16: Fixed gain 0.15 vs learned gain recorded (learned better held-out P2, equal in-dist); learned global gain vs chordnet_rnn: +0.104 P8, +0.179 held-out P2.
 - 2026-12-16: Experiment B2 temporal XOR (§12.4): task, `configs/xor.yaml`, `experiments/xor_recall.py`, tests; pilot and pre-registration (A vs E vs `chordnet_rnn`, seeds 0-4, primary A - R at g = 32).
+- 2026-12-16: Experiment B2 result: A - chordnet_rnn at g = 32 +0.241 [+0.155, +0.326] 5/5, g = 64 +0.381; fixed gain 0.15 weaker at g = 64; learned gain 0.33-0.60 on XOR.

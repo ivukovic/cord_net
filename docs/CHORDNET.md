@@ -1726,6 +1726,24 @@ $g$ = 16 and 64; A - E and E - R at 16 / 32 / 64; seeds with accuracy $\ge 0.9$ 
 per arm. 5 seeds is a direction check: an interval crossing 0 is reported as inconclusive,
 not as no effect. No tuning after these runs.
 
+**Result, Experiment B2** (`outputs/expB2_xor_chordnet_{calglobal,calgain015}_20261216-084638`,
+`outputs/expB2_xor_chordnet_rnn_20261216-093221`; seeds 0-4). Mean accuracy at $g$ = 4 / 8 / 16 / 32 / 64:
+A 1.000 / 1.000 / 1.000 / 1.000 / 0.924; E 1.000 / 1.000 / 0.998 / 0.887 / 0.659;
+R 1.000 / 1.000 / 0.969 / 0.759 / 0.543. Seeds $\ge 0.9$ at $g$ = 32: A 5/5, E 4/5, R 0/5.
+- **Primary, A - R at $g$ = 32: +0.241 [+0.155, +0.326], 5/5.**
+- A - R: $g$ = 16 +0.031 [-0.042, +0.103] 3/5; $g$ = 64 +0.381 [+0.192, +0.570] 5/5.
+- A - E: 16 +0.002 [-0.003, +0.006]; 32 +0.113 [-0.141, +0.367] 4/5 (inconclusive); 64 +0.264 [+0.002, +0.527] 5/5.
+- E - R: 16 +0.029; 32 +0.128 [-0.073, +0.329] 4/5; 64 +0.116 [-0.072, +0.305] 3/5 (inconclusive).
+- Learned global gain $e^g$: 0.326-0.596 (Experiment B: 0.141-0.158). Throughput A 5.8k, R 31.4k tok/s.
+
+On a second task with a different demand (hold two bits through distractors and combine them),
+the learned-gain oscillator bank again beats the same pipeline with a GRU-cell transport, here
+in length extrapolation: inside the trained range all arms are perfect. The fixed gain 0.15,
+taken from Experiment B, is weaker than the learned gain at $g$ = 64, and the learned gain lands
+at a different value on this task, so the right drive level is task-dependent and learning it
+matters. Limits: 5 seeds, one model size, extrapolation only (no in-range difference), and the
+GRU cell is one transport control, not a tuned GRU baseline. Next step is an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
