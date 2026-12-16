@@ -1750,6 +1750,19 @@ architecture or hyperparameters. Primary: A - R at $g$ = 32 over seeds 0-14, pai
 t-interval (14 df, t = 2.145). Secondary: A - R at $g$ = 16 and 64; seeds 5-14 alone at
 $g$ = 32 (replication without the seeds that set the endpoint); seeds $\ge 0.9$ at $g$ = 32.
 
+**Result, replication** (`outputs/expB2_xor_chordnet_{calglobal,rnn}_rep_{a,b}_*` plus the seeds
+0-4 runs). Mean accuracy over 15 seeds at $g$ = 16 / 32 / 64: A 1.000 / 0.942 / 0.727;
+R 0.938 / 0.692 / 0.518. Seeds $\ge 0.9$ at $g$ = 32: A 9/15, R 2/15.
+- **Primary, A - R at $g$ = 32, 15 seeds: +0.250 [+0.158, +0.342], 14/15.**
+- Seeds 5-14 alone at $g$ = 32: +0.254 [+0.110, +0.399] (9 df), 9/10.
+- $g$ = 16: +0.062 [+0.016, +0.108] 11/15; $g$ = 64: +0.208 [+0.115, +0.301] 13/15.
+- Learned gain $e^g$ 0.27-0.63.
+
+The advantage replicates on new seeds with the same size. A is less uniform than the first five
+seeds suggested (9/15 rather than 5/5 above 0.9 at $g$ = 32), and both arms approach chance at
+$g$ = 64. Together with Experiment B, the learned-gain oscillator bank beats the GRU-cell
+transport on two structurally different tasks, at one model size.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -24,7 +24,7 @@ flowchart TD
     J["Global gain vs per-mode scales<br/>one learned gain is enough: drive ~6.7x weaker"]:::pos
     K["Fixed gain 0.15 vs learned gain<br/>fixed recovers in-dist; learned better held-out"]:::pos
     L["Best variant vs GRU cell, 15 seeds<br/>+0.104 at 8 pairs, +0.179 held-out"]:::pos
-    M["New task: temporal XOR, 5 seeds<br/>oscillators hold bits longer: +0.241 at gap 32, 5/5"]:::pos
+    M["New task: temporal XOR, 15 seeds<br/>oscillators hold bits longer: +0.250 at gap 32, 14/15"]:::pos
     N["NEXT: decide with owner"]:::todo
     A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> N
     classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
@@ -83,7 +83,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Per-mode adaptation or one global gain? | One global gain is enough. Per-mode vs global: held-out P2 -0.001 [-0.073, +0.072]; P8 -0.025 [-0.047, -0.003] (global slightly better). The gain settles at 0.15 in every seed: the default drive is ~6.7x too strong. |
 | Fixed gain 0.15 or learned gain? | In distribution a fixed 0.15 gain does as well; held-out P2 needs the learned gain (+0.080 [+0.023, +0.137]). |
 | Best variant vs the GRU cell (same pipeline, 15 seeds) | Oscillators win clearly: P8 +0.104 [+0.081, +0.127] 15/15; held-out P2 +0.179 [+0.123, +0.235] 14/15. Still ~5x slower. One task only so far. |
-| Second task: temporal XOR with distractors (5 seeds) | All arms perfect at trained gaps (≤ 8). On longer gaps the learned-gain oscillators hold the bits longer than the GRU cell: gap 32 +0.241 [+0.155, +0.326] 5/5, gap 64 +0.381 [+0.192, +0.570] 5/5. Learned gain settles at 0.33-0.60 here (0.15 on recall), and the fixed 0.15 is weaker at gap 64. |
+| Second task: temporal XOR with distractors (15 seeds) | All arms perfect at trained gaps (≤ 8). On longer gaps the learned-gain oscillators hold the bits longer than the GRU cell: gap 32 +0.250 [+0.158, +0.342] 14/15 (new seeds 5-14 alone +0.254), gap 64 +0.208 [+0.115, +0.301] 13/15. Learned gain settles at 0.27-0.63 here (0.15 on recall); fixed 0.15 was weaker at gap 64 (5 seeds). |
 
 ## Layout
 
