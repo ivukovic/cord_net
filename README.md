@@ -27,8 +27,9 @@ flowchart TD
     M["New task: temporal XOR, 15 seeds<br/>oscillators hold bits longer: +0.250 at gap 32, 14/15"]:::pos
     O["XOR with unequal gaps, 15 seeds<br/>+0.307, 15/15"]:::pos
     P["What limits length: padding, not hold time<br/>hold 96: 0.94; padding 96+96: 0.61"]:::neu
+    Q["Probes: information kept, readout drifts<br/>probe 0.93-1.00 where model ~0.5"]:::neu
     N["NEXT: decide with owner"]:::todo
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> O --> P --> N
+    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L --> M --> O --> P --> Q --> N
     classDef pos fill:#d4edda,stroke:#2e7d32,color:#111
     classDef neg fill:#f8d7da,stroke:#c62828,color:#111
     classDef neu fill:#e8eaf6,stroke:#3949ab,color:#111
@@ -88,6 +89,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Second task: temporal XOR with distractors (15 seeds) | All arms perfect at trained gaps (≤ 8). On longer gaps the learned-gain oscillators hold the bits longer than the GRU cell: gap 32 +0.250 [+0.158, +0.342] 14/15 (new seeds 5-14 alone +0.254), gap 64 +0.208 [+0.115, +0.301] 13/15. Learned gain settles at 0.27-0.63 here (0.15 on recall); fixed 0.15 was weaker at gap 64 (5 seeds). |
 | Temporal XOR, unequal gaps (15 seeds) | Gaps before / between / after the bits differ, e.g. (16, 32, 64): oscillators 0.89-0.97, GRU cell 0.54-0.75; mean advantage +0.307 [+0.236, +0.377], 15/15. Retrained runs reproduce earlier numbers exactly. |
 | What limits the length (saved weights, no retraining) | Holding the bit is not the problem: with no padding, oscillators hold it through 96 distractors at 0.94 (GRU cell 0.82). Accuracy drops with distractors before the first bit and after the second (padding 96 each side: 0.61 vs 0.52). |
+| Is the information lost? (linear probes, saved weights) | No. Where the model is near chance, a simple probe still reads both bits and their XOR from the final state at 0.93-1.00, in both arms. The state drifts with padding length away from what the readout was trained on. In the oscillator model the answer is stored in the memory, not in the oscillators. |
 
 ## Layout
 

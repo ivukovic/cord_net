@@ -1830,6 +1830,31 @@ Reading: if per-cell probes for $a$ and $b$ stay high where model accuracy falls
 information is still in the state and the readout fails (drift); if they fall with the model,
 the information is lost during the distractors. Descriptive; no model training.
 
+**Result, final-state probes** (`outputs/expB2_xor_probe_{A,R}.json`, 15 seeds, means). Model
+accuracy vs per-cell probe on all features for $a$ / $b$ / $a \oplus b$, and the transfer probe
+for $a \oplus b$ (fitted on (0, 32, 0)):
+
+| cell | A model | A per-cell a / b / xor | A transfer xor | R model | R per-cell a / b / xor | R transfer xor |
+|---|---|---|---|---|---|---|
+| (0, 32, 0) | 1.000 | 1.000 / 1.000 / 1.000 | 1.000 | 0.996 | 1.000 / 1.000 / 1.000 | 1.000 |
+| (32, 32, 32) | 0.940 | 0.999 / 0.999 / 1.000 | 0.900 | 0.691 | 0.999 / 0.999 / 1.000 | 0.717 |
+| (64, 32, 64) | 0.832 | 0.988 / 0.993 / 0.996 | 0.736 | 0.516 | 0.981 / 0.997 / 0.996 | 0.535 |
+| (96, 32, 96) | 0.612 | 0.924 / 0.977 / 0.945 | 0.597 | 0.521 | 0.966 / 0.994 / 0.987 | 0.523 |
+
+Per feature set (xor, per-cell): A $m$ 1.000 / 1.000 / 0.989 / 0.928, A $[\hat x, \hat v]$
+0.887 / 0.698 / 0.672 / 0.643; R $[\hat x, \hat v]$ (GRU hidden) 1.000 / 0.999 / 0.994 / 0.981,
+R $m$ 1.000 / 0.996 / 0.946 / 0.895.
+
+The information is not lost. In both arms the final state still holds both bits and their XOR
+almost perfectly where the model itself is near chance (R at (64, 32, 64): model 0.516, probe
+0.996). A probe fitted on the short cell degrades exactly like the model, so the state moves with
+the padding length to a region the trained readout does not cover: the failure is drift of the
+representation, not storage, as in Phase 2d. In A the answer sits in the memory $m$, not in the
+oscillator state; in R it sits in the GRU hidden state. A drifts more slowly than R. Implication
+for later work (not tested): a readout or normalization that is invariant to padding length
+should recover most of the lost accuracy in both arms, so it is a confound to fix before any
+memory redesign such as CNRM.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
