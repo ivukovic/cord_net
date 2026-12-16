@@ -1879,6 +1879,31 @@ decodable answer is in $m$; the oscillator state alone carries little of it. Thi
 case that the A - R gap at long lengths reflects better storage in oscillators: it reflects a
 readout that stays valid over a wider range. Next step is an owner decision.
 
+**Pre-registration: Experiment B3, long-padding training (owner go 2026-12-16; `configs/xor_long.yaml`).**
+The pooled probe says both arms store the answer and only the trained readout fails at lengths
+outside training. B3 removes that confound: retrain with each gap segment $g \sim U[0, 32]$
+instead of $U[0, 8]$, everything else identical to B2 (model, 3000 steps, batch 64, lr, arms A
+and R, seeds 0-14, checkpoints saved). A step now holds about 3.3 times more tokens on average.
+Devices: one job queue (`experiments/xor_queue.py`), two CPU workers and one GPU worker. A jobs
+run on CPU only (A is about 5 times slower on the GPU, see measurement 2026-12-16); R jobs run
+on whichever worker is free, CPU or GPU. The device of every run is recorded. GPU and CPU
+numerics differ, so a seed run on the GPU is not bitwise comparable to the same seed on CPU;
+seeds stay paired between arms.
+
+Evaluation: built-in cells (equal $g \in \{4, 8, 16, 32, 64\}$ and the three unequal triples),
+plus from checkpoints (`xor_eval_ckpt.py`) the padding cells (0,32,0), (32,32,32), (64,32,64),
+(96,32,96) and equal $g = 96$ and $g = 128$. Paired 95% t-intervals, 15 seeds ($t = 2.145$).
+
+- **Primary endpoint:** A - R accuracy at equal $g = 64$, twice the trained maximum per segment.
+- **Secondary:** both arms at $g = 32$ (edge of training range); A - R at (96,32,96), mean of
+  the three triples, $g = 96$ and $g = 128$; each arm compared with its B2 counterpart.
+- **Reading:** (1) if A - R at $g = 64$ has a CI that includes 0, the B2 advantage of A was the
+  range of its readout, and on this task there is no evidence that oscillators store better;
+  (2) if the CI is above 0, A extrapolates further beyond its training range even when the readout
+  was trained on long padding, and the advantage survives the confound; (3) if below 0, R is
+  better. If either arm is below 0.95 at $g = 32$, the training range was not learned and the
+  comparison beyond it is reported but not interpreted.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

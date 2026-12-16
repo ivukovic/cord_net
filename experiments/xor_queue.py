@@ -1,0 +1,109 @@
+"""File-based job queue so CPU and GPU workers share one list of training runs (spec §12.4, B3).
+
+Each job is one (arm, seed) run of experiments/xor_recall.py. A worker claims the first pending job
+its arms allow by an atomic rename, runs it with its own device and thread count, and moves it to
+done/ or failed/. Workers stop when nothing they may run is left.
+
+Usage:
+    python experiments/xor_queue.py init --queue outputs/q_b3 --config configs/xor_long.yaml \
+        --tag b3 --seeds 0-14
+    python experiments/xor_queue.py work --queue outputs/q_b3 --device cpu --arms A R --threads 15
+    python experiments/xor_queue.py work --queue outputs/q_b3 --device cuda --arms R --threads 2
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+ARMS = {
+    # arm A: calibrated_global excitation, fixed omega, no scale decay
+    "A": ["--model", "chordnet", "--modes", "full", "--set",
+          "oscillator.excitation_scaling=calibrated_global", "oscillator.learn_omega=false",
+          "oscillator.scale_decay=false"],
+    # arm R: GRU-cell transport in the same pipeline
+    "R": ["--model", "chordnet_rnn", "--modes", "full"],
+}
+ORDER = {"A": 0, "R": 1}  # A first: its runs are the longest
+
+
+def parse_seeds(text: str) -> list[int]:
+    out = []
+    for part in text.split(","):
+        lo, _, hi = part.partition("-")
+        out += list(range(int(lo), int(hi or lo) + 1))
+    return out
+
+
+def init(args) -> None:
+    q = Path(args.queue)
+    for sub in ("pending", "running", "done", "failed", "logs"):
+        (q / sub).mkdir(parents=True, exist_ok=True)
+    for arm in args.arms:
+        for seed in parse_seeds(args.seeds):
+            name = f"{ORDER[arm]}_{arm}_seed{seed:03d}.json"
+            job = {"arm": arm, "seed": seed, "argv": ["--config", args.config, *ARMS[arm],
+                                                       "--seeds", str(seed),
+                                                       "--tag", f"{args.tag}_{arm}_seed{seed}"]}
+            (q / "pending" / name).write_text(json.dumps(job))
+    print(f"{len(list((q / 'pending').iterdir()))} jobs pending in {q}")
+
+
+def claim(q: Path, arms: list[str]) -> Path | None:
+    for job in sorted((q / "pending").glob("*.json")):
+        if job.name.split("_")[1] not in arms:
+            continue
+        target = q / "running" / job.name
+        try:
+            os.rename(job, target)  # atomic: only one worker wins
+        except OSError:
+            continue
+        return target
+    return None
+
+
+def work(args) -> None:
+    q = Path(args.queue)
+    env = dict(os.environ, OMP_NUM_THREADS=str(args.threads), MKL_NUM_THREADS=str(args.threads),
+               PYTHONPATH=str(ROOT / "src"))
+    while (job := claim(q, args.arms)) is not None:
+        spec = json.loads(job.read_text())
+        log = q / "logs" / f"{job.stem}_{args.device}.log"
+        cmd = [sys.executable, str(ROOT / "experiments" / "xor_recall.py"), *spec["argv"],
+               "--device", args.device]
+        t0 = time.time()
+        with open(log, "w") as fh:
+            rc = subprocess.call(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT)
+        spec.update(device=args.device, returncode=rc, seconds=round(time.time() - t0, 1))
+        job.write_text(json.dumps(spec))
+        os.rename(job, q / ("done" if rc == 0 else "failed") / job.name)
+        print(f"{job.stem} on {args.device}: rc={rc} {spec['seconds']} s", flush=True)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(dest="cmd", required=True)
+    pi = sub.add_parser("init")
+    pi.add_argument("--queue", required=True)
+    pi.add_argument("--config", required=True)
+    pi.add_argument("--tag", required=True)
+    pi.add_argument("--seeds", required=True, help="e.g. 0-14 or 0,3,5-7")
+    pi.add_argument("--arms", nargs="+", default=["A", "R"], choices=sorted(ARMS))
+    pw = sub.add_parser("work")
+    pw.add_argument("--queue", required=True)
+    pw.add_argument("--device", required=True, choices=("cpu", "cuda"))
+    pw.add_argument("--arms", nargs="+", required=True, choices=sorted(ARMS))
+    pw.add_argument("--threads", type=int, default=16)
+    args = p.parse_args()
+    init(args) if args.cmd == "init" else work(args)
+
+
+if __name__ == "__main__":
+    main()
