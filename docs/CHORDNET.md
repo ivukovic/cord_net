@@ -1904,6 +1904,16 @@ plus from checkpoints (`xor_eval_ckpt.py`) the padding cells (0,32,0), (32,32,32
   better. If either arm is below 0.95 at $g = 32$, the training range was not learned and the
   comparison beyond it is reported but not interpreted.
 
+**Result, B3** (`outputs/expB2_xor_b3_{A,R}_seed*`, queue `outputs/q_b3`; all 30 runs completed,
+A on CPU, R on GPU and CPU). Training failed in both arms: 14 of 15 seeds per arm stay at chance
+at every cell, including $g = 4$ (A seed 9 and R seed 12 reach 1.000). Means at $g = 4 / 32 / 64$:
+A 0.534 / 0.532 / 0.541, R 0.532 / 0.537 / 0.535; A - R at $g = 64$ +0.006 [-0.101, +0.113].
+By the pre-registered rule (below 0.95 at $g = 32$) the A - R comparison is not interpreted. With
+gaps up to 32 from the first step, the bits are too rare a signal among distractors for either
+arm to find in 3000 steps; B2 with $U[0, 8]$ learned in under 250 steps. The readout confound is
+therefore not yet removed. A follow-up needs a curriculum (start at $U[0, 8]$, widen to
+$U[0, 32]$) or more steps; that is a new pre-registration and an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
