@@ -1914,6 +1914,41 @@ arm to find in 3000 steps; B2 with $U[0, 8]$ learned in under 250 steps. The rea
 therefore not yet removed. A follow-up needs a curriculum (start at $U[0, 8]$, widen to
 $U[0, 32]$) or more steps; that is a new pre-registration and an owner decision.
 
+**Pre-registration: Experiment B3c, curriculum (owner go 2026-12-17; `configs/xor_curriculum.yaml`).**
+Same question as B3 (remove the readout confound of B2), with a curriculum so that the task is
+learned first. Arms A and R, seeds 0-14 paired, 3000 steps, batch 64, all hyperparameters as B2;
+no arm-specific tuning. Gap segments per training step: steps 1-500 $U[0, 8]$, steps 501-1000
+$U[0, 16]$, steps 1001-3000 $U[0, 32]$ (`task.train_gap_schedule`). Devices: every A run on CPU,
+every R run on the GPU (one device per arm; queue `experiments/xor_queue.py`). A pilot with seed
+100, one run per arm, checks that the curriculum runs and learns; it is not part of the analysis
+and is not used to tune either arm.
+
+Evaluation: equal $g \in \{4, 8, 16, 32, 64, 96, 128, 192, 256\}$ and the three unequal triples at
+the end; equal $g \le 64$ at steps 500 and 1000. Checkpoints (model and optimizer) at steps 500,
+1000 and 3000. No manual stop between phases; a failed phase is diagnosed afterwards from these.
+Paired 95% t-intervals, 15 seeds ($t = 2.145$).
+
+- **Validity:** both arms must have mean accuracy $\ge 0.95$ at $g = 32$. Otherwise the range was
+  not learned and the comparison beyond it is reported but not interpreted.
+- **Primary endpoint:** A - R accuracy at equal $g = 128$ (4 times the trained maximum, the same
+  ratio as B2), on all 15 pairs. Seeds that did not learn are not removed.
+- **Secondary:** number of learned seeds per arm ($g = 32 \ge 0.95$); A - R on the pairs where
+  both learned; A - R at $g = 64, 96, 192, 256$ and the mean of the triples. $g = 192$ and
+  $g = 256$ are extreme-extrapolation checks and are not used to select a result.
+- **Cost, per arm:** training tokens, steps, training time, tokens per second, parameters, peak
+  VRAM (GPU runs).
+- **Probe, after training:** the pooled linear probe of B2 on the new checkpoints, same splits
+  (fit and test data disjoint), features $m$ / transport state / all, padding cells (0,32,0),
+  (32,32,32), (64,32,64), (96,32,96).
+- **Reading:** CI above 0: the advantage of A survives training on long padding. CI includes 0:
+  the B2 advantage was the range of the readout; no evidence on this task that the oscillator
+  transport extrapolates better. CI below 0: R is better. In every case the claim is limited to
+  this oscillator-transport configuration against the same pipeline with a GRU cell; R is not a
+  tuned GRU baseline. If A does not win, the result is analysed; no new task is chosen to find a
+  win.
+- **Separate, later:** arm A with `memory.mode=disabled`, because in B2 the answer was decodable
+  from $m$ and only weakly from the oscillator state.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

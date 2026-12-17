@@ -244,9 +244,22 @@ class TemporalXorConfig:
     train_gap: tuple[int, int]  # each of the three gap segments is drawn uniformly from this range
     eval_gaps: tuple[int, ...]  # all three segments equal to g
     eval_gap_triples: tuple[tuple[int, int, int], ...] = ()  # unequal (g1, g2, g3) evaluation cells
+    # curriculum: (last_step, lo, hi) phases in step order; steps after the last phase use train_gap
+    train_gap_schedule: tuple[tuple[int, int, int], ...] = ()
+
+    def train_gap_at(self, step: int) -> tuple[int, int]:
+        """Gap range for 1-based training step `step`."""
+        for last, lo, hi in self.train_gap_schedule:
+            if step <= last:
+                return lo, hi
+        return tuple(self.train_gap)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "eval_gap_triples", tuple(tuple(t) for t in self.eval_gap_triples))
+        object.__setattr__(self, "train_gap_schedule", tuple(tuple(t) for t in self.train_gap_schedule))
+        ends = [t[0] for t in self.train_gap_schedule]
+        if any(len(t) != 3 or not 0 <= t[1] <= t[2] for t in self.train_gap_schedule) or ends != sorted(set(ends)):
+            raise ValueError("train_gap_schedule entries must be (last_step, lo, hi) with increasing last_step")
         if any(len(t) != 3 or min(t) < 0 for t in self.eval_gap_triples):
             raise ValueError("eval_gap_triples entries must be three gaps >= 0")
         if self.num_distractors < 1:

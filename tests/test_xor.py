@@ -65,3 +65,27 @@ def test_unequal_gap_triples_config_and_layout():
     tokens, targets = task.batch(16, (2, 5, 1), torch.Generator().manual_seed(3))
     a, b = tokens[:, 2], tokens[:, 2 + 1 + 5]
     assert tokens.shape == (16, 12) and bool((targets == (a ^ b)).all())
+
+
+def test_curriculum_schedule():
+    import torch
+
+    from chordnet.config import TemporalXorConfig
+    from chordnet.data import TemporalXorTask
+
+    cfg = TemporalXorConfig(num_distractors=8, train_gap=(0, 32), eval_gaps=(4,),
+                            train_gap_schedule=[[500, 0, 8], [1000, 0, 16]])
+    assert cfg.train_gap_at(1) == (0, 8) and cfg.train_gap_at(500) == (0, 8)
+    assert cfg.train_gap_at(501) == (0, 16) and cfg.train_gap_at(1000) == (0, 16)
+    assert cfg.train_gap_at(1001) == (0, 32)
+    task = TemporalXorTask(cfg)
+    gen = torch.Generator().manual_seed(0)
+    assert max(max(task.sample_train(gen, 10)) for _ in range(200)) <= 8
+    assert max(max(task.sample_train(gen, 2000)) for _ in range(200)) > 16
+    # no schedule: step is ignored, so B2 sampling is unchanged
+    plain = TemporalXorTask(TemporalXorConfig(num_distractors=8, train_gap=(0, 8), eval_gaps=(4,)))
+    g1, g2 = torch.Generator().manual_seed(3), torch.Generator().manual_seed(3)
+    assert plain.sample_train(g1) == plain.sample_train(g2, 700)
+    import pytest
+    with pytest.raises(ValueError):
+        TemporalXorConfig(num_distractors=8, train_gap=(0, 32), eval_gaps=(4,), train_gap_schedule=[[500, 0, 8], [400, 0, 16]])

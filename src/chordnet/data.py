@@ -183,8 +183,9 @@ class TemporalXorTask:
         return {"bits": [0, 1], "distractors": list(range(2, 2 + self.cfg.num_distractors)),
                 "query": self.query_token, "answer": self.answer_token, "target": "a xor b as token id 0/1"}
 
-    def sample_train(self, generator: torch.Generator) -> tuple[int, int, int]:
-        lo, hi = self.cfg.train_gap
+    def sample_train(self, generator: torch.Generator, step: int | None = None) -> tuple[int, int, int]:
+        """Three gap segments; with `step` the curriculum phase of that training step applies."""
+        lo, hi = self.cfg.train_gap if step is None else self.cfg.train_gap_at(step)
         g = torch.randint(lo, hi + 1, (3,), generator=generator)
         return int(g[0]), int(g[1]), int(g[2])
 

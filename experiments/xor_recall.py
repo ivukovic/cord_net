@@ -71,7 +71,8 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
     tc = cfg.train
-    ghi = cfg.task.train_gap[1]
+    ghi = max([cfg.task.train_gap[1]] + [t[2] for t in cfg.task.train_gap_schedule])
+    phase_ends = {t[0] for t in cfg.task.train_gap_schedule}
     longest = task.seq_len((ghi, ghi, ghi))
     if tc.chunk_len < longest:
         raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {longest}")
@@ -88,8 +89,14 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
         torch.cuda.reset_peak_memory_stats(device)
     record = {"model": model_kind, "mode": mode, "seed": seed, "params": model.num_parameters(), **extra}
     train_time, tokens_seen = 0.0, 0
+
+    def save_ckpt(at_step: int) -> None:  # model and optimizer, to resume or diagnose a phase
+        if ckpt_dir is not None:
+            torch.save({"step": at_step, "model": model.state_dict(), "optimizer": opt.state_dict()},
+                       ckpt_dir / f"{model_kind}_{mode}_seed{seed}_step{at_step}.ckpt")
+
     for step in range(1, tc.steps + 1):
-        tokens, targets = task.batch(tc.batch_size, task.sample_train(train_gen), train_gen)
+        tokens, targets = task.batch(tc.batch_size, task.sample_train(train_gen, step), train_gen)
         tokens, targets = tokens.to(device), targets.to(device)
         with Timer(device) as timer:
             with autocast_context(precision, device):
@@ -110,6 +117,14 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
                      "grad_norm": grad_norm, "progress_gap": ghi, "progress_accuracy": ev["accuracy"]}
             logger.log(entry)
             print(json.dumps(entry), flush=True)
+        if step in phase_ends and step != tc.steps:  # end of a curriculum phase
+            phase = {f"g{g}": evaluate(model, task, (g, g, g), tc.eval_batches, tc.batch_size, eval_seed, device,
+                                       precision)["accuracy"] for g in cfg.task.eval_gaps if g <= 64}
+            entry = {"model": model_kind, "mode": mode, "seed": seed, "step": step, "phase_eval": phase}
+            logger.log(entry)
+            print(json.dumps(entry), flush=True)
+            record.setdefault("phase_eval", {})[str(step)] = phase
+            save_ckpt(step)
     with Timer(device) as eval_timer:
         final = {f"g{g}": evaluate(model, task, (g, g, g), tc.eval_batches, tc.batch_size, eval_seed, device, precision)
                  for g in cfg.task.eval_gaps}
@@ -123,8 +138,10 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     print(json.dumps(entry), flush=True)
     if ckpt_dir is not None:  # trained weights, so later evaluations need no retraining
         torch.save(model.state_dict(), ckpt_dir / f"{model_kind}_{mode}_seed{seed}.pt")
+        if phase_ends:
+            save_ckpt(tc.steps)
     record.update(status="ok", final_eval=final, chance_accuracy=0.5, train_seconds=train_time,
-                  train_tokens_per_second=tokens_seen / train_time, eval_seconds=eval_timer.elapsed,
+                  train_tokens=tokens_seen, train_steps=tc.steps, train_tokens_per_second=tokens_seen / train_time, eval_seconds=eval_timer.elapsed,
                   stability=entry["stability"], **peak_vram(device))
     return record
 
@@ -173,7 +190,7 @@ def main() -> None:
                 torch.cuda.empty_cache()
             (run_dir / "results.json").write_text(json.dumps(results, indent=2))
 
-    tg = cfg.task.train_gap[1]
+    tg = max([cfg.task.train_gap[1]] + [t[2] for t in cfg.task.train_gap_schedule])
     keys = [f"g{g}" for g in cfg.task.eval_gaps] + ["g" + "-".join(map(str, t)) for t in cfg.task.eval_gap_triples]
     cols = [k.upper() + ("*" if max(map(int, k[1:].split("-"))) > tg else "") for k in keys]
     lines = [f"| model | memory | seed | {' | '.join(cols)} | train tok/s |", "|" + "---|" * (4 + len(cols))]

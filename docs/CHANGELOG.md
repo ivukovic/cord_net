@@ -179,3 +179,4 @@ identical to the v0.3.1 contract:
 - 2026-12-16: Pooled XOR probe pre-registered and launched.
 - 2026-12-16: Pooled XOR probe: one linear readout solves all padding lengths in both arms (0.94-1.00); length failure is readout generalization, not storage.
 - 2026-12-17: B3 (XOR, train gaps U[0,32], A vs R, 15 seeds, CPU+GPU queue): training failed, 14/15 seeds per arm at chance even at g=4; comparison not interpreted (pre-registered rule). Next: curriculum, owner decision.
+- 2026-12-17: B3c pre-registered: XOR curriculum U[0,8] -> U[0,16] -> U[0,32], primary A-R at g=128; `task.train_gap_schedule`, phase checkpoints, `configs/xor_curriculum.yaml`.
