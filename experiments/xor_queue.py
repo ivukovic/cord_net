@@ -47,7 +47,7 @@ def parse_seeds(text: str) -> list[int]:
 
 def init(args) -> None:
     q = Path(args.queue)
-    for sub in ("pending", "running", "done", "failed", "logs"):
+    for sub in ("pending", "running", "done", "failed", "logs", "locks"):
         (q / sub).mkdir(parents=True, exist_ok=True)
     for arm in args.arms:
         for seed in parse_seeds(args.seeds):
@@ -64,8 +64,9 @@ def claim(q: Path, arms: list[str]) -> Path | None:
         if job.name.split("_")[1] not in arms:
             continue
         target = q / "running" / job.name
-        try:
-            os.rename(job, target)  # atomic: only one worker wins
+        try:  # exclusive lock file first: on Windows two racing renames were both seen to "succeed"
+            os.close(os.open(q / "locks" / job.name, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            os.rename(job, target)
         except OSError:
             continue
         return target
@@ -74,10 +75,18 @@ def claim(q: Path, arms: list[str]) -> Path | None:
 
 def work(args) -> None:
     q = Path(args.queue)
+    (q / "locks").mkdir(exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS=str(args.threads), MKL_NUM_THREADS=str(args.threads),
                PYTHONPATH=str(ROOT / "src"))
     while (job := claim(q, args.arms)) is not None:
-        spec = json.loads(job.read_text())
+        for attempt in range(20):  # Windows can briefly lock a file that was just renamed
+            try:
+                spec = json.loads(job.read_text())
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.5)
         log = q / "logs" / f"{job.stem}_{args.device}.log"
         cmd = [sys.executable, str(ROOT / "experiments" / spec.get("script", "xor_recall.py")), *spec["argv"],
                "--device", args.device]
