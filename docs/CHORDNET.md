@@ -2061,6 +2061,33 @@ linear probes only. Still standing from earlier phases: the advantage over the G
 associative recall (+0.104 at 8 pairs), not yet tested without memory or for a readout confound.
 Next step is an owner decision.
 
+**Pre-registration: Experiment B4, associative recall 2 x 2 (2026-12-18; owner: compute window
+until 06:00 on 2026-12-19, continue without asking).** The last result that favours the oscillator
+transport is A - `chordnet_rnn` on Experiment B (§12.1): in-dist P8 +0.104, held-out P2 +0.179.
+B4 repeats the 2 x 2 of B3d on that task: transport (oscillators / GRU cell) x memory (on / off).
+Arms: **A** (`calibrated_global`, `learn_omega=false`, `scale_decay=false`), **R**
+(`chordnet_rnn`), **A0** and **R0** (the same with `memory.mode=disabled`). `configs/assoc.yaml`
+unchanged, 3000 steps, seeds 0-14, paired across all four arms, every run on CPU (queue of 8
+processes with 4 threads), trained weights saved. No hyperparameter is changed after the start.
+A and R repeat the runs of 2026-12-14/15, which saved no weights; the thread count differs (4,
+then 16), so the repeat need not be bit-identical. The new runs are used for every B4 contrast and
+the difference to the old numbers is reported.
+
+- **Primary endpoint:** A0 - R0 accuracy at in-dist P8/G10, paired, 15 seeds, 95% t-interval.
+- **Secondary:** A - R at P8/G10 (replication of +0.104); memory effect per transport (A0 - A,
+  R0 - R); the interaction (A - R) - (A0 - R0); the same contrasts at held-out P2/G10 and P4/G10,
+  in-dist P16/G10 and P8/G50; cost per arm (tokens, time, tokens per second, parameters).
+- **Probe (diagnostic, script written while the runs train, before results are read):** 16-way
+  linear probe of the queried value from the final state, features $m$ / transport state / all,
+  fitted on in-dist P1, P2, P4, P8 at G10 together, tested per P (also P16 and held-out) on
+  disjoint data; compared with model accuracy to see whether the final state holds an answer the
+  readout does not use.
+- **Reading:** A0 above R0 (CI above 0): evidence for a specific advantage of the oscillator
+  transport as a carrier. CI includes 0: no evidence that oscillators are needed. A0 below R0, as
+  in B3d: no demonstrated memory capacity of the oscillator transport on its own. A above R but
+  A0 not above R0: the advantage is an interaction of the oscillator transport with the memory
+  $m$ and is isolated next. No mechanism is added to rescue an arm.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

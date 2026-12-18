@@ -1,6 +1,6 @@
 """File-based job queue so CPU and GPU workers share one list of training runs (spec §12.4, B3).
 
-Each job is one (arm, seed) run of experiments/xor_recall.py. A worker claims the first pending job
+Each job is one (arm, seed) run of experiments/xor_recall.py (or of --script, e.g. assoc_recall.py). A worker claims the first pending job
 its arms allow by an atomic rename, runs it with its own device and thread count, and moves it to
 done/ or failed/. Workers stop when nothing they may run is left.
 
@@ -52,7 +52,7 @@ def init(args) -> None:
     for arm in args.arms:
         for seed in parse_seeds(args.seeds):
             name = f"{ORDER[arm]}_{arm}_seed{seed:03d}.json"
-            job = {"arm": arm, "seed": seed, "argv": ["--config", args.config, *ARMS[arm],
+            job = {"arm": arm, "seed": seed, "script": args.script, "argv": ["--config", args.config, *ARMS[arm],
                                                        "--seeds", str(seed),
                                                        "--tag", f"{args.tag}_{arm}_seed{seed}"]}
             (q / "pending" / name).write_text(json.dumps(job))
@@ -79,7 +79,7 @@ def work(args) -> None:
     while (job := claim(q, args.arms)) is not None:
         spec = json.loads(job.read_text())
         log = q / "logs" / f"{job.stem}_{args.device}.log"
-        cmd = [sys.executable, str(ROOT / "experiments" / "xor_recall.py"), *spec["argv"],
+        cmd = [sys.executable, str(ROOT / "experiments" / spec.get("script", "xor_recall.py")), *spec["argv"],
                "--device", args.device]
         t0 = time.time()
         with open(log, "w") as fh:
@@ -99,6 +99,7 @@ def main() -> None:
     pi.add_argument("--tag", required=True)
     pi.add_argument("--seeds", required=True, help="e.g. 0-14 or 0,3,5-7")
     pi.add_argument("--arms", nargs="+", default=["A", "R"], choices=sorted(ARMS))
+    pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py"))
     pw = sub.add_parser("work")
     pw.add_argument("--queue", required=True)
     pw.add_argument("--device", required=True, choices=("cpu", "cuda"))

@@ -105,7 +105,7 @@ def stability_report(model, tokens, device, precision) -> dict | None:
     return out
 
 
-def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
+def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None) -> dict:
     task = AssociativeRecallTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -162,8 +162,10 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger) -> dict:
              "stability": final_stability(model, task, device, precision)}
     logger.log(entry)
     print(json.dumps(entry), flush=True)
+    if ckpt_dir is not None:  # trained weights, so later evaluations and probes need no retraining
+        torch.save(model.state_dict(), ckpt_dir / f"{model_kind}_{mode}_seed{seed}.pt")
     record.update(status="ok", final_eval=final, chance_accuracy=1.0 / cfg.task.num_values,
-                  train_seconds=train_time, train_tokens_per_second=tokens_seen / train_time,
+                  train_seconds=train_time, train_tokens=tokens_seen, train_steps=tc.steps, train_tokens_per_second=tokens_seen / train_time,
                   eval_seconds=eval_timer.elapsed, stability=entry["stability"], **peak_vram(device))
     return record
 
@@ -206,7 +208,7 @@ def main() -> None:
     for mode in args.modes:
         for seed in args.seeds:
             try:
-                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger))
+                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()
