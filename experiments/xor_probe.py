@@ -76,7 +76,7 @@ def main() -> None:
         task = TemporalXorTask(cfg.task)
         for ckpt in sorted(run.glob("*_seed*.pt")):
             seed = int(ckpt.stem.split("seed")[-1])
-            model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode="full"))
+            model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=ckpt.stem.split("_")[-2]))
             set_seed(seed)
             model, _ = build_model(model_cfg, kind)
             model.load_state_dict(torch.load(ckpt, map_location="cpu"))

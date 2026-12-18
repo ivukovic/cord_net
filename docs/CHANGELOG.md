@@ -181,3 +181,4 @@ identical to the v0.3.1 contract:
 - 2026-12-17: B3 (XOR, train gaps U[0,32], A vs R, 15 seeds, CPU+GPU queue): training failed, 14/15 seeds per arm at chance even at g=4; comparison not interpreted (pre-registered rule). Next: curriculum, owner decision.
 - 2026-12-17: B3c pre-registered: XOR curriculum U[0,8] -> U[0,16] -> U[0,32], primary A-R at g=128; `task.train_gap_schedule`, phase checkpoints, `configs/xor_curriculum.yaml`.
 - 2026-12-18: B3c result (XOR curriculum, 15 seeds): all seeds learn in both arms; primary A-R at g=128 = -0.178 [-0.334, -0.021], GRU cell better; the B2 oscillator advantage does not survive training on long padding. Pooled probe still reads the answer at every length in both arms.
+- 2026-12-18: B3d result (XOR, memory disabled, 15 seeds): GRU cell learns 15/15, oscillators 3/15; A0-R0 at g=32 -0.411 [-0.529, -0.293]. Oscillator transport alone is the weaker carrier. `xor_probe.py` reads the memory mode from the checkpoint name.

@@ -39,7 +39,9 @@ state: the failure at length is a readout trained on short padding, not lost inf
 
 When both are trained on long padding (curriculum up to 32 distractors per segment, 15 seeds),
 the advantage does not survive: the two are equal up to about twice the trained length, and at
-four times the trained length the GRU cell is better (0.71 vs 0.53).
+four times the trained length the GRU cell is better (0.71 vs 0.53). With the memory switched off
+the GRU cell still learns in 15 of 15 seeds; the oscillators learn in 3 of 15. On this task the
+oscillators do not carry the information on their own.
 
 ## How it works
 
@@ -79,6 +81,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | One readout for all lengths? (pooled probe) | Yes. One linear readout fitted on all lengths together solves XOR at every length in both arms (0.94-1.00). The length failure comes from a readout trained only on short padding. The advantage of the oscillators at long lengths therefore reflects a readout that stays valid over a wider range, not better storage. |
 | Training on long padding from the start (B3, 15 seeds) | Fails in both arms: 14 of 15 seeds stay at chance even at short gaps. No comparison is drawn. |
 | Training on long padding with a curriculum (B3c, 15 seeds) | Padding grows 8, 16, 32 during training; all seeds learn in both arms. The oscillator advantage is gone: gap 64 +0.069 [-0.052, +0.191], gap 128 (4x trained, primary) **-0.178 [-0.334, -0.021]**, oscillators above the GRU cell in 3/15. Oscillators fall to chance at 128 (0.53), GRU cell 0.71. A probe still reads the answer at every length in both arms; in the oscillator model from the memory, only weakly (0.59-0.74) from the oscillators. |
+| Transport without memory (B3d, 15 seeds) | Memory switched off, same curriculum. GRU cell: 15/15 seeds learn, same accuracy as with memory. Oscillators: 3/15 learn; gap 32 **-0.411 [-0.529, -0.293]** against the GRU cell, 0/15. In the seeds that fail, the first bit cannot be read from the oscillator state after 32 distractors. The oscillator pipeline works through the memory; the GRU cell does not need it. |
 
 ## Layout
 

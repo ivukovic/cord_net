@@ -2013,6 +2013,54 @@ decoder sees only the pair features of the transport state). Everything else as 
   the memory in both transports. R0 learns and A0 does not: the oscillator transport alone is
   the weaker carrier. No new mechanism is added to rescue an arm.
 
+**Result, B3d** (`outputs/expB2_xor_b3d_{A0,R0}_seed*`, queue `outputs/q_b3d`, probes
+`outputs/expB2_xor_probe_b3d_{A0,R0}.json`; all 30 runs completed, A0 on CPU, R0 on GPU).
+
+| arm | learned ($g = 32 \ge 0.95$) | $g = 32$ | 64 | 96 | 128 | 192 | 256 |
+|---|---|---|---|---|---|---|---|
+| A0 (oscillators, no memory) | 3 / 15 (seeds 2, 5, 6) | 0.589 | 0.598 | 0.572 | 0.498 | 0.500 | 0.497 |
+| R0 (GRU cell, no memory) | 15 / 15 | 1.000 | 0.891 | 0.775 | 0.686 | 0.611 | 0.595 |
+
+**Primary endpoint 1: A0 - R0 at $g = 32$ = -0.411 [-0.529, -0.293], A0 above R0 in 0 of 15
+pairs.** This is the fourth pre-registered outcome: R0 learns and A0 does not; the oscillator
+transport alone is the weaker carrier. Endpoint 2 is not interpreted (A0 mean below 0.95 at
+$g = 32$); reported: A0 - R0 at $g = 128$ -0.189 [-0.306, -0.071]. The 12 A0 seeds that do not
+learn are at chance at every cell, also at $g = 4$ (0.45-0.53 at $g = 32$); the three that learn
+are at chance at $g = 128$ (0.45-0.50).
+
+Effect of the memory within a transport (paired with B3c). Oscillators, A0 - A: $g = 32$ -0.411
+[-0.529, -0.293], $g = 64$ -0.328 [-0.447, -0.209], $g = 128$ -0.033 [-0.126, +0.060] (both at
+chance). GRU cell, R0 - R: $g = 32$ +0.000, $g = 64$ +0.035 [-0.083, +0.152], $g = 128$ -0.022
+[-0.195, +0.151]. The GRU pipeline does not need the memory on this task; the oscillator pipeline
+does. Phase evaluations at steps 500 / 1000, $g = 32$: A0 0.514 / 0.605, R0 0.764 / 0.990.
+Learned gain in A0 0.74-0.96 (with memory 0.24-0.58).
+
+Cost per seed (8 082 112 training tokens, 3000 steps): A0 138 542 parameters, 2202 s at 3703 tok/s
+(CPU, 8 processes in parallel); R0 136 524 parameters, 563 s at 14 485 tok/s (GPU, 2 processes),
+peak VRAM 224 MB reserved. Devices differ between arms.
+
+Pooled probe on the transport state, padding 0 / 32 / 64 / 96 with hold 32 (the first run of the
+probe failed on loading memory-off weights; `xor_probe.py` now takes the memory mode from the
+checkpoint name, rerun complete). R0: $a \oplus b$ 1.000 at every cell, model 1.000 / 1.000 /
+0.978 / 0.842. A0, all 15 seeds: $a \oplus b$ 0.717 / 0.686 / 0.711 / 0.690, bit $a$ 0.819 /
+0.688 / 0.637 / 0.620, bit $b$ 1.000 / 0.797 / 0.783 / 0.765, model 0.621 / 0.593 / 0.592 / 0.595.
+A0 split by outcome (post hoc): the three learned seeds $a \oplus b$ 1.000 at every cell, bit $a$
+1.000 / 0.979 / 0.927 / 0.819; the twelve others $a \oplus b$ 0.646 / 0.608 / 0.638 / 0.613, bit
+$a$ 0.774 / 0.615 / 0.565 / 0.570, bit $b$ 1.000 / 0.746 / 0.729 / 0.706.
+
+Reading. The 2 x 2 is: GRU cell with or without memory learns in 15/15 and extrapolates the same;
+oscillators learn in 15/15 with the memory and in 3/15 without it. In most A0 seeds the first
+bit is not linearly readable from the oscillator state after 32 distractors (0.77), so the
+oscillator state of this configuration does not hold the bit; when a seed does learn to hold it
+the task is solved in range. On this task the oscillator transport is not a carrier of
+information on its own: the pipeline works through $m$, and the GRU cell does the same job
+without $m$ and extrapolates further. Together with B3c this removes the two XOR results that
+favoured the oscillators (B2 advantage, unequal gaps) as evidence for the transport. Limits: one
+task, one oscillator configuration (N = 32, fixed $\omega$, calibrated global gain), 3000 steps;
+linear probes only. Still standing from earlier phases: the advantage over the GRU cell on
+associative recall (+0.104 at 8 pairs), not yet tested without memory or for a readout confound.
+Next step is an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

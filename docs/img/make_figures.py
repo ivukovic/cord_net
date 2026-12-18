@@ -52,7 +52,8 @@ JOURNEY = [
     ("WHY IT FAILS AT LENGTH", "neu", "One readout fits every length", "the trained readout saw only short padding; the oscillator edge is a readout that stays valid longer"),
     ("TRAINED ON LONG PADDING", "neg", "Long padding from the first step: nothing learns", "14 of 15 seeds per arm stay at chance; a curriculum (8, 16, 32) fixes it, 15/15 learn"),
     ("TRAINED ON LONG PADDING", "neg", "The oscillator advantage is gone", "4x the trained length: oscillators 0.53, GRU cell 0.71; -0.178 [-0.334, -0.021]"),
-    ("NEXT", "todo", "Do the oscillators carry anything on their own?", "same task with the memory switched off; owner decision"),
+    ("TRAINED ON LONG PADDING", "neg", "Without the memory the oscillators do not learn", "memory off: oscillators learn in 3 of 15 seeds, GRU cell in 15 of 15"),
+    ("NEXT", "todo", "Re-check the associative-recall advantage", "same controls (memory off, readout confound); owner decision"),
 ]
 ICON = {"pos": "✓", "neg": "✕", "neu": "•", "todo": "…"}
 LABEL = {"pos": "positive", "neg": "negative", "neu": "diagnostic", "todo": "next"}
