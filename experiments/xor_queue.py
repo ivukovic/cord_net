@@ -31,7 +31,10 @@ ARMS = {
     # arm R: GRU-cell transport in the same pipeline
     "R": ["--model", "chordnet_rnn", "--modes", "full"],
 }
-ORDER = {"A": 0, "R": 1}  # A first: its runs are the longest
+# A0 / R0: the same arms with the memory disabled (spec B3d)
+ARMS["A0"] = [("disabled" if a == "full" else a) for a in ARMS["A"]]
+ARMS["R0"] = [("disabled" if a == "full" else a) for a in ARMS["R"]]
+ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

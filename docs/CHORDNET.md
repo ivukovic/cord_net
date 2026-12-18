@@ -1991,6 +1991,28 @@ that the oscillator transport stores or extrapolates better than a GRU cell in t
 and at long lengths the evidence is against it. R is still not a tuned GRU baseline. Open:
 arm A with `memory.mode=disabled`. Next step is an owner decision.
 
+**Pre-registration: Experiment B3d, transport without memory (2026-12-18; step 6 of the plan the
+owner accepted on 2026-12-17, run in the compute window given until 07:00).** Question: can the
+transport alone carry the task, or does the pipeline work through the memory $m$? Design 2 x 2:
+transport (oscillators / GRU cell) x memory (on / off). The memory-on cells are the B3c runs; B3d
+adds arms **A0** and **R0**: arms A and R with `memory.mode=disabled` (no read, no update; the
+decoder sees only the pair features of the transport state). Everything else as B3c: curriculum,
+3000 steps, seeds 0-14 (paired with B3c and between arms), evaluation cells, checkpoints, devices
+(A0 on CPU, R0 on GPU). No pilot: not learning is an outcome here, not a setup failure.
+
+- **Primary endpoint 1 (can it learn):** per arm, mean accuracy at $g = 32$ and the number of
+  seeds with $g = 32 \ge 0.95$; A0 - R0 at $g = 32$, paired, 15 seeds.
+- **Primary endpoint 2 (extrapolation):** A0 - R0 at $g = 128$, on all 15 pairs; interpreted only
+  if both arms have mean $\ge 0.95$ at $g = 32$.
+- **Secondary:** effect of the memory within each transport (A0 - A, R0 - R from B3c, paired) at
+  $g = 32$, 64, 128; A0 - R0 at the other cells; phase evaluations at steps 500 and 1000; pooled
+  probe on the transport state of the new checkpoints; cost per arm as in B3c.
+- **Reading:** A0 learns and R0 does not: evidence that the oscillator transport carries
+  information a GRU cell does not, on this task. Both learn: the oscillator dynamics are not
+  needed for this task; endpoint 2 then compares them. Neither learns: the pipeline depends on
+  the memory in both transports. R0 learns and A0 does not: the oscillator transport alone is
+  the weaker carrier. No new mechanism is added to rescue an arm.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
