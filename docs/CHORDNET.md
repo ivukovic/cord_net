@@ -1949,6 +1949,48 @@ Paired 95% t-intervals, 15 seeds ($t = 2.145$).
 - **Separate, later:** arm A with `memory.mode=disabled`, because in B2 the answer was decodable
   from $m$ and only weakly from the oscillator state.
 
+**Result, B3c** (`outputs/expB2_xor_b3c_{A,R}_seed*`, queue `outputs/q_b3c`, probes
+`outputs/expB2_xor_probe_b3c_{A,R}.json`; all 30 runs completed, A on CPU, R on GPU). Pilot
+(seed 100): both arms 1.000 at $g = 32$, gate passed. Validity holds: all 15 seeds learn in both
+arms ($g = 32$: A 1.000, R 1.000). Mean accuracy:
+
+| $g$ | 32 | 64 | 96 | 128 | 192 | 256 |
+|---|---|---|---|---|---|---|
+| A | 1.000 | 0.925 | 0.705 | 0.531 | 0.474 | 0.452 |
+| R | 1.000 | 0.856 | 0.750 | 0.709 | 0.648 | 0.584 |
+
+**Primary endpoint: A - R at $g = 128$ = -0.178 [-0.334, -0.021], A above R in 3 of 15 pairs. R is
+better** (reading 3). Secondary, A - R: $g = 64$ +0.069 [-0.052, +0.191] (8/15); $g = 96$ -0.045
+[-0.198, +0.107] (7/15); $g = 192$ -0.174 [-0.327, -0.022] (3/15); $g = 256$ -0.133
+[-0.266, +0.001] (5/15); mean of the triples +0.032 [-0.017, +0.081] (triples: A 1.000 / 1.000 /
+1.000, R 1.000 / 0.947 / 0.957). "Both learned" equals all pairs. At the end of phase 1 / phase 2
+(steps 500 / 1000), $g = 32$: A 0.825 / 0.963, R 0.625 / 0.956. Per seed at $g = 128$ A is at
+chance in 11 seeds, 0.61-0.76 in three and 0.004 in seed 10 (the answer is inverted, also 0.00 at
+$g = 256$); R is 1.00 in four seeds, 0.75-0.78 in three and near chance in eight.
+
+Cost per seed, identical data (8 082 112 training tokens, 3000 steps): A 146 734 parameters,
+2356 s training at 3446 tok/s (CPU, 8 processes of 4 threads in parallel); R 144 716 parameters,
+825 s at 10 246 tok/s (GPU, 2 processes in parallel), peak VRAM 247 MB reserved. Devices differ
+between arms, so the times are not an architecture speed comparison.
+
+Pooled probe, $a \oplus b$, padding 0 / 32 / 64 / 96 with hold 32: A model 1.000 / 1.000 / 0.976 /
+0.861, pooled probe on all features 1.000 / 1.000 / 1.000 / 0.999, on $m$ 1.000 / 1.000 / 1.000 /
+0.999, on the oscillator state 0.741 / 0.616 / 0.627 / 0.588; R model 1.000 / 1.000 / 0.899 /
+0.811, pooled probe on all 1.000 at every cell, on $m$ 1.000 / 1.000 / 0.999 / 0.980, on the GRU
+state 1.000 at every cell. A - R model accuracy at (64,32,64) +0.077 [-0.025, +0.180], at
+(96,32,96) +0.051 [-0.080, +0.182].
+
+Reading. (1) The curriculum fixes B3: both arms learn the range in every seed. (2) With the readout
+trained on long padding, the B2 advantage of A is gone. Up to about twice the trained length the
+arms do not differ; at four times and beyond R is better and A falls to chance. The B2 result
+(A - R +0.250 at $g = 32$) was therefore a property of how far a readout trained on short padding
+stays valid, not of storage. (3) The answer is still linearly decodable at every tested length in
+both arms, so the failures remain readout failures. In A it is in $m$ and only weakly in the
+oscillator state; in R it is fully in the GRU state as well. On this task there is no evidence
+that the oscillator transport stores or extrapolates better than a GRU cell in the same pipeline,
+and at long lengths the evidence is against it. R is still not a tuned GRU baseline. Open:
+arm A with `memory.mode=disabled`. Next step is an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -50,7 +50,9 @@ JOURNEY = [
     ("SECOND TASK: TEMPORAL XOR", "neu", "Hold time is not the limit, padding is", "96 distractors between the bits: 0.94; 96 before and after: 0.61"),
     ("WHY IT FAILS AT LENGTH", "neu", "Nothing is forgotten", "a linear probe reads both bits and the XOR at 0.93-1.00 where the model is near chance"),
     ("WHY IT FAILS AT LENGTH", "neu", "One readout fits every length", "the trained readout saw only short padding; the oscillator edge is a readout that stays valid longer"),
-    ("NEXT", "todo", "Train with long padding, then compare again", "does the oscillator advantage survive once the readout confound is removed?"),
+    ("TRAINED ON LONG PADDING", "neg", "Long padding from the first step: nothing learns", "14 of 15 seeds per arm stay at chance; a curriculum (8, 16, 32) fixes it, 15/15 learn"),
+    ("TRAINED ON LONG PADDING", "neg", "The oscillator advantage is gone", "4x the trained length: oscillators 0.53, GRU cell 0.71; -0.178 [-0.334, -0.021]"),
+    ("NEXT", "todo", "Do the oscillators carry anything on their own?", "same task with the memory switched off; owner decision"),
 ]
 ICON = {"pos": "✓", "neg": "✕", "neu": "•", "todo": "…"}
 LABEL = {"pos": "positive", "neg": "negative", "neu": "diagnostic", "todo": "next"}

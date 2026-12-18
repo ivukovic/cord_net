@@ -10,7 +10,7 @@ oscillator-SSM baselines, with ablations and paired multi-seed statistics.
 
 ## Research journey
 
-<p align="center"><img src="docs/img/research-journey.svg" alt="ChordNet research journey: foundations, what helps the oscillators, the temporal XOR task, why it fails at length, next step" width="880"></p>
+<p align="center"><img src="docs/img/research-journey.svg" alt="ChordNet research journey: foundations, what helps the oscillators, the temporal XOR task, why it fails at length, training on long padding, next step" width="880"></p>
 
 In-distribution accuracy at 8 key-value pairs (associative recall, 15 seeds, mean). Same bank
 and pipeline throughout; only the excitation scaling and the transport differ.
@@ -36,6 +36,10 @@ fitted on all lengths together.
 
 The oscillators degrade more slowly than the GRU cell, but both still hold the answer in their
 state: the failure at length is a readout trained on short padding, not lost information.
+
+When both are trained on long padding (curriculum up to 32 distractors per segment, 15 seeds),
+the advantage does not survive: the two are equal up to about twice the trained length, and at
+four times the trained length the GRU cell is better (0.71 vs 0.53).
 
 ## How it works
 
@@ -73,6 +77,8 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | What limits the length (saved weights, no retraining) | Holding the bit is not the problem: with no padding, oscillators hold it through 96 distractors at 0.94 (GRU cell 0.82). Accuracy drops with distractors before the first bit and after the second (padding 96 each side: 0.61 vs 0.52). |
 | Is the information lost? (linear probes, saved weights) | No. Where the model is near chance, a simple probe still reads both bits and their XOR from the final state at 0.93-1.00, in both arms. The state drifts with padding length away from what the readout was trained on. In the oscillator model the answer is stored in the memory, not in the oscillators. |
 | One readout for all lengths? (pooled probe) | Yes. One linear readout fitted on all lengths together solves XOR at every length in both arms (0.94-1.00). The length failure comes from a readout trained only on short padding. The advantage of the oscillators at long lengths therefore reflects a readout that stays valid over a wider range, not better storage. |
+| Training on long padding from the start (B3, 15 seeds) | Fails in both arms: 14 of 15 seeds stay at chance even at short gaps. No comparison is drawn. |
+| Training on long padding with a curriculum (B3c, 15 seeds) | Padding grows 8, 16, 32 during training; all seeds learn in both arms. The oscillator advantage is gone: gap 64 +0.069 [-0.052, +0.191], gap 128 (4x trained, primary) **-0.178 [-0.334, -0.021]**, oscillators above the GRU cell in 3/15. Oscillators fall to chance at 128 (0.53), GRU cell 0.71. A probe still reads the answer at every length in both arms; in the oscillator model from the memory, only weakly (0.59-0.74) from the oscillators. |
 
 ## Layout
 
