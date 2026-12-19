@@ -2088,6 +2088,80 @@ the difference to the old numbers is reported.
   A0 not above R0: the advantage is an interaction of the oscillator transport with the memory
   $m$ and is isolated next. No mechanism is added to rescue an arm.
 
+**Result, B4** (`outputs/expB_assoc_b4_{A,A0,R,R0}_seed*`, queue `outputs/q_b4`, probes
+`outputs/expB_assoc_probe_b4_{A,A0,R,R0}.json`; all 60 runs completed on CPU, none failed). A power
+cut on 2026-12-18 stopped the queue after A0 seeds 0-7; the 8 interrupted runs (A0 seeds 8-14, A
+seed 0) were restarted from step 0 on 2026-12-19 with the same command, and their partial folders
+(no `results.json`) are not used. Accuracy, mean of 15 seeds, chance 0.0625:
+
+| arm | P1/G10 | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|
+| A (oscillators, memory) | 1.000 | 0.949 | 0.840 | 0.623 | 0.374 | 0.578 | 0.312 | 0.120 |
+| R (GRU cell, memory) | 1.000 | 0.921 | 0.774 | 0.530 | 0.301 | 0.482 | 0.170 | 0.021 |
+| A0 (oscillators, no memory) | 0.683 | 0.442 | 0.281 | 0.192 | 0.139 | 0.139 | 0.008 | 0.001 |
+| R0 (GRU cell, no memory) | 1.000 | 0.934 | 0.804 | 0.546 | 0.318 | 0.547 | 0.038 | 0.013 |
+
+**Primary endpoint: A0 - R0 at in-dist P8/G10 = -0.355 [-0.367, -0.342], A0 above R0 in 0 of 15
+pairs.** This is the third pre-registered outcome, as in B3d: no demonstrated memory capacity of
+the oscillator transport on its own. Without the memory the oscillator pipeline does not solve
+even one stored pair (0.683).
+
+Secondary, paired, 95% t-interval, seeds with a positive difference:
+
+| contrast | P8/G10 | held-out P2/G10 | held-out P4/G10 | P16/G10 | P8/G50 |
+|---|---|---|---|---|---|
+| A0 - R0 | -0.355 [-0.367, -0.342] 0/15 | -0.029 [-0.064, +0.005] 7/15 | -0.012 [-0.021, -0.003] 2/15 | -0.179 [-0.188, -0.170] 0/15 | -0.408 [-0.425, -0.391] 0/15 |
+| A - R | +0.093 [+0.073, +0.113] 15/15 | +0.142 [+0.085, +0.200] 13/15 | +0.099 [+0.074, +0.124] 15/15 | +0.074 [+0.056, +0.091] 15/15 | +0.096 [+0.066, +0.125] 15/15 |
+| A0 - A | -0.431 [-0.449, -0.413] 0/15 | -0.304 [-0.357, -0.251] 0/15 | -0.119 [-0.142, -0.096] 0/15 | -0.235 [-0.255, -0.215] 0/15 | -0.439 [-0.462, -0.416] 0/15 |
+| R0 - R | +0.017 [-0.002, +0.035] 12/15 | -0.132 [-0.166, -0.098] 1/15 | -0.008 [-0.017, +0.002] 5/15 | +0.018 [+0.004, +0.031] 11/15 | +0.064 [+0.043, +0.086] 13/15 |
+| (A - R) - (A0 - R0) | +0.448 [+0.425, +0.470] 15/15 | +0.172 [+0.109, +0.235] 13/15 | +0.111 [+0.085, +0.137] 15/15 | +0.253 [+0.232, +0.274] 15/15 | +0.504 [+0.471, +0.537] 15/15 |
+
+A - R replicates: +0.093 at P8 (2026-12-16: +0.104 [+0.081, +0.127]) and +0.142 at held-out P2
+(+0.179 [+0.123, +0.235]). New minus old runs, same seeds: A P8 -0.004 [-0.019, +0.011], held-out
+P2 -0.016 [-0.059, +0.026]; R P8 +0.007 [-0.009, +0.023], held-out P2 +0.020 [-0.001, +0.042]. No
+interval excludes 0. The GRU cell loses nothing in distribution when the memory is removed (R0 at
+or above R at P8, P16 and P8/G50) and loses on held-out P2; in both transports the held-out cells
+need the memory.
+
+Cost per seed (4 121 216 training tokens, 3000 steps, CPU, 4 threads, up to 8 processes of mixed
+arms in parallel, so times are indicative): A 152 717 parameters, 799 s, 5178 tok/s; A0 144 525,
+1079 s, 4176 tok/s; R 150 699, 208 s, 20 187 tok/s; R0 142 507, 151 s, 27 460 tok/s.
+
+Probe (one linear probe per feature set, fitted on P1, P2, P4, P8 at G10 pooled; mean of 15 seeds):
+
+| arm | features | P1 | P2 | P4 | P8 | P16 | P8/G50 | held-out P2 | held-out P4 |
+|---|---|---|---|---|---|---|---|---|---|
+| A | model | 1.000 | 0.952 | 0.833 | 0.642 | 0.381 | 0.570 | 0.314 | 0.116 |
+| A | $m$ | 1.000 | 0.629 | 0.371 | 0.257 | 0.188 | 0.243 | 0.140 | 0.107 |
+| A | transport | 0.301 | 0.211 | 0.153 | 0.141 | 0.091 | 0.088 | 0.000 | 0.000 |
+| A | all | 1.000 | 0.701 | 0.433 | 0.296 | 0.204 | 0.221 | 0.024 | 0.005 |
+| R | model | 1.000 | 0.926 | 0.765 | 0.534 | 0.312 | 0.469 | 0.162 | 0.023 |
+| R | $m$ | 1.000 | 0.823 | 0.544 | 0.326 | 0.204 | 0.305 | 0.222 | 0.074 |
+| R | transport | 0.828 | 0.522 | 0.311 | 0.218 | 0.150 | 0.126 | 0.000 | 0.001 |
+| R | all | 1.000 | 0.843 | 0.581 | 0.369 | 0.215 | 0.320 | 0.051 | 0.005 |
+| A0 | model | 0.671 | 0.438 | 0.289 | 0.199 | 0.143 | 0.136 | 0.010 | 0.001 |
+| A0 | transport | 0.989 | 0.695 | 0.417 | 0.275 | 0.167 | 0.117 | 0.010 | 0.001 |
+| R0 | model | 1.000 | 0.934 | 0.783 | 0.560 | 0.323 | 0.541 | 0.037 | 0.011 |
+| R0 | transport | 1.000 | 0.746 | 0.470 | 0.308 | 0.223 | 0.301 | 0.017 | 0.004 |
+
+In A0 and R0, $m$ is at chance (0.06) and "all" equals transport. In A, R and R0 the pooled linear
+probe is below the model wherever the model is below 1.000 in distribution, so it shows no answer
+that the readout leaves unused; it is a weaker reader than the trained decoder there. One exception, held-out: in R the probe on
+$m$ is above the model at held-out P2 (0.222 against 0.162) and P4 (0.074 against 0.023). In A0 the
+probe on the oscillator state is above the model at P1-P8 (P1 0.989 against 0.671; P8 +0.076, 15 of
+15 seeds): the oscillator state holds one stored pair almost fully and the trained readout does
+not use it. Even read by the probe, A0 at P8 (0.275) is below the R0 model (0.560). With the
+memory on, the oscillator state carries little of the answer (0.301 at P1; GRU cell 0.828).
+
+Reading. Per the rule: A above R and A0 not above R0, so the advantage of the oscillator pipeline
+on associative recall is an interaction of the oscillator transport with the memory $m$, not a
+property of the oscillators as a carrier. Both tasks now give the same 2 x 2: without $m$ the GRU
+cell is the better transport (B3d -0.411, B4 -0.355). Open and not tested here: what in the
+oscillator transport makes $m$ more useful than the GRU cell does (the write or the query path),
+and whether the A0 deficit is a readout failure (the probe at P1 says partly yes). Limits: one
+oscillator configuration (N = 32, fixed $\omega$, calibrated global gain), 3000 steps, linear
+probes only, 512 evaluation sequences per cell and seed. Next step is an owner decision.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
