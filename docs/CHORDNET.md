@@ -2694,6 +2694,20 @@ from the task loss alone. The remaining gap (accuracy -0.040, CI below 0) is not
 Caveat: G2B adds supervision that WK0 does not get; the comparison shows what the oscillator
 writer supplies, not that the two are equivalent mechanisms.
 
+**Pre-registration: Experiment B14, position and dose of the auxiliary loss (2026-12-21; design by
+the external reviewer after B13, `ChordNet_G2B_VALUE_Preregistration_v1.0` in the review chat;
+owner: night window to 07:00, run the reviewer's suggestions).** B13 outcome B: only G2B helps.
+Question: does G2B's effect need the SEP position, or does supervising the pair identity anywhere
+in the pair do the same? Arms, each G2B changed in one factor; seeds 0-14, queue `outputs/q_b14`:
+- **G2V:** auxiliary loss on $c_{write}$ at the value token $3p+1$ instead of SEP $3p+2$; same
+  256-class target, same linear head, weight 0.1, one supervised example per pair as in G2B
+  (`--aux-bind 0.1 --aux-bind-pos value`). Causal: at $3p+1$ the writer has seen key and value.
+- **G2V3:** G2V at weight 0.03 (first dose signal).
+Endpoints (B12 probe protocol): **primary** G2V - G2B, recall probe from $m$, paired over seeds.
+Decision: CI inside ±0.03 -> position equivalent; CI entirely below -0.03 -> SEP better; entirely
+above +0.03 -> value position better; otherwise inconclusive. Secondary: G2V3 - G2V (same rule),
+bind@SEP $c_{write}$, model accuracy P8/G10, held-out P2, each arm - WK0.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

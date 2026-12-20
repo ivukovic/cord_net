@@ -53,7 +53,10 @@ ARMS["WKP"] = [*ARMS["WK0"], "pair_features.writer_features=phase"]
 # pair-identity loss on c_write, weight 0.1 (spec B13; assoc_recall.py only)
 ARMS["G2N"] = [*ARMS["G2"], "--set", "pair_features.writer_features=none"]
 ARMS["G2B"] = [*ARMS["G2"], "--aux-bind", "0.1"]
-ORDER = {"G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# G2V / G2V3: G2B with the auxiliary loss on the value token instead of SEP, weight 0.1 / 0.03 (spec B14)
+ARMS["G2V"] = [*ARMS["G2"], "--aux-bind", "0.1", "--aux-bind-pos", "value"]
+ARMS["G2V3"] = [*ARMS["G2"], "--aux-bind", "0.03", "--aux-bind-pos", "value"]
+ORDER = {"G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

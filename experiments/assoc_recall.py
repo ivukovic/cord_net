@@ -108,12 +108,16 @@ def stability_report(model, tokens, device, precision) -> dict | None:
 class BindAux(nn.Module):
     """Auxiliary pair-identity loss on the write features c_write (spec B13, arm G2B).
 
-    A linear head reads c_write at the SEP of every stored pair and predicts key * num_values + value.
+    A linear head reads c_write at the SEP (or, spec B14, the value token) of every stored pair and
+    predicts key * num_values + value.
     The head is not part of the model, so checkpoints keep the model's state dict unchanged.
     """
 
-    def __init__(self, model, task, weight: float):
+    def __init__(self, model, task, weight: float, position: str = "sep"):
         super().__init__()
+        if position not in ("sep", "value"):
+            raise ValueError(f"aux bind position must be sep or value, got {position!r}")
+        self.offset = 2 if position == "sep" else 1  # SEP or value token of each pair (spec B14)
         if model.transport == "osc_read":
             raise ValueError("aux bind loss needs pair_features on the write path")
         self.task, self.weight = task, weight
@@ -131,11 +135,12 @@ class BindAux(nn.Module):
         pos = 3 * torch.arange(pairs, device=tokens.device)
         nk, nv = self.task.cfg.num_keys, self.task.cfg.num_values
         target = tokens[:, pos] * nv + tokens[:, pos + 1] - nk
-        logits = self.head(c[:, pos + 2])
+        logits = self.head(c[:, pos + self.offset])
         return self.weight * F.cross_entropy(logits.reshape(-1, nk * nv), target.reshape(-1))
 
 
-def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None, aux_bind=0.0) -> dict:
+def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None, aux_bind=0.0,
+            aux_bind_pos="sep") -> dict:
     task = AssociativeRecallTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -153,7 +158,7 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     groups = groups if isinstance(groups, list) else [{"params": list(groups)}]
     aux = None
     if aux_bind > 0:
-        aux = BindAux(model, task, aux_bind).to(device)
+        aux = BindAux(model, task, aux_bind, aux_bind_pos).to(device)
         groups.append({"params": list(aux.head.parameters())})
     opt = torch.optim.AdamW(groups, lr=tc.lr, weight_decay=tc.weight_decay)
     train_gen = torch.Generator().manual_seed(seed)
@@ -219,6 +224,8 @@ def main() -> None:
     p.add_argument("--tag", default="")
     p.add_argument("--aux-bind", type=float, default=0.0,
                    help="weight of the auxiliary pair-identity loss on c_write (spec B13); 0 = off")
+    p.add_argument("--aux-bind-pos", default="sep", choices=("sep", "value"),
+                   help="token of each pair where the auxiliary loss reads c_write (spec B14)")
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
     args = p.parse_args()
 
@@ -237,7 +244,7 @@ def main() -> None:
     run_dir = make_run_dir(ROOT / "outputs", "expB_assoc" + (f"_{args.tag}" if args.tag else ""))
     meta = run_metadata(device, precision, cfg.seed)
     meta.update(argv=sys.argv, model=args.model, overrides=args.set, modes=args.modes, seeds=args.seeds,
-                aux_bind=args.aux_bind,
+                aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos,
                 task_token_map=AssociativeRecallTask(cfg.task).token_map())
     (run_dir / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
     (run_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
@@ -249,7 +256,7 @@ def main() -> None:
         for seed in args.seeds:
             try:
                 results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir,
-                                       aux_bind=args.aux_bind))
+                                       aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()
