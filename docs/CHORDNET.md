@@ -2262,6 +2262,55 @@ leaves W, Q, A and R bit-identical (checked: same logits from the same seed befo
   (P1/G10 below 0.95 in most seeds), its contrasts are not read as evidence. No mechanism is added
   to rescue an arm.
 
+**Result, B6** (`outputs/expB_assoc_b6_{G2,O2}_seed*`, queue `outputs/q_b6`, analysis
+`outputs/b6_analysis.py`; all 30 runs completed on CPU, none failed; W and Q from B5, A and R from
+B4). Accuracy, mean of 15 seeds, chance 0.0625:
+
+| arm (write / read) | params | P1/G10 | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|---|
+| W (osc / GRU) | 245 325 | 1.000 | 0.974 | 0.895 | 0.692 | 0.420 | 0.615 | 0.553 | 0.246 |
+| G2 (GRU / GRU) | 243 307 | 1.000 | 0.933 | 0.804 | 0.573 | 0.339 | 0.557 | 0.284 | 0.065 |
+| O2 (osc / osc) | 247 343 | 1.000 | 0.929 | 0.796 | 0.562 | 0.328 | 0.535 | 0.243 | 0.064 |
+| Q (GRU / osc) | 245 325 | 1.000 | 0.756 | 0.502 | 0.315 | 0.198 | 0.281 | 0.112 | 0.006 |
+| A (osc, one transport) | 152 717 | 1.000 | 0.949 | 0.840 | 0.623 | 0.374 | 0.578 | 0.312 | 0.120 |
+| R (GRU, one transport) | 150 699 | 1.000 | 0.921 | 0.774 | 0.530 | 0.301 | 0.482 | 0.170 | 0.021 |
+
+All arms pass basic learning (P1/G10 1.000 in every seed). **Primary endpoint: W - G2 at in-dist
+P8/G10 = +0.119 [+0.091, +0.146], W above G2 in 15 of 15 pairs.** Per the rule: at matched
+structure (two transports, 243 000-247 500 parameters, the same GRU-cell reader) the oscillator
+writer is better than the GRU-cell writer; the B5 write effect is not explained by the structure.
+
+Secondary, paired, 95% t-interval, seeds with a positive difference:
+
+| contrast | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|
+| W - G2 | +0.119 [+0.091, +0.146] 15/15 | +0.081 [+0.059, +0.102] 15/15 | +0.059 [+0.032, +0.086] 13/15 | +0.269 [+0.203, +0.336] 15/15 | +0.181 [+0.138, +0.224] 15/15 |
+| O2 - Q | +0.247 [+0.222, +0.271] 15/15 | +0.129 [+0.110, +0.149] 15/15 | +0.254 [+0.225, +0.283] 15/15 | +0.131 [+0.068, +0.194] 13/15 | +0.058 [+0.041, +0.075] 15/15 |
+| write effect ((W+O2)-(G2+Q))/2 | +0.183 [+0.167, +0.199] 15/15 | +0.105 [+0.092, +0.118] 15/15 | +0.156 [+0.133, +0.179] 15/15 | +0.200 [+0.158, +0.242] 15/15 | +0.120 [+0.098, +0.142] 15/15 |
+| read effect ((Q+O2)-(W+G2))/2 | -0.195 [-0.214, -0.176] 0/15 | -0.116 [-0.130, -0.102] 0/15 | -0.178 [-0.206, -0.150] 0/15 | -0.241 [-0.286, -0.196] 0/15 | -0.121 [-0.149, -0.093] 0/15 |
+| interaction (W-G2)-(O2-Q) | -0.128 [-0.169, -0.087] 1/15 | -0.049 [-0.082, -0.016] 2/15 | -0.195 [-0.228, -0.163] 0/15 | +0.138 [+0.039, +0.237] 11/15 | +0.123 [+0.074, +0.172] 14/15 |
+| G2 - R | +0.044 [+0.020, +0.068] 13/15 | +0.038 [+0.019, +0.058] 13/15 | +0.074 [+0.047, +0.102] 13/15 | +0.114 [+0.074, +0.154] 13/15 | +0.044 [+0.027, +0.061] 14/15 |
+| O2 - A | -0.061 [-0.085, -0.037] 0/15 | -0.046 [-0.067, -0.026] 1/15 | -0.043 [-0.076, -0.010] 4/15 | -0.069 [-0.148, +0.010] 5/15 | -0.056 [-0.080, -0.032] 2/15 |
+| W - A | +0.070 [+0.041, +0.098] 14/15 | +0.045 [+0.028, +0.063] 14/15 | +0.037 [+0.007, +0.068] 10/15 | +0.241 [+0.162, +0.320] 15/15 | +0.126 [+0.080, +0.172] 14/15 |
+| O2 - G2 | -0.012 [-0.035, +0.011] 5/15 | -0.011 [-0.032, +0.010] 6/15 | -0.022 [-0.056, +0.012] 7/15 | -0.041 [-0.106, +0.025] 5/15 | -0.001 [-0.027, +0.025] 7/15 |
+
+Cost per seed (4 121 216 training tokens, CPU, 4 threads, 8 processes in parallel): G2 341 s,
+12 580 tok/s; O2 1600 s, 2584 tok/s (W 922 s, Q 1019 s).
+
+Reading. With the structure matched, the write effect stays positive (+0.183 at P8/G10) and the
+read effect negative (-0.195) in every cell and every seed: the oscillator transport is the better
+writer into $m$ and the worse reader, whatever the other path uses. The second transport by
+itself helps the GRU cell a little (G2 - R +0.044) and hurts the oscillators (O2 - A -0.061); O2
+and G2 do not differ (CI includes 0 in every cell): an oscillator writer with an oscillator reader
+is as good as two GRU cells. W is the best arm; it beats A by +0.070 in distribution and +0.241 at
+held-out P2. This is the first result in the programme where the oscillator transport has a
+specific measured advantage over the GRU-cell control at matched structure, and it is confined to
+one role: producing the features from which $m$ is written. Limits: one task (associative recall,
+Experiment B), one oscillator configuration (N = 32, fixed $\omega$, calibrated global gain), 3000
+steps, a single GRU-cell control rather than a tuned GRU baseline; the oscillator writer is 3.8x
+slower per token than G2 on CPU. What in the oscillator write path carries the effect (pair
+features, coupling, the dynamics itself) is not yet tested.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
