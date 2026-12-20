@@ -2475,6 +2475,31 @@ Transformer, on language modelling, or on a second task. Proposed next (owner de
 representation study of the uncoupled oscillator writer (what in $\hat x$, $\hat v$ makes $m$
 easier to write), and a second task with enough discriminative power (low seed variance).
 
+The external reviewer's critical analysis of B5-B10 is kept as
+`docs/ChordNet_B5-B10_Critical_Analysis_v1.0.md` (received 2026-12-20; its order for the next
+phase: B10 parameter confound, then representation probes, then a second task). Its terminology is
+adopted: the $A_{ij}$ arm (WKA) is "displacement-product-only", not a claim about oscillator amplitude.
+
+**Pre-registration: Experiment B11, the B10 parameter confound (2026-12-20; owner: go on the
+reviewer's next-phase plan, given after the B5-B10 analysis).** B10 removed the phase terms and
+31 744 writer-projection parameters at once. Two new arms have exactly the writer projection size
+of WKA (213 580 parameters each counted on `configs/assoc.yaml`, equal to WKA; WK0 245 324):
+**WKH**, WK0 with `pair_features.writer_features=full_half`: both $A_{ij}$ and $P_{ij}$, on every
+other pair $i<j$ of the upper-triangular order (248 pairs; new pair-feature mode, all existing modes
+and arms unchanged); and **WKP**, WK0 with `writer_features=phase`: $P_{ij}$ on all pairs, no
+$A_{ij}$. Reader pair features stay `full`; same memory, training, 3000 steps, seeds 0-14 paired
+with WKA (B10), WK0 (B7) and G2 (B6); CPU queue of 8 processes with 4 threads.
+
+- **Primary endpoint:** WKH - WKA at in-dist P8/G10, paired, 15 seeds, 95% t-interval
+  (phase-sensitive against displacement-product-only at equal projection size and parameters).
+- **Secondary:** WKP - WKA, WKH - WK0, WKP - WK0, WKH - G2, WKP - G2; all at P16/G10, P8/G50,
+  held-out P2/G10 and P4/G10.
+- **Reading:** WKH - WKA CI above 0: the phase terms add to the writer at matched size; the B10 loss
+  is not (only) capacity. CI inside [-0.03, +0.03]: at matched size the phase terms add nothing
+  measurable and the B10 loss is attributed to the smaller projection. Otherwise inconclusive.
+  WKH - WK0 inside +/-0.03 says half the pairs suffice; WKP - WKA compares the two kinds of pair term
+  alone at equal size.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

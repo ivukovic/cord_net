@@ -45,7 +45,11 @@ ARMS["WK0"] = [*ARMS["W"], "oscillator.kappa=0"]
 ARMS["WW"] = [("oscillator.learn_omega=true" if a == "oscillator.learn_omega=false" else a) for a in ARMS["W"]]
 # WKA: WK0 with amplitude-only pair features on the writer (spec B10)
 ARMS["WKA"] = [*ARMS["WK0"], "pair_features.writer_features=amplitude"]
-ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0}  # A first: its runs are the longest
+# WKH / WKP: WK0 with full pair features on every other pair, or phase-only, on the writer; both have
+# the writer projection size of WKA (spec B11)
+ARMS["WKH"] = [*ARMS["WK0"], "pair_features.writer_features=full_half"]
+ARMS["WKP"] = [*ARMS["WK0"], "pair_features.writer_features=phase"]
+ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

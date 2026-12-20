@@ -10,7 +10,7 @@ def test_pair_indexing_uses_only_upper_triangle():
     assert pf.idx_i.numel() == 10 * 9 // 2
 
 
-@pytest.mark.parametrize("features", ["full", "amplitude", "phase", "none"])
+@pytest.mark.parametrize("features", ["full", "full_half", "amplitude", "phase", "none"])
 def test_feature_dim_and_output_shape(features):
     n = 6
     pf = PairFeatures(n, PairFeaturesConfig(dim=8, features=features))
