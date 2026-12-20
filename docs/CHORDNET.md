@@ -2560,6 +2560,48 @@ iterations, L2 1e-4):
   to the GRU reader (format, not amount). CI below 0: G2 stores more, yet reads it worse.
   Probe accuracy shows information present to a linear map; it does not show that the model uses it.
 
+**Result, B12** (`outputs/b12_probes/*.jsonl`, launcher `outputs/b12_chain.cmd`, analysis
+`outputs/b12_analysis.py`; 90 checkpoints, 6 arms x 15 seeds, no failure). Probe test accuracy, mean
+of 15 seeds (bind chance 1/256, recall chance 1/16 = 0.0625):
+
+| arm | model acc | bind@value $c_{write}$ | bind@SEP $c_{write}$ | bind@SEP $m$ | recall $[\hat x;\hat v]$ | recall $c_{write}$ | recall $m$ | corr(recall $m$, acc) |
+|---|---|---|---|---|---|---|---|---|
+| W | 0.690 | 0.988 | 0.973 | 0.457 | 0.095 | 0.081 | 0.511 | +0.63 |
+| WK0 | 0.691 | 0.990 | 0.970 | 0.439 | 0.094 | 0.080 | 0.508 | +0.73 |
+| WKH | 0.701 | 0.986 | 0.971 | 0.441 | 0.094 | 0.081 | 0.518 | +0.48 |
+| WKP | 0.698 | 0.987 | 0.966 | 0.451 | 0.091 | 0.080 | 0.514 | +0.65 |
+| WKA | 0.653 | 0.990 | 0.970 | 0.438 | 0.096 | 0.083 | 0.478 | +0.74 |
+| G2 | 0.572 | 0.812 | 0.808 | 0.175 | 0.097 | 0.083 | 0.246 | +0.17 |
+
+The writer's state $[\hat x;\hat v]$ holds the pair identity almost perfectly in every arm (bind
+0.996-1.000).
+
+Check: the model's own accuracy on the stored evaluation batches deviates from `final_eval` by at
+most 0.010 (G2) to 0.022 (WKH) per seed, above the pre-registered tolerance of 0.01 in five arms;
+the arm means agree within 0.004. Read as bf16 kernel differences at another thread count (512
+sequences per cell, 0.02 = 11 sequences); the checkpoints load correctly, but the check as
+registered is not met.
+
+**Primary endpoint: recall from $m$, WK0 - G2 = +0.263 [+0.229, +0.296], 15/15.** Per the rule: the
+oscillator writer leaves more linearly decodable key-value content in $m$; the writer advantage is
+(at least partly) what is stored. Secondary: W - G2 recall $m$ +0.265 [+0.233, +0.296] (15/15);
+bind@SEP $c_{write}$ WK0 - G2 +0.163 [+0.133, +0.192], bind@value +0.178 [+0.149, +0.207], bind@SEP
+$m$ +0.264 [+0.230, +0.298] (all 15/15). WKA - WK0: recall $m$ -0.031 [-0.073, +0.012], bind
+$c_{write}$ and $m$ within +/-0.01 (model accuracy -0.039 [-0.066, -0.011]). WKH - WKA recall $m$
++0.040 [-0.004, +0.085]; WKP - WKA +0.036 [+0.002, +0.071]. Recall from the writer's state or
+$c_{write}$ is near chance in every arm (0.08-0.10): the past pairs are held in $m$, not in the
+transport.
+
+Reading. The oscillator writer differs from the GRU writer at the memory input: its projection
+$c_{write}$ carries the key-value conjunction linearly (0.97-0.99 against 0.81 for G2, although both
+writers' states carry it at 0.996-1.000), and $m$ ends up with about twice the linearly decodable
+stored associations (0.51 against 0.25). Within the oscillator arms the phase terms do not change
+the conjunction code at $c_{write}$; their effect on recall from $m$ (+0.03 to +0.04) is smaller
+and only for WKP - WKA does its interval exclude 0. Across seeds recall from $m$ tracks the model's
+accuracy in the oscillator arms (r +0.48 to +0.74), weakly in G2 (+0.17). Not shown: that the model
+reads $m$ through the same linear directions, or why the GRU writer's projection loses the
+conjunction that its state holds.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
