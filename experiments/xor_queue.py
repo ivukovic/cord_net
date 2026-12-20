@@ -40,7 +40,10 @@ ARMS["Q"] = ["--model", "chordnet_osc_read", *ARMS["A"][2:]]
 # G2 / O2: two independent transports of one kind, first writes, second reads (spec B6)
 ARMS["G2"] = ["--model", "chordnet_gru_gru", "--modes", "full"]
 ARMS["O2"] = ["--model", "chordnet_osc_osc", *ARMS["A"][2:]]
-ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1}  # A first: its runs are the longest
+# WK0 / WW: arm W without coupling, or with learned omega (spec B7, B8)
+ARMS["WK0"] = [*ARMS["W"], "oscillator.kappa=0"]
+ARMS["WW"] = [("oscillator.learn_omega=true" if a == "oscillator.learn_omega=false" else a) for a in ARMS["W"]]
+ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

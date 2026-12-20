@@ -2311,6 +2311,33 @@ steps, a single GRU-cell control rather than a tuned GRU baseline; the oscillato
 slower per token than G2 on CPU. What in the oscillator write path carries the effect (pair
 features, coupling, the dynamics itself) is not yet tested.
 
+**Pre-registration: Experiments B7 and B8, what in the oscillator writer carries the effect
+(2026-12-20; owner: compute window until 10:00 on 2026-12-20, continue without asking; order
+proposed by the external reviewer).** Both change one setting of arm W (oscillator writer, GRU-cell
+reader); in W the oscillators are only on the write path, so the change touches only the writer.
+Run in one CPU queue (8 processes, 4 threads), 3000 steps, seeds 0-14 paired with B4-B6,
+`configs/assoc.yaml` unchanged, trained weights saved; W and G2 are the B5 and B6 runs. No
+hyperparameter is changed after the start.
+
+- **B7, arm WK0:** W with `oscillator.kappa=0`: the coupling force $-\kappa L x$ is removed;
+  frequencies, damping, input scaling, pair features, memory and reader are unchanged (the
+  coupling and resonance modules stay but have no effect).
+  - **Primary endpoint:** WK0 - G2 at in-dist P8/G10, paired, 15 seeds, 95% t-interval.
+  - **Key secondary:** W - WK0 at P8/G10; both contrasts also at held-out P2/G10 and P4/G10,
+    in-dist P16/G10 and P8/G50.
+  - **Reading:** WK0 above G2 (CI above 0): the oscillator writer keeps an advantage without
+    coupling. WK0 at G2 while W above G2: coupling is a candidate mechanism. W - WK0 is read as
+    "no measurable contribution of coupling" only if its 95% CI lies inside [-0.03, +0.03];
+    a CI that merely includes 0 but is wider is reported as inconclusive.
+- **B8, arm WW:** W with `oscillator.learn_omega=true` (frequencies learned instead of fixed).
+  - **Primary endpoint:** WW - W at in-dist P8/G10, paired, 15 seeds, 95% t-interval.
+  - **Secondary:** WW - G2; the same cells as B7.
+  - **Reading:** CI above 0: learning $\omega$ helps the writer; below 0: it hurts; inside
+    [-0.03, +0.03]: no practical difference; otherwise inconclusive.
+
+In both, an arm that fails basic learning (P1/G10 below 0.95 in most seeds) is not read as
+evidence. No mechanism is added to rescue an arm.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
