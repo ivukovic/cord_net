@@ -2389,6 +2389,35 @@ threads, started when the B7/B8 queue is empty), evaluation and checkpoints as B
   includes 0: no evidence that it does. CI below 0: G2 is better on this task. If W does not win,
   no other task is chosen to find a win.
 
+**Result, B9** (`outputs/expB2_xor_b9_{W,G2}_seed*`, queue `outputs/q_b9`, analysis
+`outputs/b9_analysis.txt`; all 30 runs completed on CPU, none failed). Validity holds: all 15
+seeds learn in both arms ($g = 32$: W 1.000, G2 1.000). Mean accuracy, with A and R of B3c
+(same data, one transport each) for reference:
+
+| $g$ | 32 | 64 | 96 | 128 | 192 | 256 | triples |
+|---|---|---|---|---|---|---|---|
+| W (osc writer, GRU reader) | 1.000 | 0.962 | 0.784 | 0.688 | 0.622 | 0.620 | 1.000 / 0.997 / 0.997 |
+| G2 (two GRU cells) | 1.000 | 0.908 | 0.751 | 0.689 | 0.620 | 0.577 | 1.000 / 0.983 / 0.988 |
+| A of B3c (osc) | 1.000 | 0.925 | 0.705 | 0.531 | 0.474 | 0.452 | 1.000 / 1.000 / 1.000 |
+| R of B3c (GRU cell) | 1.000 | 0.856 | 0.750 | 0.709 | 0.648 | 0.584 | 1.000 / 0.947 / 0.957 |
+
+**Primary endpoint: W - G2 at $g = 128$ = -0.001 [-0.184, +0.182], W above G2 in 8 of 15
+pairs.** Per the rule: CI includes 0, no evidence that the oscillator-writer advantage carries
+over to temporal XOR. Secondary, W - G2: $g = 64$ +0.054 [-0.034, +0.141] (7/15); $g = 96$ +0.033
+[-0.117, +0.183] (8/15); $g = 192$ +0.002 [-0.148, +0.153] (6/15); $g = 256$ +0.043 [-0.092,
++0.179] (7/15); mean of the triples +0.008 [-0.009, +0.024] (6/15). Per seed at $g = 128$ both
+arms are spread from chance to 1.000 (W 0.44-1.00, G2 0.48-1.00), which makes the intervals wide.
+At steps 500 / 1000, $g = 32$: W 0.766 / 0.963, G2 0.691 / 0.905. Cost per seed (8 082 112
+training tokens, CPU, 8 processes of 4 threads): W 239 342 parameters, 1987 s, 4057 tok/s; G2
+237 324, 688 s, 11 974 tok/s.
+
+Reading. On temporal XOR the two arms do not differ measurably at any length; the task as run
+cannot separate them (seed spread of about 0.5 at $g \ge 96$). Descriptively, both
+two-transport arms with a GRU-cell reader extrapolate about as well as R of B3c and better than A
+of B3c at $g \ge 128$, in line with the B5/B6 finding that the oscillator transport is a weak
+reader; this comparison is across experiments and not tested. The B6 writer advantage is so far
+shown on associative recall only.
+
 **Pre-registration: Experiment B10, pair features of the oscillator writer (2026-12-20; owner:
 compute window until 10:00 on 2026-12-20, continue without asking; proposed by the external
 reviewer after B7/B8, run after B9).** Arm **WKA**: WK0 (oscillator writer without coupling, GRU-cell
