@@ -2500,6 +2500,34 @@ with WKA (B10), WK0 (B7) and G2 (B6); CPU queue of 8 processes with 4 threads.
   WKH - WK0 inside +/-0.03 says half the pairs suffice; WKP - WKA compares the two kinds of pair term
   alone at equal size.
 
+**Pre-registration: Experiment B12, linear probes on the memory write path (2026-12-20; owner: go
+on the reviewer's next-phase plan, its priority 2; no training).** Script
+`experiments/probe_writer.py` on the existing checkpoints of W (B5), G2 (B6), WK0 (B7), WKA (B10)
+and, once B11 is done, WKH and WKP; seeds 0-14. Per checkpoint: in-dist sequences with P=8, G=10;
+probe-train 4096 and probe-test 2048 sequences from separate generators (seeds disjoint from
+training and from the stored evaluation). Recorded per token on the write path: the writer's
+normalized state $[\hat x;\hat v]$ (for G2 the first GRU cell's), its projection $c_{write}$, and
+$m$ after the token's write. Probes are standardized multinomial logistic regressions (L-BFGS, 200
+iterations, L2 1e-4):
+
+- **bind** (at the value token and at the SEP of every pair): the pair identity key x value (256
+  classes): is the conjunction linearly present at the write input?
+- **recall** (at the last gap token, query not yet seen): for each key $j$, the value stored under
+  $j$, on sequences that contain $j$, averaged over the 16 keys (chance 1/16): is the stored
+  association linearly decodable from $m$ (and from the writer's state)?
+- **Check:** the model's own accuracy on the stored evaluation batches reproduces `final_eval`
+  in-dist P8/G10 (bf16 kernels; tolerance 0.01).
+
+- **Primary endpoint:** recall from $m$, WK0 - G2, paired, 15 seeds, 95% t-interval.
+- **Secondary:** recall from $m$, W - G2 and WKA - WK0 (and WKH, WKP against WKA); bind at SEP
+  from $c_{write}$ and from $m$ for the same pairs; per arm, the across-seed correlation of recall
+  from $m$ with the model's accuracy (descriptive).
+- **Reading:** primary CI above 0: the oscillator writer leaves more linearly decodable key-value
+  content in $m$; the writer advantage is (at least partly) what is stored. CI inside
+  [-0.03, +0.03]: $m$ holds equally decodable content and the advantage lies in how usable it is
+  to the GRU reader (format, not amount). CI below 0: G2 stores more, yet reads it worse.
+  Probe accuracy shows information present to a linear map; it does not show that the model uses it.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
