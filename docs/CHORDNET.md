@@ -2338,6 +2338,24 @@ hyperparameter is changed after the start.
 In both, an arm that fails basic learning (P1/G10 below 0.95 in most seeds) is not read as
 evidence. No mechanism is added to rescue an arm.
 
+**Pre-registration: Experiment B9, oscillator writer on temporal XOR (2026-12-20; owner: compute
+window until 10:00 on 2026-12-20, continue without asking; third in the reviewer's order, run
+after B7/B8 in the same window).** Generality check of the B6 result on the second task. Arms W
+(oscillator writer, GRU-cell reader; oscillator settings as arm A) and G2 (two GRU cells), the
+B6 models unchanged, on the B3c protocol: `configs/xor_curriculum.yaml` (gap curriculum 8 / 16 /
+32), 3000 steps, batch 64, seeds 0-14 paired, all runs on CPU (queue of 8 processes with 4
+threads, started when the B7/B8 queue is empty), evaluation and checkpoints as B3c. Analysis
+`outputs/b3c_analysis.py b9 W G2`.
+
+- **Validity:** both arms must have mean accuracy $\ge 0.95$ at $g = 32$; otherwise the
+  comparison beyond it is reported but not interpreted.
+- **Primary endpoint:** W - G2 accuracy at equal $g = 128$, all 15 pairs (as B3c).
+- **Secondary:** learned seeds per arm; W - G2 at $g = 64, 96, 192, 256$ and the mean of the
+  triples; comparison with A and R of B3c (same data, one transport each) reported descriptively.
+- **Reading:** CI above 0: the oscillator-writer advantage carries over to temporal XOR. CI
+  includes 0: no evidence that it does. CI below 0: G2 is better on this task. If W does not win,
+  no other task is chosen to find a win.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
