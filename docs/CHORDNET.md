@@ -2338,6 +2338,39 @@ hyperparameter is changed after the start.
 In both, an arm that fails basic learning (P1/G10 below 0.95 in most seeds) is not read as
 evidence. No mechanism is added to rescue an arm.
 
+**Result, B7 and B8** (`outputs/expB_assoc_b78_{WK0,WW}_seed*`, queue `outputs/q_b78`, analysis
+`outputs/b78_analysis.py`; all 30 runs completed on CPU, none failed; W from B5, G2 from B6).
+Accuracy, mean of 15 seeds, chance 0.0625:
+
+| arm | P1/G10 | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|
+| W | 1.000 | 0.974 | 0.895 | 0.692 | 0.420 | 0.615 | 0.553 | 0.246 |
+| WK0 (W, $\kappa = 0$) | 1.000 | 0.973 | 0.892 | 0.690 | 0.422 | 0.618 | 0.518 | 0.234 |
+| WW (W, learned $\omega$) | 1.000 | 0.972 | 0.885 | 0.677 | 0.418 | 0.619 | 0.511 | 0.223 |
+| G2 | 1.000 | 0.933 | 0.804 | 0.573 | 0.339 | 0.557 | 0.284 | 0.065 |
+
+All arms pass basic learning. Paired, 95% t-interval, seeds with a positive difference:
+
+| contrast | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|
+| **WK0 - G2 (B7 primary)** | **+0.116 [+0.087, +0.145] 14/15** | +0.083 [+0.058, +0.107] 14/15 | +0.062 [+0.035, +0.089] 14/15 | +0.234 [+0.133, +0.335] 13/15 | +0.169 [+0.109, +0.229] 15/15 |
+| W - WK0 | +0.003 [-0.016, +0.022] 9/15 | -0.002 [-0.018, +0.014] 5/15 | -0.003 [-0.025, +0.019] 5/15 | +0.035 [-0.081, +0.152] 7/15 | +0.012 [-0.062, +0.086] 7/15 |
+| **WW - W (B8 primary)** | **-0.015 [-0.040, +0.011] 8/15** | -0.002 [-0.023, +0.020] 6/15 | +0.004 [-0.021, +0.028] 9/15 | -0.042 [-0.140, +0.056] 8/15 | -0.024 [-0.095, +0.048] 5/15 |
+| WW - G2 | +0.104 [+0.078, +0.130] 15/15 | +0.079 [+0.059, +0.098] 15/15 | +0.062 [+0.042, +0.082] 15/15 | +0.227 [+0.144, +0.311] 13/15 | +0.157 [+0.095, +0.220] 14/15 |
+
+Cost per seed (CPU, 8 processes of 4 threads): WK0 600 s, 6899 tok/s; WW 978 s, 4254 tok/s (W
+922 s, G2 341 s).
+
+Reading, B7. WK0 is above G2 (primary): the oscillator writer keeps its advantage without the
+coupling force. W - WK0 lies inside [-0.03, +0.03] at P8/G10, P16/G10 and P8/G50: in distribution
+the coupling and resonance contribute nothing measurable to the writer. At held-out P2 and P4 the
+intervals are wider than the margin and the contrast is inconclusive there. The advantage comes
+from the uncoupled oscillator dynamics (driven damped oscillators with fixed frequencies, their
+input mapping and pair features), not from resonant routing; without coupling the writer is also
+35% faster. Reading, B8. WW - W is not above 0 and its interval [-0.040, +0.011] is not inside
+the margin: inconclusive, with no sign that learning $\omega$ helps the writer; WW stays above G2
+in every cell.
+
 **Pre-registration: Experiment B9, oscillator writer on temporal XOR (2026-12-20; owner: compute
 window until 10:00 on 2026-12-20, continue without asking; third in the reviewer's order, run
 after B7/B8 in the same window).** Generality check of the B6 result on the second task. Arms W
