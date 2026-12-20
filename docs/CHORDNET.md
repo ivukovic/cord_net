@@ -2192,6 +2192,47 @@ does not affect the primary contrast.
   below R while A is above R, the advantage needs the oscillators on both paths. No mechanism is
   added to rescue an arm.
 
+**Result, B5** (`outputs/expB_assoc_b5_{W,Q}_seed*`, queue `outputs/q_b5`, analysis
+`outputs/b5_analysis.py`; all 30 runs completed on CPU, none failed; A and R are the B4 runs).
+Accuracy, mean of 15 seeds, chance 0.0625:
+
+| arm (write / read) | P1/G10 | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|
+| A (osc / osc) | 1.000 | 0.949 | 0.840 | 0.623 | 0.374 | 0.578 | 0.312 | 0.120 |
+| R (GRU / GRU) | 1.000 | 0.921 | 0.774 | 0.530 | 0.301 | 0.482 | 0.170 | 0.021 |
+| W (osc / GRU) | 1.000 | 0.974 | 0.895 | 0.692 | 0.420 | 0.615 | 0.553 | 0.246 |
+| Q (GRU / osc) | 1.000 | 0.756 | 0.502 | 0.315 | 0.198 | 0.281 | 0.112 | 0.006 |
+
+All arms pass basic learning (P1/G10 1.000 in every seed). **Primary endpoint: W - Q at in-dist
+P8/G10 = +0.377 [+0.351, +0.404], W above Q in 15 of 15 pairs.** Per the rule: the oscillators help
+on the write path.
+
+Secondary, paired, 95% t-interval, seeds with a positive difference:
+
+| contrast | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|
+| W - Q | +0.377 [+0.351, +0.404] 15/15 | +0.221 [+0.205, +0.237] 15/15 | +0.335 [+0.296, +0.373] 15/15 | +0.441 [+0.384, +0.498] 15/15 | +0.241 [+0.198, +0.283] 15/15 |
+| write effect ((A+W)-(Q+R))/2 | +0.235 [+0.218, +0.253] 15/15 | +0.147 [+0.135, +0.160] 15/15 | +0.215 [+0.194, +0.236] 15/15 | +0.292 [+0.254, +0.330] 15/15 | +0.170 [+0.145, +0.195] 15/15 |
+| read effect ((A+Q)-(W+R))/2 | -0.142 [-0.158, -0.126] 0/15 | -0.074 [-0.085, -0.062] 0/15 | -0.119 [-0.146, -0.092] 0/15 | -0.149 [-0.192, -0.106] 0/15 | -0.071 [-0.095, -0.047] 1/15 |
+| interaction (A-W)-(Q-R) | +0.145 [+0.100, +0.190] 14/15 | +0.057 [+0.031, +0.083] 13/15 | +0.164 [+0.123, +0.205] 14/15 | -0.183 [-0.267, -0.100] 1/15 | -0.111 [-0.155, -0.067] 1/15 |
+| W - R | +0.163 [+0.137, +0.188] 15/15 | +0.119 [+0.099, +0.138] 15/15 | +0.133 [+0.103, +0.164] 15/15 | +0.383 [+0.323, +0.444] 15/15 | +0.225 [+0.185, +0.266] 15/15 |
+| Q - R | -0.215 [-0.242, -0.188] 0/15 | -0.102 [-0.120, -0.084] 0/15 | -0.201 [-0.239, -0.164] 0/15 | -0.058 [-0.087, -0.028] 2/15 | -0.015 [-0.021, -0.009] 0/15 |
+| A - W | -0.070 [-0.098, -0.041] 1/15 | -0.045 [-0.063, -0.028] 1/15 | -0.037 [-0.068, -0.007] 5/15 | -0.241 [-0.320, -0.162] 0/15 | -0.126 [-0.172, -0.080] 1/15 |
+
+Cost per seed (4 121 216 training tokens, CPU, 4 threads, 8 processes in parallel): W 245 325
+parameters, 922 s, 4536 tok/s; Q 245 325, 1019 s, 4060 tok/s (A 152 717, 799 s; R 150 699, 208 s).
+
+Reading. The oscillator transport is useful as the writer into $m$ and harmful as the reader: W is
+the best arm in every cell (above A and R), Q the worst. The write effect is positive and the read
+effect negative in every cell, with all 15 seeds agreeing. A sits between: it gains from the
+oscillator write and loses from the oscillator read. Limits and confound: W and Q have 245 325
+parameters against about 151 000-153 000 for A and R, and two transports instead of one. Q has the
+same count and is the worst arm, so parameter count alone does not explain W - Q; but W - R and
+W - A mix the oscillator write with the extra parameters and with the split into separate write
+and read transports. One oscillator configuration (N = 32, fixed $\omega$, calibrated global gain),
+3000 steps, one task. Not yet tested: a matched control with two transports of the same kind
+(GRU / GRU, oscillator / oscillator).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
