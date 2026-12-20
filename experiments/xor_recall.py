@@ -28,7 +28,6 @@ sys.path.insert(0, str(ROOT / "experiments"))
 
 from assoc_recall import _param_groups, stability_report  # noqa: E402
 from chordnet import load_config  # noqa: E402
-from chordnet.baselines import BASELINE_KINDS  # noqa: E402
 from chordnet.data import TemporalXorTask  # noqa: E402
 from chordnet.training import (  # noqa: E402
     JsonlLogger,
@@ -41,7 +40,7 @@ from chordnet.training import (  # noqa: E402
     run_metadata,
     set_seed,
 )
-from delayed_recall import build_model  # noqa: E402
+from delayed_recall import MODEL_KINDS, build_model  # noqa: E402
 
 
 @torch.no_grad()
@@ -149,7 +148,7 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config", default=str(ROOT / "configs" / "xor.yaml"))
-    p.add_argument("--model", default="chordnet", choices=("chordnet", "chordnet_rnn") + BASELINE_KINDS)
+    p.add_argument("--model", default="chordnet", choices=MODEL_KINDS)
     p.add_argument("--modes", nargs="+", default=["full"])
     p.add_argument("--seeds", type=int, nargs="+", default=[0])
     p.add_argument("--steps", type=int, default=None)

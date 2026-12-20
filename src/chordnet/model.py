@@ -35,9 +35,16 @@ class ChordNet(nn.Module):
 
     transport="gru" (Phase 3.z isolation control) replaces steps 2-4 by
     h_t = GRUCell(e_t, h_{t-1}) with h = [x ; v]; all other steps are unchanged.
+
+    transport="osc_write" / "osc_read" (spec B5, memory path isolation) run both transports side
+    by side, each with its own state and pair-feature projection. In osc_write the oscillator
+    features c^osc feed the memory write path (write, erase, candidate) and the GRU-cell features
+    c^gru feed the read gate and the decoder; osc_read is the reverse. The write-path transport
+    reaches the output only through m.
     """
 
-    TRANSPORTS = ("oscillator", "gru")
+    TRANSPORTS = ("oscillator", "gru", "osc_write", "osc_read")
+    HYBRIDS = ("osc_write", "osc_read")
 
     def __init__(self, cfg: ModelConfig, transport: str = "oscillator"):
         super().__init__()
@@ -47,15 +54,18 @@ class ChordNet(nn.Module):
         self.transport = transport
         osc = cfg.oscillator
         self.embed = nn.Embedding(cfg.vocab_size, cfg.embed_dim)
-        if transport == "oscillator":
+        if transport != "gru":
             self.input_proj = nn.Linear(cfg.embed_dim, osc.num_strings)
             self.bank = OscillatorBank(osc)
             self.resonance = build_resonance(cfg.resonance)
             self.coupling = DynamicCoupling(osc.num_strings, cfg.coupling)
-        else:
+        if transport != "oscillator":
             self.cell = nn.GRUCell(cfg.embed_dim, 2 * osc.num_strings)
         self.normalizer = AmplitudeNormalizer(osc.amp_ema_momentum, osc.amp_eps)
+        # pair_features belongs to the main transport (oscillator in the hybrids)
         self.pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
+        if transport in self.HYBRIDS:
+            self.gru_pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
         # checkpoints saved before the B13 rename use the prefix "chord."
         self._register_load_state_dict_pre_hook(_rename_legacy_keys)
         self.memory = SelectiveMemory(cfg.pair_features.dim, cfg.memory)
@@ -64,7 +74,8 @@ class ChordNet(nn.Module):
 
     def initial_state(self, batch_size: int, device: torch.device | str | None = None) -> State:
         device = device if device is not None else self.embed.weight.device
-        return initial_state(batch_size, self.cfg.oscillator.num_strings, self.cfg.memory.dim, device)
+        return initial_state(batch_size, self.cfg.oscillator.num_strings, self.cfg.memory.dim, device,
+                             second_transport=self.transport in self.HYBRIDS)
 
     def forward_chunk(
         self, tokens: torch.Tensor, state: State, trace: dict | None = None
@@ -75,15 +86,17 @@ class ChordNet(nn.Module):
         under "k" and the memory gate statistics (SelectiveMemory.forward).
         """
         emb = self.embed(tokens)
-        if self.transport == "oscillator":
+        hybrid = self.transport in self.HYBRIDS
+        if self.transport != "gru":
             resonance = self.resonance(self.bank.omega)
             drive = self.input_proj(emb)
         eps = self.normalizer.eps
         x, v, x_ema, v_ema, m = state.x, state.v, state.x_ema, state.v_ema, state.m
         gate, ready = state.gate_ema, state.gate_ready
+        gx, gv, gx_ema, gv_ema = state.gx, state.gv, state.gx_ema, state.gv_ema
         hidden = []
         for t in range(tokens.shape[1]):
-            if self.transport == "oscillator":
+            if self.transport != "gru":
                 x_hat_prev = x / torch.sqrt(eps + x_ema)  # equals the normalizer output of token t-1
                 context = torch.cat([emb[:, t].float(), x_hat_prev], dim=-1)
                 k, gate = self.coupling(context, resonance, gate, ready)
@@ -97,10 +110,21 @@ class ChordNet(nn.Module):
             x_hat, x_ema = self.normalizer(x, x_ema)
             v_hat, v_ema = self.normalizer(v, v_ema)
             c = self.pair_features(x_hat, v_hat)
-            read, m = self.memory(c, m, trace)
-            hidden.append(self.decoder.hidden(c, read))
+            if hybrid:
+                h = self.cell(emb[:, t].float(), torch.cat([gx, gv], dim=-1)).float()
+                gx, gv = h.chunk(2, dim=-1)
+                gx_hat, gx_ema = self.normalizer(gx, gx_ema)
+                gv_hat, gv_ema = self.normalizer(gv, gv_ema)
+                c_gru = self.gru_pair_features(gx_hat, gv_hat)
+                c_write, c_read = (c, c_gru) if self.transport == "osc_write" else (c_gru, c)
+                read, m = self.memory(c_write, m, trace, c_read=c_read)
+                hidden.append(self.decoder.hidden(c_read, read))
+            else:
+                read, m = self.memory(c, m, trace)
+                hidden.append(self.decoder.hidden(c, read))
         logits = self.decoder(torch.stack(hidden, dim=1))
-        return logits, State(x=x, v=v, m=m, x_ema=x_ema, v_ema=v_ema, gate_ema=gate, gate_ready=ready)
+        return logits, State(x=x, v=v, m=m, x_ema=x_ema, v_ema=v_ema, gate_ema=gate, gate_ready=ready,
+                             gx=gx, gv=gv, gx_ema=gx_ema, gv_ema=gv_ema)
 
     def num_parameters(self) -> dict[str, int]:
         counts = {name: sum(p.numel() for p in mod.parameters()) for name, mod in self.named_children()}

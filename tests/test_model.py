@@ -186,3 +186,47 @@ def test_gru_transport_isolation_control():
     assert gru_model.cell.weight_hh.grad is not None
     with pytest.raises(ValueError):
         _ChordNet(cfg, transport="nope")
+
+
+def test_hybrid_memory_path_transports():
+    """Spec B5: osc_write / osc_read keep both transports; the write-path one reaches the
+    output only through m, the read-path one feeds the read gate and the decoder."""
+    from chordnet import load_config
+    from chordnet.model import ChordNet as _ChordNet
+
+    cfg = load_config("configs/assoc.yaml").model
+    n = cfg.oscillator.num_strings
+    for transport in ("osc_write", "osc_read"):
+        torch.manual_seed(0)
+        model = _ChordNet(cfg, transport=transport)
+        for name in ("bank", "coupling", "cell", "pair_features", "gru_pair_features"):
+            assert hasattr(model, name)
+        state = model.initial_state(3)
+        assert state.gx.shape == (3, n) and state.gx_ema.shape == (3, n)
+        tokens = torch.randint(0, cfg.vocab_size, (3, 6))
+        logits, state = model.forward_chunk(tokens, state)
+        assert logits.shape == (3, 6, cfg.vocab_size) and torch.isfinite(logits).all()
+        assert state.gx is not None and torch.isfinite(state.gx).all()
+        # the last token's logits: the write-path transport acts only through m written at
+        # earlier tokens, so its pair features at the last token get no gradient from them
+        write_pf = model.pair_features if transport == "osc_write" else model.gru_pair_features
+        read_pf = model.gru_pair_features if transport == "osc_write" else model.pair_features
+        logits[:, 0].sum().backward()  # first token: m is still 0, so only the read path counts
+        assert all(p.grad is None or p.grad.abs().max() == 0 for p in write_pf.parameters())
+        assert any(p.grad is not None and p.grad.abs().max() > 0 for p in read_pf.parameters())
+        model.zero_grad()
+        logits2, _ = model.forward_chunk(tokens, model.initial_state(3))
+        logits2[:, -1].sum().backward()
+        assert any(p.grad is not None and p.grad.abs().max() > 0 for p in write_pf.parameters())
+
+
+def test_hybrid_state_reset_and_detach():
+    from chordnet.state import detach_state, initial_state, reset_state
+
+    s = initial_state(2, 4, 3, second_transport=True)
+    s = type(s)(**{k: (None if t is None else (t + 5.0 if t.dtype.is_floating_point else t))
+                   for k, t in s.tensors().items()})
+    r = reset_state(s, torch.tensor([True, False]))
+    assert r.gx[0].abs().sum() == 0 and (r.gx_ema[0] == 1).all() and (r.gx[1] == 5).all()
+    assert detach_state(r).gv is not None
+    assert initial_state(2, 4, 3).gx is None

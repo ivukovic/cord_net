@@ -20,6 +20,9 @@ class SelectiveMemory(nn.Module):
     read_t  = r * m_t   (memory before this token's write; the write is visible next token)
 
     Modes: full, disabled (no read, no update), no_read, no_write (w=0), no_erase (erase=0).
+
+    c_read (spec B5): when given, the read gate sees [c_read ; m_t] instead of [c_t ; m_t];
+    write, erase and candidate keep c_t.
     """
 
     def __init__(self, rep_dim: int, cfg: MemoryConfig):
@@ -39,7 +42,7 @@ class SelectiveMemory(nn.Module):
         return self.mode not in ("disabled", "no_read")
 
     def forward(
-        self, c: torch.Tensor, m: torch.Tensor, trace: dict | None = None
+        self, c: torch.Tensor, m: torch.Tensor, trace: dict | None = None, c_read: torch.Tensor | None = None
     ) -> tuple[torch.Tensor | None, torch.Tensor]:
         """Return (read vector or None, next memory). m stays FP32.
 
@@ -50,7 +53,8 @@ class SelectiveMemory(nn.Module):
         if self.mode == "disabled":
             return None, m
         z = torch.cat([c.float(), m], dim=-1)
-        read = torch.sigmoid(self.read_gate(z)).float() * m if self.reads else None
+        z_read = z if c_read is None else torch.cat([c_read.float(), m], dim=-1)
+        read = torch.sigmoid(self.read_gate(z_read)).float() * m if self.reads else None
         cand = torch.tanh(self.candidate(z)).float()
         with torch.autocast(device_type=m.device.type, enabled=False):
             kept = m if self.mode == "no_erase" else m * (1.0 - torch.sigmoid(self.erase_gate(z).float()))
@@ -64,10 +68,10 @@ class SelectiveMemory(nn.Module):
                 zero = torch.zeros((), device=m.device)
                 w = zero if self.mode == "no_write" else torch.sigmoid(self.write_gate(z).float()).mean()
                 e = zero if self.mode == "no_erase" else torch.sigmoid(self.erase_gate(z).float()).mean()
-                r = torch.sigmoid(self.read_gate(z).float()).mean() if self.reads else zero
+                r = torch.sigmoid(self.read_gate(z_read).float()).mean() if self.reads else zero
                 sat = (m_next.abs() > 0.95 * self.bound).float().mean()
                 for key, val in (("write", w), ("erase", e), ("read", r), ("saturation", sat)):
                     trace.setdefault(key, []).append(val)
                 if self.reads:  # per-row mean read gate, for per-example analysis
-                    trace.setdefault("read_rows", []).append(torch.sigmoid(self.read_gate(z).float()).mean(-1))
+                    trace.setdefault("read_rows", []).append(torch.sigmoid(self.read_gate(z_read).float()).mean(-1))
         return read, m_next

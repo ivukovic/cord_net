@@ -2162,6 +2162,36 @@ and whether the A0 deficit is a readout failure (the probe at P1 says partly yes
 oscillator configuration (N = 32, fixed $\omega$, calibrated global gain), 3000 steps, linear
 probes only, 512 evaluation sequences per cell and seed. Next step is an owner decision.
 
+**Pre-registration: Experiment B5, memory path isolation (2026-12-20; owner: compute window until
+10:00 on 2026-12-20, continue without asking; design proposed by the external reviewer).** B4 left
+the A - R advantage as an interaction of the oscillator transport with $m$. B5 asks which memory
+path carries it. Two hybrid arms hold both transports, each with its own state, normaliser and
+pair-feature projection, driven by the same token embedding:
+
+- **W** (`chordnet_osc_write`): the oscillator features $c^{osc}_t$ feed the write path (write
+  gate, erase gate, candidate); the GRU-cell features $c^{gru}_t$ feed the read path (read gate)
+  and the decoder.
+- **Q** (`chordnet_osc_read`): the reverse; $c^{gru}_t$ writes, $c^{osc}_t$ reads and decodes.
+
+The write-path transport reaches the output only through $m$. With A (both paths oscillator) and R
+(both GRU cell) from B4 the four arms form a 2 x 2: write transport x read transport. Oscillator
+settings as in arm A (`calibrated_global`, `learn_omega=false`, `scale_decay=false`), memory
+`full`, `configs/assoc.yaml` unchanged, 3000 steps, seeds 0-14 paired with B4, CPU queue (8
+processes, 4 threads), trained weights saved. No hyperparameter is changed after the start. Both
+hybrids have the same parameter count (both transports: 245 325, against A 152 717 and R 150 699); this is reported and
+does not affect the primary contrast.
+
+- **Primary endpoint:** W - Q accuracy at in-dist P8/G10, paired, 15 seeds, 95% t-interval.
+- **Secondary:** main effect of the write transport, ((A + W) - (Q + R)) / 2, and of the read
+  transport, ((A + Q) - (W + R)) / 2, and their interaction, at P8/G10; W - R, Q - R, A - W, A - Q;
+  the same contrasts at held-out P2/G10 and P4/G10, in-dist P16/G10 and P8/G50; P1/G10 per arm
+  (basic learning); cost per arm (tokens, time, tokens per second, parameters).
+- **Reading:** W above Q (CI above 0): the oscillators help more on the write path. Q above W: more
+  on the read path. CI includes 0: no dominant path. If an arm fails basic learning (P1/G10 below
+  0.95 in most seeds), its contrasts are not read as evidence for a path. If both hybrids are at or
+  below R while A is above R, the advantage needs the oscillators on both paths. No mechanism is
+  added to rescue an arm.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

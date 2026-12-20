@@ -89,6 +89,9 @@ def diagnose(model, task, delay, batch_size, seed, device, precision, k_stride=1
     return out
 
 
+MODEL_KINDS = ("chordnet", "chordnet_rnn", "chordnet_osc_write", "chordnet_osc_read") + BASELINE_KINDS
+
+
 def build_model(model_cfg, model_kind):
     """ChordNet, or a parameter-matched Phase 3.x baseline (same memory mode)."""
     if model_kind == "chordnet":
@@ -96,6 +99,8 @@ def build_model(model_cfg, model_kind):
     target = sum(p.numel() for p in ChordNet(model_cfg).parameters())
     if model_kind == "chordnet_rnn":  # Phase 3.z: GRU transport, rest of ChordNet unchanged
         return ChordNet(model_cfg, transport="gru"), {"param_target": target}
+    if model_kind in ("chordnet_osc_write", "chordnet_osc_read"):  # spec B5: memory path isolation
+        return ChordNet(model_cfg, transport=model_kind.removeprefix("chordnet_")), {"param_target": target}
     size, n = matched_size(model_cfg, model_kind, target)
     return BaselineModel(model_cfg, model_kind, size), {"baseline_size": size, "param_target": target}
 
@@ -195,7 +200,7 @@ def main() -> None:
     p.add_argument("--device", default=None, help="override train.device")
     p.add_argument("--tag", default="", help="suffix for the run directory name")
     p.add_argument("--save-checkpoints", action="store_true", help="save final weights per run")
-    p.add_argument("--model", default="chordnet", choices=("chordnet", "chordnet_rnn") + BASELINE_KINDS)
+    p.add_argument("--model", default="chordnet", choices=MODEL_KINDS)
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE",
                    help="model config override, e.g. oscillator.kappa=0 (logged in config.json)")
     args = p.parse_args()

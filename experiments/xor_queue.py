@@ -34,7 +34,10 @@ ARMS = {
 # A0 / R0: the same arms with the memory disabled (spec B3d)
 ARMS["A0"] = [("disabled" if a == "full" else a) for a in ARMS["A"]]
 ARMS["R0"] = [("disabled" if a == "full" else a) for a in ARMS["R"]]
-ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1}  # A first: its runs are the longest
+# W / Q: hybrids with both transports, oscillators on the memory write / read path (spec B5)
+ARMS["W"] = ["--model", "chordnet_osc_write", *ARMS["A"][2:]]
+ARMS["Q"] = ["--model", "chordnet_osc_read", *ARMS["A"][2:]]
+ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:
