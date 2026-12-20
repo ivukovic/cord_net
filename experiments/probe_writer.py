@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "experiments"))
 
 from chordnet.config import config_from_dict  # noqa: E402
 from chordnet.data import AssociativeRecallTask  # noqa: E402
-from chordnet.training import autocast_context  # noqa: E402
+from chordnet.training import autocast_context, set_seed  # noqa: E402
 from delayed_recall import build_model  # noqa: E402
 
 SITES = ("state", "c_write", "m")
@@ -94,6 +94,10 @@ def probe_run(run_dir: Path, args) -> dict:
     res = json.loads((run_dir / "results.json").read_text())
     rec = res[0] if isinstance(res, list) else res
     model_kind, seed = rec["model"], rec["seed"]
+    # rebuild as assoc_recall.run_one does: the oscillator's calibrated_scale is a non-persistent
+    # buffer computed from the random initial zeta, so it is not in the checkpoint (B12 audit)
+    build_model(cfg.model, model_kind)
+    set_seed(seed)
     model, _ = build_model(cfg.model, model_kind)
     ckpt = next(run_dir.glob("*.pt"))
     model.load_state_dict(torch.load(ckpt, map_location="cpu"))
