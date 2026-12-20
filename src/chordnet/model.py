@@ -41,10 +41,15 @@ class ChordNet(nn.Module):
     features c^osc feed the memory write path (write, erase, candidate) and the GRU-cell features
     c^gru feed the read gate and the decoder; osc_read is the reverse. The write-path transport
     reaches the output only through m.
+
+    transport="gru_gru" / "osc_osc" (spec B6, two-transport control) have the same two-transport
+    structure with two independent transports of one kind: the first writes, the second reads and
+    decodes. Modules of the second transport: cell (osc_write, osc_read) or cell2 (gru_gru), and
+    input_proj2, bank2, resonance2, coupling2 (osc_osc); its features: gru_pair_features.
     """
 
-    TRANSPORTS = ("oscillator", "gru", "osc_write", "osc_read")
-    HYBRIDS = ("osc_write", "osc_read")
+    TRANSPORTS = ("oscillator", "gru", "osc_write", "osc_read", "gru_gru", "osc_osc")
+    HYBRIDS = ("osc_write", "osc_read", "gru_gru", "osc_osc")
 
     def __init__(self, cfg: ModelConfig, transport: str = "oscillator"):
         super().__init__()
@@ -54,18 +59,25 @@ class ChordNet(nn.Module):
         self.transport = transport
         osc = cfg.oscillator
         self.embed = nn.Embedding(cfg.vocab_size, cfg.embed_dim)
-        if transport != "gru":
+        if transport not in ("gru", "gru_gru"):
             self.input_proj = nn.Linear(cfg.embed_dim, osc.num_strings)
             self.bank = OscillatorBank(osc)
             self.resonance = build_resonance(cfg.resonance)
             self.coupling = DynamicCoupling(osc.num_strings, cfg.coupling)
-        if transport != "oscillator":
+        if transport not in ("oscillator", "osc_osc"):
             self.cell = nn.GRUCell(cfg.embed_dim, 2 * osc.num_strings)
         self.normalizer = AmplitudeNormalizer(osc.amp_ema_momentum, osc.amp_eps)
         # pair_features belongs to the main transport (oscillator in the hybrids)
         self.pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
         if transport in self.HYBRIDS:
             self.gru_pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
+        if transport == "gru_gru":
+            self.cell2 = nn.GRUCell(cfg.embed_dim, 2 * osc.num_strings)
+        if transport == "osc_osc":
+            self.input_proj2 = nn.Linear(cfg.embed_dim, osc.num_strings)
+            self.bank2 = OscillatorBank(osc)
+            self.resonance2 = build_resonance(cfg.resonance)
+            self.coupling2 = DynamicCoupling(osc.num_strings, cfg.coupling)
         # checkpoints saved before the B13 rename use the prefix "chord."
         self._register_load_state_dict_pre_hook(_rename_legacy_keys)
         self.memory = SelectiveMemory(cfg.pair_features.dim, cfg.memory)
@@ -87,23 +99,30 @@ class ChordNet(nn.Module):
         """
         emb = self.embed(tokens)
         hybrid = self.transport in self.HYBRIDS
-        if self.transport != "gru":
+        main_osc = hasattr(self, "bank")
+        if hybrid:
+            second_cell = self.cell2 if self.transport == "gru_gru" else getattr(self, "cell", None)
+        if self.transport == "osc_osc":
+            resonance2 = self.resonance2(self.bank2.omega)
+            drive2 = self.input_proj2(emb)
+        if main_osc:
             resonance = self.resonance(self.bank.omega)
             drive = self.input_proj(emb)
         eps = self.normalizer.eps
         x, v, x_ema, v_ema, m = state.x, state.v, state.x_ema, state.v_ema, state.m
         gate, ready = state.gate_ema, state.gate_ready
         gx, gv, gx_ema, gv_ema = state.gx, state.gv, state.gx_ema, state.gv_ema
+        g_gate, g_ready = state.g_gate_ema, state.g_gate_ready
         hidden = []
         for t in range(tokens.shape[1]):
-            if self.transport != "gru":
+            if main_osc:
                 x_hat_prev = x / torch.sqrt(eps + x_ema)  # equals the normalizer output of token t-1
                 context = torch.cat([emb[:, t].float(), x_hat_prev], dim=-1)
                 k, gate = self.coupling(context, resonance, gate, ready)
                 if trace is not None:
                     trace.setdefault("k", []).append(k.detach())
                 x, v = self.bank(x, v, drive[:, t], k)
-            else:
+            else:  # GRU-cell transport, also the first transport of gru_gru
                 h = self.cell(emb[:, t].float(), torch.cat([x, v], dim=-1)).float()
                 x, v = h.chunk(2, dim=-1)
             ready = torch.ones_like(ready)
@@ -111,12 +130,19 @@ class ChordNet(nn.Module):
             v_hat, v_ema = self.normalizer(v, v_ema)
             c = self.pair_features(x_hat, v_hat)
             if hybrid:
-                h = self.cell(emb[:, t].float(), torch.cat([gx, gv], dim=-1)).float()
-                gx, gv = h.chunk(2, dim=-1)
+                if self.transport == "osc_osc":
+                    gx_hat_prev = gx / torch.sqrt(eps + gx_ema)
+                    k2, g_gate = self.coupling2(torch.cat([emb[:, t].float(), gx_hat_prev], dim=-1),
+                                                resonance2, g_gate, g_ready)
+                    gx, gv = self.bank2(gx, gv, drive2[:, t], k2)
+                    g_ready = torch.ones_like(g_ready)
+                else:
+                    h = second_cell(emb[:, t].float(), torch.cat([gx, gv], dim=-1)).float()
+                    gx, gv = h.chunk(2, dim=-1)
                 gx_hat, gx_ema = self.normalizer(gx, gx_ema)
                 gv_hat, gv_ema = self.normalizer(gv, gv_ema)
                 c_gru = self.gru_pair_features(gx_hat, gv_hat)
-                c_write, c_read = (c, c_gru) if self.transport == "osc_write" else (c_gru, c)
+                c_write, c_read = (c_gru, c) if self.transport == "osc_read" else (c, c_gru)
                 read, m = self.memory(c_write, m, trace, c_read=c_read)
                 hidden.append(self.decoder.hidden(c_read, read))
             else:
@@ -124,7 +150,7 @@ class ChordNet(nn.Module):
                 hidden.append(self.decoder.hidden(c, read))
         logits = self.decoder(torch.stack(hidden, dim=1))
         return logits, State(x=x, v=v, m=m, x_ema=x_ema, v_ema=v_ema, gate_ema=gate, gate_ready=ready,
-                             gx=gx, gv=gv, gx_ema=gx_ema, gv_ema=gv_ema)
+                             gx=gx, gv=gv, gx_ema=gx_ema, gv_ema=gv_ema, g_gate_ema=g_gate, g_gate_ready=g_ready)
 
     def num_parameters(self) -> dict[str, int]:
         counts = {name: sum(p.numel() for p in mod.parameters()) for name, mod in self.named_children()}

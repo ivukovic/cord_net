@@ -8,11 +8,12 @@
 | v_ema      | (B, N)    | 1              | 1                          | carried, detached      |
 | gate_ema   | (B, N, N) | None (unalloc) | values kept, not ready     | carried, detached      |
 | gate_ready | (B,) bool | False          | False                      | carried                |
-| g*         | (B, N)    | as x, v, *_ema | as x, v, *_ema             | carried, detached      |
+| g*         | as above  | as x, v, *_ema, gate_* | as x, v, *_ema, gate_* | as above        |
 
 A row with gate_ready=False takes G_{t-1} := G*_t on its next token (first_gate).
-All float fields are FP32. gx, gv, gx_ema, gv_ema hold the GRU-cell transport of the hybrid
-models (spec B5) and are None otherwise.
+All float fields are FP32. gx, gv, gx_ema, gv_ema (and g_gate_ema, g_gate_ready for a second
+oscillator bank) hold the second transport of the two-transport models (spec B5, B6) and are None
+otherwise.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ class State:
     gv: torch.Tensor | None = None
     gx_ema: torch.Tensor | None = None
     gv_ema: torch.Tensor | None = None
+    g_gate_ema: torch.Tensor | None = None
+    g_gate_ready: torch.Tensor | None = None
 
     def tensors(self) -> dict[str, torch.Tensor | None]:
         return {f.name: getattr(self, f.name) for f in fields(self)}
@@ -50,7 +53,8 @@ def initial_state(
     z = torch.zeros(batch_size, num_strings, device=device, dtype=torch.float32)
     extra = {}
     if second_transport:
-        extra = dict(gx=z.clone(), gv=z.clone(), gx_ema=torch.ones_like(z), gv_ema=torch.ones_like(z))
+        extra = dict(gx=z.clone(), gv=z.clone(), gx_ema=torch.ones_like(z), gv_ema=torch.ones_like(z),
+                     g_gate_ready=torch.zeros(batch_size, device=device, dtype=torch.bool))
     return State(
         x=z,
         v=z.clone(),
@@ -85,5 +89,6 @@ def reset_state(state: State, mask: torch.Tensor) -> State:
             gv=torch.where(col, 0.0, state.gv),
             gx_ema=torch.where(col, 1.0, state.gx_ema),
             gv_ema=torch.where(col, 1.0, state.gv_ema),
+            g_gate_ready=state.g_gate_ready & ~m,
         )),
     )

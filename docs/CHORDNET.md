@@ -2233,6 +2233,35 @@ and read transports. One oscillator configuration (N = 32, fixed $\omega$, calib
 3000 steps, one task. Not yet tested: a matched control with two transports of the same kind
 (GRU / GRU, oscillator / oscillator).
 
+**Pre-registration: Experiment B6, two-transport control (2026-12-20; owner: compute window until
+10:00 on 2026-12-20, continue without asking; agreed with the external reviewer).** B6 removes the
+structure confound of B5. Two new arms have the same two-transport structure as W and Q, with two
+independent transports of one kind (no shared weights or state), the first on the write path, the
+second on the read path and the decoder:
+
+- **G2** (`chordnet_gru_gru`): GRU cell writes, a second GRU cell reads. 243 307 parameters.
+- **O2** (`chordnet_osc_osc`): oscillator bank writes, a second oscillator bank (own coupling,
+  resonance, input projection) reads; oscillator settings as in arm A. About 247 300 parameters.
+
+With W (osc / GRU) and Q (GRU / osc) from B5 the four arms form a 2 x 2, write transport x read
+transport, all with two transports and 243 000-247 500 parameters. `configs/assoc.yaml`
+unchanged, memory `full`, 3000 steps, seeds 0-14 paired with B4 and B5, CPU queue (8 processes, 4
+threads), trained weights saved. No hyperparameter is changed after the start. The code change
+leaves W, Q, A and R bit-identical (checked: same logits from the same seed before and after).
+
+- **Primary endpoint:** W - G2 accuracy at in-dist P8/G10, paired, 15 seeds, 95% t-interval
+  (oscillator against GRU-cell writer, same GRU-cell reader, same structure).
+- **Secondary:** O2 - Q (the same write contrast with an oscillator reader); the write main
+  effect ((W + O2) - (G2 + Q)) / 2, the read main effect ((Q + O2) - (W + G2)) / 2 and their
+  interaction; G2 - R and O2 - A (effect of the second transport per kind); the same contrasts at
+  held-out P2/G10 and P4/G10, in-dist P16/G10 and P8/G50; P1/G10 per arm; cost per arm.
+- **Reading:** W above G2 (CI above 0): the oscillator writer is better than the GRU-cell writer at
+  matched structure, so the B5 write effect is not explained by the structure. CI includes 0: the
+  B5 write advantage may come from the two-transport structure. W below G2: no oscillator write
+  advantage. O2 - Q is read the same way for the oscillator reader. If an arm fails basic learning
+  (P1/G10 below 0.95 in most seeds), its contrasts are not read as evidence. No mechanism is added
+  to rescue an arm.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

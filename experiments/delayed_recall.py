@@ -89,7 +89,8 @@ def diagnose(model, task, delay, batch_size, seed, device, precision, k_stride=1
     return out
 
 
-MODEL_KINDS = ("chordnet", "chordnet_rnn", "chordnet_osc_write", "chordnet_osc_read") + BASELINE_KINDS
+HYBRID_KINDS = ("chordnet_osc_write", "chordnet_osc_read", "chordnet_gru_gru", "chordnet_osc_osc")
+MODEL_KINDS = ("chordnet", "chordnet_rnn") + HYBRID_KINDS + BASELINE_KINDS
 
 
 def build_model(model_cfg, model_kind):
@@ -99,7 +100,7 @@ def build_model(model_cfg, model_kind):
     target = sum(p.numel() for p in ChordNet(model_cfg).parameters())
     if model_kind == "chordnet_rnn":  # Phase 3.z: GRU transport, rest of ChordNet unchanged
         return ChordNet(model_cfg, transport="gru"), {"param_target": target}
-    if model_kind in ("chordnet_osc_write", "chordnet_osc_read"):  # spec B5: memory path isolation
+    if model_kind in HYBRID_KINDS:  # spec B5, B6: memory path isolation, two-transport control
         return ChordNet(model_cfg, transport=model_kind.removeprefix("chordnet_")), {"param_target": target}
     size, n = matched_size(model_cfg, model_kind, target)
     return BaselineModel(model_cfg, model_kind, size), {"baseline_size": size, "param_target": target}

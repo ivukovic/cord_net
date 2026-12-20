@@ -196,11 +196,13 @@ def test_hybrid_memory_path_transports():
 
     cfg = load_config("configs/assoc.yaml").model
     n = cfg.oscillator.num_strings
-    for transport in ("osc_write", "osc_read"):
+    for transport in ("osc_write", "osc_read", "gru_gru", "osc_osc"):
         torch.manual_seed(0)
         model = _ChordNet(cfg, transport=transport)
-        for name in ("bank", "coupling", "cell", "pair_features", "gru_pair_features"):
+        second = {"osc_write": "cell", "osc_read": "cell", "gru_gru": "cell2", "osc_osc": "bank2"}[transport]
+        for name in ("pair_features", "gru_pair_features", second):
             assert hasattr(model, name)
+        assert hasattr(model, "bank") == (transport != "gru_gru")
         state = model.initial_state(3)
         assert state.gx.shape == (3, n) and state.gx_ema.shape == (3, n)
         tokens = torch.randint(0, cfg.vocab_size, (3, 6))
@@ -209,8 +211,8 @@ def test_hybrid_memory_path_transports():
         assert state.gx is not None and torch.isfinite(state.gx).all()
         # the last token's logits: the write-path transport acts only through m written at
         # earlier tokens, so its pair features at the last token get no gradient from them
-        write_pf = model.pair_features if transport == "osc_write" else model.gru_pair_features
-        read_pf = model.gru_pair_features if transport == "osc_write" else model.pair_features
+        write_pf = model.gru_pair_features if transport == "osc_read" else model.pair_features
+        read_pf = model.pair_features if transport == "osc_read" else model.gru_pair_features
         logits[:, 0].sum().backward()  # first token: m is still 0, so only the read path counts
         assert all(p.grad is None or p.grad.abs().max() == 0 for p in write_pf.parameters())
         assert any(p.grad is not None and p.grad.abs().max() > 0 for p in read_pf.parameters())
