@@ -97,7 +97,9 @@ def build_model(model_cfg, model_kind):
     """ChordNet, or a parameter-matched Phase 3.x baseline (same memory mode)."""
     if model_kind == "chordnet":
         return ChordNet(model_cfg), {}
-    target = sum(p.numel() for p in ChordNet(model_cfg).parameters())
+    # reference: plain ChordNet, without the two-transport-only writer_features (spec B10)
+    ref_cfg = dataclasses.replace(model_cfg, pair_features=dataclasses.replace(model_cfg.pair_features, writer_features=None))
+    target = sum(p.numel() for p in ChordNet(ref_cfg).parameters())
     if model_kind == "chordnet_rnn":  # Phase 3.z: GRU transport, rest of ChordNet unchanged
         return ChordNet(model_cfg, transport="gru"), {"param_target": target}
     if model_kind in HYBRID_KINDS:  # spec B5, B6: memory path isolation, two-transport control
