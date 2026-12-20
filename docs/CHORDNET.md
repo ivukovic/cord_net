@@ -2437,6 +2437,44 @@ CPU queue of 8 processes with 4 threads, started when the B9 queue is empty. The
   says whether the advantage survives without phase terms. Fewer parameters in WKA are reported;
   they cannot explain a gain of WKA, only possibly a loss.
 
+**Result, B10** (`outputs/expB_assoc_b10_WKA_seed*`, queue `outputs/q_b10`, analysis
+`outputs/b10_analysis.py`; all 15 runs completed on CPU, none failed; WK0 from B7, G2 from B6).
+Accuracy, mean of 15 seeds:
+
+| arm | P1/G10 | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|
+| WK0 (writer full pair features) | 1.000 | 0.973 | 0.892 | 0.690 | 0.422 | 0.618 | 0.518 | 0.234 |
+| WKA (writer amplitude only) | 1.000 | 0.964 | 0.874 | 0.655 | 0.389 | 0.598 | 0.537 | 0.220 |
+| G2 | 1.000 | 0.933 | 0.804 | 0.573 | 0.339 | 0.557 | 0.284 | 0.065 |
+
+**Primary endpoint: WKA - WK0 at in-dist P8/G10 = -0.035 [-0.063, -0.007], WKA above WK0 in 4 of
+15 pairs.** Per the rule: the phase terms carry part of the writer advantage. Secondary, WKA - WK0:
+P16/G10 -0.033 [-0.053, -0.012] (3/15); P8/G50 -0.020 [-0.039, -0.002] (3/15); held-out P2
++0.018 [-0.104, +0.141] (7/15), P4 -0.014 [-0.101, +0.074] (6/15), inconclusive. WKA - G2: P8/G10
++0.081 [+0.054, +0.109] (15/15); P16/G10 +0.050 [+0.030, +0.070]; P8/G50 +0.041 [+0.009, +0.073];
+held-out P2 +0.253 [+0.156, +0.349], P4 +0.155 [+0.079, +0.231]. Cost: WKA 213 581 parameters, 529
+s per seed, 7827 tok/s.
+
+Reading. Without the phase terms the oscillator writer keeps most of its advantage over the two
+GRU cells (+0.081 of the +0.116 of WK0 at P8/G10, about 70%) and loses the rest in distribution;
+held out the two writers do not differ measurably. WKA has 31 744 fewer parameters than WK0, so
+part of the loss could also come from the smaller writer projection; the remaining advantage over
+G2 (which has more parameters) cannot.
+
+**Summary of the 2026-12-20 night (B5-B10, associative recall unless stated).** (1) The advantage
+of the oscillator pipeline over the GRU-cell control (A - R, B4) comes from the memory write path:
+the oscillator transport is the better writer into $m$ and the worse reader (B5), also at matched
+two-transport structure (B6: W - G2 +0.119, 15/15; write effect +0.183, read effect -0.195, every
+cell and seed). (2) The writer advantage needs neither coupling nor resonance (B7: W - WK0 inside
++/-0.03 in distribution) nor learned frequencies (B8: no gain, inconclusive). (3) About 70% of it
+survives with amplitude-only pair features; the phase terms carry the rest (B10). (4) On temporal
+XOR the oscillator writer does not differ from two GRU cells (B9, wide intervals): the advantage is
+shown on one task only. (5) Cost: the oscillator writer is 1.8-2.9x slower per token than G2 on CPU
+(WK0 600 s, WKA 529 s, W 922 s, G2 341 s per seed). Not shown: an advantage over a tuned GRU or
+Transformer, on language modelling, or on a second task. Proposed next (owner decision): a
+representation study of the uncoupled oscillator writer (what in $\hat x$, $\hat v$ makes $m$
+easier to write), and a second task with enough discriminative power (low seed variance).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
