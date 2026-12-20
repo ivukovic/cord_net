@@ -2666,6 +2666,34 @@ t-intervals, 15 seeds.
   cause of the recall gap. G2B tests the training signal, G2N the input of $W$; they are read
   separately, not pooled.
 
+**Result, B13** (`outputs/expB_assoc_b13_*`, queue `outputs/q_b13`, probes `outputs/b13_probes`,
+analysis `outputs/b13_analysis.py`, `outputs/b13_analysis.txt`; 30 runs, none failed; accuracy
+check max deviation 0.0059 (G2N), 0.0078 (G2B)). Means, P8/G10:
+
+| arm | model acc | held-out P2 | bind@SEP $c_{write}$ | recall from $m$ | train s/seed |
+|---|---|---|---|---|---|
+| G2 | 0.572 | 0.284 | 0.808 | 0.246 | 341 |
+| G2N | 0.603 | 0.300 | 0.751 | 0.262 | 323 |
+| G2B | 0.649 | 0.443 | 1.000 | 0.473 | 501 |
+| WK0 | 0.689 | 0.518 | 0.976 | 0.508 | 600 |
+
+Primary: **G2B - G2 recall from $m$ +0.227 [+0.194, +0.259], 15/15**; G2N - G2 +0.016 [+0.003,
++0.029], 13/15. Secondary: G2B - G2 model acc +0.077 [+0.044, +0.110], held-out P2 +0.160 [+0.048,
++0.271]; G2N - G2 model acc +0.031 [+0.008, +0.053], held-out P2 +0.016 [-0.052, +0.084], bind
+$c_{write}$ -0.057. Gap to the oscillator writer: G2B - WK0 recall $m$ -0.036 [-0.082, +0.011]
+(includes 0, not inside ±0.03, so equivalence is not shown), model acc -0.040 [-0.071, -0.009],
+held-out P2 -0.075 [-0.211, +0.061]; G2N - WK0 recall $m$ -0.246, 0/15.
+
+Reading (pre-registered rules): both primary intervals lie above 0, but G2N's effect is small
+(+0.016) and its bind at $c_{write}$ falls; removing the products does not fix the projection.
+A training signal that makes $W$ keep the pair identity (G2B) recovers about 87% of the WK0 - G2
+recall gap (0.227 of 0.262) and about 66% of the accuracy gap, at the same model size. So most of
+the oscillator writer's advantage on this task can be reproduced without oscillators, by telling
+the GRU writer's projection to keep the key x value conjunction; the oscillator writer gets this
+from the task loss alone. The remaining gap (accuracy -0.040, CI below 0) is not explained.
+Caveat: G2B adds supervision that WK0 does not get; the comparison shows what the oscillator
+writer supplies, not that the two are equivalent mechanisms.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
