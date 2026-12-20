@@ -2500,6 +2500,38 @@ with WKA (B10), WK0 (B7) and G2 (B6); CPU queue of 8 processes with 4 threads.
   WKH - WK0 inside +/-0.03 says half the pairs suffice; WKP - WKA compares the two kinds of pair term
   alone at equal size.
 
+**Result, B11** (`outputs/expB_assoc_b11_{WKH,WKP}_seed*`, queue `outputs/q_b11`, analysis
+`outputs/b11_analysis.py`; all 30 runs completed on CPU, none failed; WKA from B10, WK0 from B7, G2
+from B6). Accuracy, mean of 15 seeds:
+
+| arm | writer pair features | params | P2/G10 | P4/G10 | P8/G10 | P16/G10 | P8/G50 | held-out P2/G10 | held-out P4/G10 |
+|---|---|---|---|---|---|---|---|---|---|
+| WK0 | A and P, all pairs | 245 325 | 0.973 | 0.892 | 0.690 | 0.422 | 0.618 | 0.518 | 0.234 |
+| WKH | A and P, every other pair | 213 581 | 0.977 | 0.904 | 0.705 | 0.425 | 0.629 | 0.609 | 0.290 |
+| WKP | P only | 213 581 | 0.979 | 0.902 | 0.700 | 0.416 | 0.622 | 0.573 | 0.271 |
+| WKA | A only | 213 581 | 0.964 | 0.874 | 0.655 | 0.389 | 0.598 | 0.537 | 0.220 |
+| G2 | (GRU writer) | 243 307 | 0.933 | 0.804 | 0.573 | 0.339 | 0.557 | 0.284 | 0.065 |
+
+(P1/G10 is 1.000 for every arm and seed.)
+
+**Primary endpoint: WKH - WKA at in-dist P8/G10 = +0.050 [+0.019, +0.082], WKH above WKA in 13 of
+15 pairs.** Per the rule: at equal projection size and parameter count the phase terms add to the
+writer; the B10 loss is not a capacity effect. Secondary at P8/G10: WKP - WKA +0.045 [+0.013,
++0.077] (11/15); WKH - WK0 +0.016 [-0.007, +0.038] (8/15 above); WKP - WK0 +0.011 [-0.013, +0.034];
+WKH - G2 +0.132 [+0.110, +0.153] (15/15); WKP - G2 +0.127 [+0.101, +0.152] (15/15). WKH - WKA at
+P16/G10 +0.036 [+0.018, +0.054], P8/G50 +0.031 [+0.004, +0.058]; WKP - WKA P16 +0.027 [+0.000,
++0.054], P8/G50 +0.024 [-0.009, +0.058]. Held out all WKH/WKP - WKA/WK0 intervals include 0 (point
+estimates +0.04 to +0.09); against G2 +0.21 to +0.33, 15/15. Cost: 903 s (WKH) and 908 s (WKP) per
+seed, 4673 and 4770 tok/s.
+
+Reading. With the projection size held fixed, writers that see the phase terms $P_{ij}$ (WKH with
+half the pairs, WKP with $P$ alone) beat the displacement-product-only writer (WKA) by about 0.05 at
+P8/G10, and $P$ alone does about as well as $A$ and $P$ together; the B10 loss came from dropping
+$P$, not from the smaller projection. Half the pairs do not lose measurably against all pairs (WKH -
+WK0 +0.016), but the interval exceeds the +0.03 margin on the upper side, so equivalence is not
+shown; non-inferiority beyond -0.03 holds for WKH and WKP. The per-seed train time of WKH and WKP
+is higher than WKA's (903 against 529 s) at the same parameter count; not investigated.
+
 **Pre-registration: Experiment B12, linear probes on the memory write path (2026-12-20; owner: go
 on the reviewer's next-phase plan, its priority 2; no training).** Script
 `experiments/probe_writer.py` on the existing checkpoints of W (B5), G2 (B6), WK0 (B7), WKA (B10)
