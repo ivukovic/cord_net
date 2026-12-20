@@ -2597,10 +2597,25 @@ $c_{write}$ carries the key-value conjunction linearly (0.97-0.99 against 0.81 f
 writers' states carry it at 0.996-1.000), and $m$ ends up with about twice the linearly decodable
 stored associations (0.51 against 0.25). Within the oscillator arms the phase terms do not change
 the conjunction code at $c_{write}$; their effect on recall from $m$ (+0.03 to +0.04) is smaller
-and only for WKP - WKA does its interval exclude 0. Across seeds recall from $m$ tracks the model's
+and only for WKP - WKA did its interval exclude 0 in the first run (not after the audit, below). Across seeds recall from $m$ tracks the model's
 accuracy in the oscillator arms (r +0.48 to +0.74), weakly in G2 (+0.17). Not shown: that the model
 reads $m$ through the same linear directions, or why the GRU writer's projection loses the
 conjunction that its state holds.
+
+**B12 audit (2026-12-20, no training).** The failed accuracy check had a cause in the loader, not in
+bf16 or thread counts: the oscillator's `calibrated_scale` is a non-persistent buffer computed at
+construction from the random initial $\zeta_0$, so it is not in the checkpoint, and the first run
+rebuilt the models without the training seed (the same checkpoint gave a different accuracy on every
+run). `experiments/probe_writer.py` now rebuilds as `assoc_recall.run_one` does (commit 83c5313);
+evaluation is then identical across runs and thread counts. Rerun of all 90 checkpoints (first run
+kept in `outputs/b12_probes_v1`, `outputs/b12_analysis_v1.txt`): the check passes, max per-seed
+deviation 0.0059-0.0098 per arm (G2, which has no oscillator, unchanged at 0.0098). Probe numbers
+move by at most 0.006 and no reading changes, with one exception. Primary: recall from $m$, WK0 - G2
+= +0.262 [+0.229, +0.296], 15/15 (first run +0.263). Secondary: W - G2 +0.264; bind@SEP $c_{write}$
+WK0 - G2 +0.168 [+0.139, +0.197]; WKA - WK0 recall $m$ -0.030 [-0.073, +0.013]; WKH - WKA +0.041
+[-0.004, +0.086]; WKP - WKA +0.035 [-0.001, +0.071], now including 0, so no phase contrast on recall
+from $m$ excludes 0. The B12 table above is from the first run; the corrected run agrees with it to
+0.006. Other checkpoint loaders must rebuild the same way.
 
 The external reviewer's analysis of B12 is kept as `docs/ChordNet_B12_Analysis_and_Next_Steps_v1.0.md`
 (received 2026-12-20). Its order: first a reproducibility audit of B12 without training (checkpoint
