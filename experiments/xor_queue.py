@@ -49,7 +49,11 @@ ARMS["WKA"] = [*ARMS["WK0"], "pair_features.writer_features=amplitude"]
 # the writer projection size of WKA (spec B11)
 ARMS["WKH"] = [*ARMS["WK0"], "pair_features.writer_features=full_half"]
 ARMS["WKP"] = [*ARMS["WK0"], "pair_features.writer_features=phase"]
-ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# G2N: G2 whose writer projects [x_hat; v_hat] linearly, no pair products; G2B: G2 with the auxiliary
+# pair-identity loss on c_write, weight 0.1 (spec B13; assoc_recall.py only)
+ARMS["G2N"] = [*ARMS["G2"], "--set", "pair_features.writer_features=none"]
+ARMS["G2B"] = [*ARMS["G2"], "--aux-bind", "0.1"]
+ORDER = {"G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

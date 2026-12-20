@@ -22,6 +22,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 import yaml
+from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -104,7 +105,37 @@ def stability_report(model, tokens, device, precision) -> dict | None:
     return out
 
 
-def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None) -> dict:
+class BindAux(nn.Module):
+    """Auxiliary pair-identity loss on the write features c_write (spec B13, arm G2B).
+
+    A linear head reads c_write at the SEP of every stored pair and predicts key * num_values + value.
+    The head is not part of the model, so checkpoints keep the model's state dict unchanged.
+    """
+
+    def __init__(self, model, task, weight: float):
+        super().__init__()
+        if model.transport == "osc_read":
+            raise ValueError("aux bind loss needs pair_features on the write path")
+        self.task, self.weight = task, weight
+        self.head = nn.Linear(model.cfg.pair_features.dim, task.cfg.num_keys * task.cfg.num_values)
+        self._c = []
+        model.pair_features.register_forward_hook(self._record)
+
+    def _record(self, mod, inp, out) -> None:  # training steps only; evaluation runs under no_grad
+        if torch.is_grad_enabled():
+            self._c.append(out)
+
+    def loss(self, tokens: torch.Tensor, pairs: int) -> torch.Tensor:
+        c = torch.stack(self._c, dim=1).float()
+        self._c = []
+        pos = 3 * torch.arange(pairs, device=tokens.device)
+        nk, nv = self.task.cfg.num_keys, self.task.cfg.num_values
+        target = tokens[:, pos] * nv + tokens[:, pos + 1] - nk
+        logits = self.head(c[:, pos + 2])
+        return self.weight * F.cross_entropy(logits.reshape(-1, nk * nv), target.reshape(-1))
+
+
+def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None, aux_bind=0.0) -> dict:
     task = AssociativeRecallTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -118,7 +149,13 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     set_seed(seed)
     model, extra = build_model(model_cfg, model_kind)
     model = model.to(device)
-    opt = torch.optim.AdamW(_param_groups(model, model_cfg), lr=tc.lr, weight_decay=tc.weight_decay)
+    groups = _param_groups(model, model_cfg)
+    groups = groups if isinstance(groups, list) else [{"params": list(groups)}]
+    aux = None
+    if aux_bind > 0:
+        aux = BindAux(model, task, aux_bind).to(device)
+        groups.append({"params": list(aux.head.parameters())})
+    opt = torch.optim.AdamW(groups, lr=tc.lr, weight_decay=tc.weight_decay)
     train_gen = torch.Generator().manual_seed(seed)
     eval_seed = 10_000 + seed
     if device.type == "cuda":
@@ -133,8 +170,9 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
             with autocast_context(precision, device):
                 logits, _ = model.forward_chunk(tokens, model.initial_state(tc.batch_size))
             loss = F.cross_entropy(logits[:, -1].float(), targets)
+            total = loss if aux is None else loss + aux.loss(tokens, pairs)
             opt.zero_grad(set_to_none=True)
-            loss.backward()
+            total.backward()
             grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), tc.grad_clip).item()
             opt.step()
         train_time += timer.elapsed
@@ -179,6 +217,8 @@ def main() -> None:
     p.add_argument("--device", default=None)
     p.add_argument("--precision", default=None, choices=("fp32", "bf16"))
     p.add_argument("--tag", default="")
+    p.add_argument("--aux-bind", type=float, default=0.0,
+                   help="weight of the auxiliary pair-identity loss on c_write (spec B13); 0 = off")
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
     args = p.parse_args()
 
@@ -197,6 +237,7 @@ def main() -> None:
     run_dir = make_run_dir(ROOT / "outputs", "expB_assoc" + (f"_{args.tag}" if args.tag else ""))
     meta = run_metadata(device, precision, cfg.seed)
     meta.update(argv=sys.argv, model=args.model, overrides=args.set, modes=args.modes, seeds=args.seeds,
+                aux_bind=args.aux_bind,
                 task_token_map=AssociativeRecallTask(cfg.task).token_map())
     (run_dir / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
     (run_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
@@ -207,7 +248,8 @@ def main() -> None:
     for mode in args.modes:
         for seed in args.seeds:
             try:
-                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir))
+                results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir,
+                                       aux_bind=args.aux_bind))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()

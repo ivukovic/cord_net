@@ -2623,6 +2623,49 @@ hashes, dtype, threads, determinism; the accuracy check must close or the result
 sensitivity analysis), then, with the owner's approval, a parameter-controlled test that separates
 the transport state from its projection into $c_{write}$.
 
+**B12 follow-up diagnostic (2026-12-20, no training; `experiments/diag_projection.py`,
+`outputs/b13_diag/`).** Before designing the training test the implementation of $c_{write}$ was
+checked in both arms. G2's writer already has the same map as the oscillator writer: the same
+`PairFeatures` (products $A$, $P$) and the same 1056 -> 64 projection $W$. A GRU writer "with explicit
+bilinear binding" would therefore repeat G2 and was not run. Bind@SEP probe (key x value, 256
+classes, P8/G10, mean of 15 seeds) on three sites: the state $[\hat x;\hat v]$, the unprojected
+features $[\hat x,\hat v,A,P]$ that $W$ receives, and $c_{write} = W[\ldots]$:
+
+| arm | state | features before $W$ | $c_{write}$ | effective rank state / features / $c_{write}$ |
+|---|---|---|---|---|
+| WK0 | 1.000 | 1.000 | 0.976 | 11.0 / 14.7 / 10.5 |
+| W | 0.999 | 1.000 | 0.977 | 11.2 / 14.6 / 10.1 |
+| G2 | 0.996 | 1.000 | 0.808 | 12.9 / 18.0 / 11.4 |
+
+The conjunction is lost in the learned projection $W$, not in the state or the products: with an
+identical architecture, G2's $W$ does not keep what its input holds.
+
+**Pre-registration: Experiment B13, the G2 write projection (2026-12-20; owner: go for both options,
+night window to 07:00).** Question: is G2's loss of the conjunction in $W$ a property of what the
+GRU writer's features make $W$ learn, and does closing it close the recall gap to the oscillator
+writer? Two new arms, each a change of G2 (B6) only on the write path; reader, memory, data,
+training and evaluation unchanged; seeds 0-14, CPU queue `outputs/q_b13`, `configs/assoc.yaml`:
+- **G2N:** writer without pair products (`pair_features.writer_features=none`): $c_{write}$ is a
+  linear projection of $[\hat x;\hat v]$, where the conjunction is linearly readable (0.996).
+  Parameter count 179 819 vs G2 243 307 (the 1056 -> 64 projection becomes 128 -> 64); fewer
+  parameters, so a G2N gain cannot come from capacity.
+- **G2B:** G2 with an auxiliary pair-identity loss on $c_{write}$: a linear head (not part of the
+  model, not in the checkpoint) reads $c_{write}$ at the SEP of every stored pair and predicts
+  key x num_values + value; weight 0.1, fixed in advance (`assoc_recall.py --aux-bind 0.1`).
+  Model parameters as G2.
+
+Endpoints (B12 probe protocol unchanged, `experiments/probe_writer.py`; G2 and WK0 from the
+corrected B12 run): **primary**, recall probe from $m$, paired over seeds, G2N - G2 and G2B - G2.
+Secondary: bind@SEP $c_{write}$; model accuracy P8/G10 in distribution and held-out P2; each arm -
+WK0 (gap left to the oscillator writer); the diagnostic above on the new arms. 95% paired
+t-intervals, 15 seeds.
+- **Reading:** an arm's primary interval above 0 means G2's write path was limited by its
+  projection, and that arm narrows the gap. If an arm also lies within ±0.03 of WK0 on recall from
+  $m$, the oscillator writer's advantage on this task is reproduced without oscillators. If the
+  interval includes 0, that change does not help, and the B12 bind gap at $c_{write}$ is not the
+  cause of the recall gap. G2B tests the training signal, G2N the input of $W$; they are read
+  separately, not pooled.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
