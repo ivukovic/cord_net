@@ -232,3 +232,24 @@ def test_hybrid_state_reset_and_detach():
     assert r.gx[0].abs().sum() == 0 and (r.gx_ema[0] == 1).all() and (r.gx[1] == 5).all()
     assert detach_state(r).gv is not None
     assert initial_state(2, 4, 3).gx is None
+
+
+def test_writer_pair_features_touch_only_the_write_path():
+    """Spec B10: pair_features.writer_features changes the write-path projection only."""
+    import dataclasses
+
+    import pytest
+    from chordnet import load_config
+    from chordnet.model import ChordNet as _ChordNet
+    from chordnet.pair_features import pair_feature_dim
+
+    cfg = load_config("configs/assoc.yaml").model
+    n = cfg.oscillator.num_strings
+    amp = dataclasses.replace(cfg, pair_features=dataclasses.replace(cfg.pair_features, writer_features="amplitude"))
+    w = _ChordNet(amp, transport="osc_write")
+    assert w.pair_features.features == "amplitude" and w.gru_pair_features.features == "full"
+    assert w.pair_features.proj.in_features == pair_feature_dim(n, "amplitude")
+    q = _ChordNet(amp, transport="osc_read")
+    assert q.gru_pair_features.features == "amplitude" and q.pair_features.features == "full"
+    with pytest.raises(ValueError):
+        _ChordNet(amp)

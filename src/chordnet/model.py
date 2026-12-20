@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import torch
 from torch import nn
 
@@ -67,10 +69,15 @@ class ChordNet(nn.Module):
         if transport not in ("oscillator", "osc_osc"):
             self.cell = nn.GRUCell(cfg.embed_dim, 2 * osc.num_strings)
         self.normalizer = AmplitudeNormalizer(osc.amp_ema_momentum, osc.amp_eps)
-        # pair_features belongs to the main transport (oscillator in the hybrids)
-        self.pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
+        pf = cfg.pair_features
+        if pf.writer_features is not None and transport not in self.HYBRIDS:
+            raise ValueError("pair_features.writer_features needs a two-transport model")
+        writer_pf = pf if pf.writer_features is None else dataclasses.replace(pf, features=pf.writer_features)
+        # pair_features belongs to the main transport (oscillator in the hybrids); in the
+        # two-transport models the write-path transport uses writer_pf (spec B10)
+        self.pair_features = PairFeatures(osc.num_strings, pf if transport == "osc_read" else writer_pf)
         if transport in self.HYBRIDS:
-            self.gru_pair_features = PairFeatures(osc.num_strings, cfg.pair_features)
+            self.gru_pair_features = PairFeatures(osc.num_strings, writer_pf if transport == "osc_read" else pf)
         if transport == "gru_gru":
             self.cell2 = nn.GRUCell(cfg.embed_dim, 2 * osc.num_strings)
         if transport == "osc_osc":

@@ -136,6 +136,8 @@ class CouplingConfig:
 class PairFeaturesConfig:
     dim: int
     features: Literal["full", "amplitude", "phase", "none"]
+    # two-transport models only (spec B10): features of the write-path transport; None = features
+    writer_features: Literal["full", "amplitude", "phase", "none"] | None = None
 
     def __post_init__(self) -> None:
         if self.dim < 1:

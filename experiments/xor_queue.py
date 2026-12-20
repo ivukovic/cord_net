@@ -43,7 +43,9 @@ ARMS["O2"] = ["--model", "chordnet_osc_osc", *ARMS["A"][2:]]
 # WK0 / WW: arm W without coupling, or with learned omega (spec B7, B8)
 ARMS["WK0"] = [*ARMS["W"], "oscillator.kappa=0"]
 ARMS["WW"] = [("oscillator.learn_omega=true" if a == "oscillator.learn_omega=false" else a) for a in ARMS["W"]]
-ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0}  # A first: its runs are the longest
+# WKA: WK0 with amplitude-only pair features on the writer (spec B10)
+ARMS["WKA"] = [*ARMS["WK0"], "pair_features.writer_features=amplitude"]
+ORDER = {"A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

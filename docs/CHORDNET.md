@@ -2389,6 +2389,25 @@ threads, started when the B7/B8 queue is empty), evaluation and checkpoints as B
   includes 0: no evidence that it does. CI below 0: G2 is better on this task. If W does not win,
   no other task is chosen to find a win.
 
+**Pre-registration: Experiment B10, pair features of the oscillator writer (2026-12-20; owner:
+compute window until 10:00 on 2026-12-20, continue without asking; proposed by the external
+reviewer after B7/B8, run after B9).** Arm **WKA**: WK0 (oscillator writer without coupling, GRU-cell
+reader) with `pair_features.writer_features=amplitude`: the write-path pair features keep the
+amplitude terms $A_{ij} = \hat x_i \hat x_j$ and drop the phase terms
+$P_{ij} = \hat x_i \hat v_j - \hat x_j \hat v_i$; the reader's pair features stay `full`
+(new config field, used only by the two-transport models; every existing arm is bit-identical,
+checked on logits). 213 581 parameters (WK0 245 325; the difference is the smaller writer
+projection). Experiment B, `configs/assoc.yaml`, 3000 steps, seeds 0-14 paired with WK0 and G2,
+CPU queue of 8 processes with 4 threads, started when the B9 queue is empty. The reviewer proposed
+5 seeds as a screen; 15 fit in the window and are used.
+
+- **Primary endpoint:** WKA - WK0 at in-dist P8/G10, paired, 15 seeds, 95% t-interval.
+- **Secondary:** WKA - G2; both at P16/G10, P8/G50, held-out P2/G10 and P4/G10.
+- **Reading:** CI below 0: the phase terms carry part of the writer advantage. CI inside
+  [-0.03, +0.03]: amplitude terms suffice in distribution. Otherwise inconclusive. WKA above G2
+  says whether the advantage survives without phase terms. Fewer parameters in WKA are reported;
+  they cannot explain a gain of WKA, only possibly a loss.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
