@@ -58,7 +58,7 @@ Per token $t$:
 
 Stability is checked on the coupled system (frequency cap, spectral radius of the Euler-Cromer update).
 
-## Status (2026-12-16)
+## Status (2026-12-20)
 
 | Question | Finding |
 |---|---|
@@ -83,6 +83,12 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Training on long padding with a curriculum (B3c, 15 seeds) | Padding grows 8, 16, 32 during training; all seeds learn in both arms. The oscillator advantage is gone: gap 64 +0.069 [-0.052, +0.191], gap 128 (4x trained, primary) **-0.178 [-0.334, -0.021]**, oscillators above the GRU cell in 3/15. Oscillators fall to chance at 128 (0.53), GRU cell 0.71. A probe still reads the answer at every length in both arms; in the oscillator model from the memory, only weakly (0.59-0.74) from the oscillators. |
 | Transport without memory (B3d, 15 seeds) | Memory switched off, same curriculum. GRU cell: 15/15 seeds learn, same accuracy as with memory. Oscillators: 3/15 learn; gap 32 **-0.411 [-0.529, -0.293]** against the GRU cell, 0/15. In the seeds that fail, the first bit cannot be read from the oscillator state after 32 distractors. The oscillator pipeline works through the memory; the GRU cell does not need it. |
 | Associative recall 2 x 2, transport x memory (B4, 15 seeds) | With memory the oscillators still beat the GRU cell: P8 +0.093 [+0.073, +0.113] 15/15 (replicates +0.104). Without memory they fall far below it: P8 **-0.355 [-0.367, -0.342]**, 0/15, and miss even one stored pair (0.68). The GRU cell without memory matches itself with memory in distribution. The advantage is an interaction of the oscillator transport with the memory, not storage in the oscillators. |
+| Writer or reader? (B5-B6, two-transport hybrids, 15 seeds) | The oscillator transport is the better writer into $m$ and the worse reader. Oscillator writer + GRU reader vs two GRU cells: P8 +0.119, 15/15 (write effect +0.183, read effect -0.195). |
+| Does the writer need coupling, resonance, learned frequencies? (B7-B8) | No: coupling off ($\kappa=0$) stays within ±0.03 in distribution; learned frequencies add nothing measurable. |
+| Which pair features? (B10-B11, matched projection size) | Displacement products alone keep ~70% of the advantage. At equal size the phase terms add to it: half-and-half vs displacement-only +0.050 [+0.019, +0.082] 13/15; phase-only +0.045. Not a capacity effect. |
+| Second task (B9, temporal XOR) | Oscillator writer does not differ from two GRU cells (wide intervals). Advantage shown on one task only. |
+| What does the writer store? (B12, linear probes, 15 seeds per arm) | The key-value pair can be read from $m$ about twice as well with the oscillator writer: +0.262 [+0.229, +0.296] vs two GRU cells, 15/15. The writer's state holds the key x value conjunction in both arms (~1.0); the GRU loses part of it in the projection into the write vector (0.81 vs 0.97-0.99). Phase vs displacement-only on the probe: intervals include 0. Cost: the oscillator writer is 1.8-2.9x slower per token. |
+| Next (B13, running) | GRU writer with explicit bilinear key x value binding before the projection: does it close the gap? |
 
 ## Layout
 
