@@ -2602,6 +2602,12 @@ accuracy in the oscillator arms (r +0.48 to +0.74), weakly in G2 (+0.17). Not sh
 reads $m$ through the same linear directions, or why the GRU writer's projection loses the
 conjunction that its state holds.
 
+The external reviewer's analysis of B12 is kept as `docs/ChordNet_B12_Analysis_and_Next_Steps_v1.0.md`
+(received 2026-12-20). Its order: first a reproducibility audit of B12 without training (checkpoint
+hashes, dtype, threads, determinism; the accuracy check must close or the result is reported as a
+sensitivity analysis), then, with the owner's approval, a parameter-controlled test that separates
+the transport state from its projection into $c_{write}$.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
