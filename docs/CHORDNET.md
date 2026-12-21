@@ -3489,6 +3489,42 @@ basic retrieval?
   mark of order, so 0.5 is its ceiling there); value and age accuracy against the gap, including
   the untrained gap 32; the CNRM-0c cells.
 
+**Result, CNRM-1** (`outputs/cnrm0_c1*`, `outputs/c1_analysis.txt`; 24 tuning and 30 final runs,
+none failed). Rates: MT512 0.003, MR512 0.001. Mean of 15 seeds, value accuracy / age accuracy:
+
+| cell (gap 8 unless stated) | MT512 rotating | MR512 static |
+|---|---|---|
+| 8 pairs | 0.998 / 0.994 | 1.000 / 0.086 |
+| 16 pairs | 0.896 / 0.906 | 0.992 / 0.062 |
+| 32 pairs | 0.389 / 0.398 | 0.835 / 0.031 |
+| 16 pairs, gap 0 | 0.900 / 0.903 | 0.991 / 0.040 |
+| 16 pairs, gap 16 | 0.804 / 0.733 | 0.992 / 0.023 |
+| 16 pairs, gap 32 (untrained) | 0.185 / 0.000 | 0.991 / 0.000 |
+| 16 pairs, noisy query | 0.489 / 0.688 | 0.692 / 0.060 |
+| 16 pairs, similar keys | 0.802 / 0.834 | 0.907 / 0.062 |
+| 16 pairs, both | 0.518 / 0.498 | 0.599 / 0.062 |
+| overwritten key, 2 pairs | 0.502 / 0.954 | 0.502 / 0.030 |
+| overwritten key, 8 pairs | 0.504 / 0.742 | 0.501 / 0.078 |
+| absent keys | 0.904 | 0.914 |
+
+Primary: age accuracy at 16 pairs **MT512 - MR512 +0.844 [+0.836, +0.853], 15/15**; value accuracy
+at 16 pairs **-0.096 [-0.109, -0.082], 0/15**. The first condition holds, the second (no loss above
+0.03 in basic retrieval) does not: **not a success by the pre-registered rule.**
+
+Reading:
+- Rotation does put time into the record: the age of a pair is read at 0.91 where the static
+  record has none (0.06, the prior). This holds with a noisy query and with similar keys.
+- It costs retrieval as soon as the memory is loaded: nothing at 8 pairs (-0.002), 0.096 at 16,
+  0.446 at 32, and more as the gap grows (0.900 at gap 0, 0.804 at gap 16). The phase of a stored
+  value is turned by an amount the reader does not know, so less of the trace is usable for the
+  value.
+- It does not extrapolate in time: at the untrained gap 32 value accuracy falls to 0.185 and the
+  age to 0, where the static record is untouched by the gap (0.991).
+- Knowing when is not used for which: with a key written twice both arms answer the later value
+  half the time (0.50), although the rotating arm reports an age for the query (0.95 at 2 pairs).
+- By the reviewer's condition no damping is added to rescue this. The static record stays the
+  better memory for retrieval; time evolution in this simple form adds a time stamp at a price.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
