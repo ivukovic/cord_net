@@ -2921,6 +2921,13 @@ advantage lies between the candidate and the memory increment (same bind in the 
 pair information and more dimensions in $\Delta m$). The recall gain of the supervision does not
 carry into model accuracy or held-out P2 for WK0 (intervals include 0).
 
+The external reviewer's synthesis of B13-B21 is kept as
+`docs/ChordNet_B13-B21_Synthesis_and_Next_Phase_v1.0.md` (received 2026-12-21). Its proposal for the
+next phase, B22: functional generalisation of WK0, WK0B and G2B, with model accuracy on one held-out
+condition chosen before training as the primary endpoint (recommended: P16 at the trained gap;
+contrast WK0B - G2B, margin ±0.03). Not started; it waits for the owner's approval. Its point 7,
+that no speed conclusion follows, predates the timing in the next paragraph.
+
 **Code review and optimisation (2026-12-21, no experiment; owner: "review, optimise").** Changes,
 each checked against the code before it:
 - *Unchanged results, verified.* With $\kappa = 0$ the model no longer computes resonance and the
