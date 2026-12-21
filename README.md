@@ -58,7 +58,7 @@ Per token $t$:
 
 Stability is checked on the coupled system (frequency cap, spectral radius of the Euler-Cromer update).
 
-## Status (2026-12-20)
+## Status (2026-12-21)
 
 | Question | Finding |
 |---|---|
@@ -88,7 +88,9 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Which pair features? (B10-B11, matched projection size) | Displacement products alone keep ~70% of the advantage. At equal size the phase terms add to it: half-and-half vs displacement-only +0.050 [+0.019, +0.082] 13/15; phase-only +0.045. Not a capacity effect. |
 | Second task (B9, temporal XOR) | Oscillator writer does not differ from two GRU cells (wide intervals). Advantage shown on one task only. |
 | What does the writer store? (B12, linear probes, 15 seeds per arm) | The key-value pair can be read from $m$ about twice as well with the oscillator writer: +0.262 [+0.229, +0.296] vs two GRU cells, 15/15. The writer's state holds the key x value conjunction in both arms (~1.0); the GRU loses part of it in the projection into the write vector (0.81 vs 0.97-0.99). Phase vs displacement-only on the probe: intervals include 0. Cost: the oscillator writer is 1.8-2.9x slower per token with the substep loop; an opt-in closed-form integrator for the uncoupled bank (`oscillator.integrator=closed_form`) brings it to the speed of the GRU writer (56 vs 58 ms per step), same predictions on all trained checkpoints. |
-| Next (B13, running) | GRU writer with explicit bilinear key x value binding before the projection: does it close the gap? |
+| Can a GRU writer be taught the same? (B13-B21) | Mostly. A pair-identity loss on the write features at the separator recovers 87% of the recall-probe gap (B13); the same loss lifts the oscillator writer too, which stays ahead (+0.135, B21). Not explained by products, norm, gate timing or decorrelation (B13-B20); the difference is in the content of the write (B19). |
+| Does it show in what the model answers? (B22-B23, stored checkpoints) | The oscillator writer's lead over the supervised GRU writer is about 0.05 at the trained condition and under more pairs or a longer gap; primary contrast inconclusive against a 0.03 margin. Swapping the memory at the answer token lowers accuracy in every model: all use the memory, none relies on it alone. |
+| Against stand-alone models of equal size (B24, 15 seeds, learning rate tuned per model) | Better than a plain GRU in every cell (P16 +0.109 [+0.092, +0.125], 15/15). A causal Transformer is far ahead at the trained condition (0.984 against 0.687) and is the only model that answers unseen key-value pairs (0.94-0.98); with twice the trained pairs, beyond its trained positions, the two are level (-0.030 [-0.085, +0.026]). The Transformer is also faster. On this task ChordNet is a better recurrent model than a GRU, not a competitor to attention. |
 
 ## Layout
 

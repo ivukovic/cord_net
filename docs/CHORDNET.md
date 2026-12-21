@@ -3130,6 +3130,52 @@ variant and 153k-parameter baselines; there the Transformer learned in 1 of 3 se
   ms per step. Driver `outputs/b24_run.py` (48 tuning runs, then 45 or 60 final runs), analysis
   `outputs/b24_analysis.py`.
 
+**Result, B24** (`outputs/expB_assoc_b24*`, `outputs/b24/`, `outputs/b24_analysis.txt`; 48 tuning
+and 45 final runs, none failed; every checkpoint reproduces its stored P8/G10 accuracy exactly).
+Tuning (mean in-distribution P8/G10 over seeds 100-102, rates 0.0003 / 0.001 / 0.003 / 0.01): WK0
+0.289 / 0.497 / **0.686** / 0.531; BG 0.304 / 0.441 / **0.563** / 0.314; BGM 0.269 / 0.266 /
+**0.571** / 0.344; BT 0.261 / **0.848** / 0.199 / 0.117. WK0 stays at 0.003, so its stored B7 runs
+are used. The Transformer needs 0.001; at 0.003, the rate of every earlier run, it does not learn,
+which explains its failures in Experiment B. Model accuracy, mean of 15 seeds:
+
+| arm | parameters | P8/G10 | P16/G10 | P8/G50 | held-out P8/G10 | held-out P2/G10 |
+|---|---|---|---|---|---|---|
+| WK0 | 245 325 | 0.687 | 0.419 | 0.615 | 0.063 | 0.521 |
+| BG (GRU) | 246 523 | 0.557 | 0.310 | 0.556 | 0.004 | 0.240 |
+| BGM (GRU + memory) | 242 443 | 0.556 | 0.307 | 0.551 | 0.002 | 0.169 |
+| BT (Transformer) | 255 019 | 0.984 | 0.448 | 0.845 | 0.940 | 0.981 |
+
+Primary, P16/G10: **WK0 - BG +0.109 [+0.092, +0.125], 15/15: above** the stand-alone GRU.
+**WK0 - BT -0.030 [-0.085, +0.026], 6/15: inconclusive.** Secondary, WK0 - BT: P8/G10 **-0.297
+[-0.321, -0.273]**, P8/G50 -0.230 [-0.312, -0.148], held-out P8/G10 -0.877 [-0.920, -0.834],
+held-out P2/G10 -0.459 [-0.539, -0.379], each 0/15. WK0 - BG: P8/G10 +0.131 [+0.109, +0.152],
+P8/G50 +0.059 [+0.039, +0.079], held-out P2/G10 +0.282 [+0.189, +0.375]; WK0 - BGM the same within
+0.01 except held-out P2/G10 +0.353. All 15 Transformer seeds learn (P8/G10 0.91-1.00); its P16/G10
+ranges 0.24-0.55 over seeds.
+
+Cost. Training, ms per step, 4 threads, one process (pilot and B22): BG 22.4, BGM 38.2, BT 37.6,
+WK0 90 with the substep loop and 56 with `closed_form`. Inference at P8/G10, ms per batch of 64:
+BG 6.0, BGM 13.2, BT 14.7, WK0 52.5 (substep loop; `closed_form` not measured for inference).
+The B22 statement that the closed form "costs the same as a GRU writer" holds against the GRU cell
+inside the ChordNet pipeline (G2), not against these stand-alone models: WK0 trains 1.5x slower
+than the Transformer and 2.5x slower than the GRU even with the closed form.
+
+Reading (pre-registered cases):
+- Against the GRU the case is "above": WK0 beats a stand-alone GRU of the same size in every cell,
+  with or without the selective memory. The advantage of the oscillator writer is therefore not
+  an artefact of the ChordNet pipeline handicapping its GRU control.
+- Against the Transformer the primary contrast is inconclusive, and that is the weakest part of
+  the Transformer's result, as limit (1) anticipated: P16/G10 lies beyond its trained positions,
+  and it still matches WK0 there. At the trained condition it solves the task (0.984 against
+  0.687), it holds up at the longer gap, and it is the only model that answers unseen key-value
+  combinations (0.94-0.98, where every recurrent model is at or below chance for 8 pairs). It is
+  also faster to train and to run.
+- So: of the three pre-registered outcomes this is "above the GRU, not above the Transformer",
+  with the Transformer far ahead wherever its positions are trained. On this task ChordNet is not
+  competitive with an attention model of the same size; it is a better recurrent model than a
+  plain GRU. The write-path findings (B5-B23) stay valid in their frame. One synthetic task,
+  one model size.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
