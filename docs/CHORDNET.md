@@ -2906,6 +2906,21 @@ without supervision; otherwise inconclusive. Secondary: model accuracy P8/G10, h
 $c_{write}$ and $\Delta m$, WK0B - G2B. Higher bind without higher recall again separates
 decodability from functional memory.
 
+**Result, B21** (`outputs/expB_assoc_b21_WK0B_*`, `outputs/b21_analysis.txt`; 15 runs, none failed;
+accuracy check max deviation 0.0039). WK0B means: model acc 0.713, held-out P2 0.443, recall from
+$m$ 0.607, bind $\Delta m$ 0.854, rank $\Delta m$ 27.3 (WK0 0.689, 0.518, 0.508, 0.685, 24.4).
+Primary: **WK0B - WK0 recall from $m$ +0.099 [+0.072, +0.126], 15/15**, entirely above +0.03: the
+oscillator writer has headroom that the supervision uses. Secondary: model acc +0.024 [-0.010,
++0.058] (includes 0), held-out P2 -0.075 [-0.222, +0.071]; WK0B - G2B recall +0.135 [+0.097,
++0.172] 15/15, model acc +0.064 [+0.027, +0.101], with identical bind in candidate and $c_{write}$
+(0.966, 1.000) but higher bind (+0.081) and rank (+4.2) in $\Delta m$.
+
+Reading: with the same supervision the oscillator writer stays ahead of the GRU writer (recall
++0.135, accuracy +0.064), so G2B does not reach the oscillator writer's ceiling; the remaining
+advantage lies between the candidate and the memory increment (same bind in the candidate, more
+pair information and more dimensions in $\Delta m$). The recall gain of the supervision does not
+carry into model accuracy or held-out P2 for WK0 (intervals include 0).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
