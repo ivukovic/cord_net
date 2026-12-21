@@ -2848,6 +2848,25 @@ inside ±0.03 -> equivalent; otherwise inconclusive. Reading: a difference alrea
 -> content of the write path; similar candidate but different gated write -> gate modulation;
 difference only in $\Delta m$ -> interaction with the memory's state or bound.
 
+**Result, B19** (`outputs/b19/`, `outputs/b19_analysis.txt`). Bind at SEP (cand / gated write /
+$\Delta m$), effective rank of $\Delta m$, norm of $\Delta m$: WK0 0.791 / 0.704 / 0.685, 24.4, 1.12;
+G2 0.419 / 0.245 / 0.234, 14.7, 1.16; G2B 0.966 / 0.783 / 0.773, 23.0, 1.14. Primary: **WK0 - G2
+bind from $\Delta m$ +0.452 [+0.416, +0.487], 15/15**, entirely above +0.03: WK0's memory increment
+carries the pair identity far better. WK0 - G2 in the candidate already +0.372 [+0.338, +0.405], in
+the gated write +0.459 [+0.423, +0.495]. Across seeds bind from $\Delta m$ correlates with recall
+from $m$ (WK0 +0.69, G2 +0.55, G2B +0.36). G2B - WK0: bind from $\Delta m$ +0.087 [+0.045, +0.129].
+
+Reading: the difference is already in the candidate content (most of it), and G2's write gate
+removes further pair information (0.419 -> 0.245) where WK0's removes less (0.791 -> 0.704); the
+memory's bound adds nothing ($\Delta m$ ≈ gated write). WK0's increments are also higher-rank (24
+vs 15 dimensions in use) at equal norm: the oscillator writer spreads each pair over more memory
+dimensions. G2B's increments carry the pair identity even better than WK0's, yet its recall is
+lower (0.473 vs 0.508), so linear decodability of the write is necessary but not the whole story.
+Chain of the night (B13-B19): the oscillator writer's advantage on this task is a write-content
+effect: candidate content that keeps the key x value conjunction and spreads it over more memory
+dimensions; it can be largely reproduced in a GRU writer with a pair-identity loss at SEP (B13),
+not by removing products (B13), changing the gate schedule (B18) or the write gain (B17).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
