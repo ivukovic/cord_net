@@ -2818,6 +2818,16 @@ SEP as in the gap (0.193 vs 0.091), and G2 erases about 4x more at SEP (0.019 vs
 writes little in the gap (0.075). B18 (G2 with $c_{write} \times 2$) was conditional on B17
 supporting the norm hypothesis and is not run.
 
+**Pre-registration: Experiment B18, inference-time gate ablation (2026-12-21, no training; proposed
+after B17 and agreed by the reviewer; replaces the gain test).** `experiments/gate_ablation.py`
+sets a gate to 0 (logits $-\infty$ before the sigmoid, so before the memory update; candidate and
+other gates unchanged) at chosen tokens, then runs the B12 probe protocol. Arms, 15 seeds each:
+G2-gapW0, WK0-gapW0 (write gate 0 at the gap tokens $3P \ldots 3P+G-1$); G2-sepE0, WK0-sepE0
+(erase gate 0 at every SEP). Primary: $\Delta = $ (G2-gapW0 - G2) - (WK0-gapW0 - WK0), recall from
+$m$, paired over seeds: CI entirely above +0.03 -> removing gap writes helps G2 more than WK0; inside
+±0.03 -> no practical difference; otherwise inconclusive. Secondary: the same contrast for sepE0;
+model accuracy P8/G10. Held-out P2 is not measured by this protocol.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
