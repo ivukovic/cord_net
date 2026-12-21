@@ -2895,6 +2895,17 @@ The pair identity in $\Delta m$ rises a little (+0.094) without any gain in reca
 decorrelation of the write does not reproduce the oscillator writer's write content; at this
 weight it does not even reproduce its spread. Only the pair-identity loss at SEP (B13) has done so.
 
+**Pre-registration: Experiment B21, WK0 with SEP pair-identity supervision (2026-12-21; design by
+the external reviewer after B20, `ChordNet_B21_WK0_SEP_Supervision_v1.0` in the review chat).**
+Question: does the supervision that lifted G2 (B13) add to the oscillator writer, or does WK0
+already reach what it gives? Arm **WK0B**: WK0 plus the B13 auxiliary loss (linear 256-class head
+outside the model on $c_{write}$ at every SEP, weight 0.1); everything else as WK0. Seeds 0-14,
+queue `outputs/q_b21`. Primary: WK0B - WK0, recall probe from $m$: CI entirely above +0.03 -> the
+oscillator writer has headroom the supervision uses; inside ±0.03 -> WK0 already gets this benefit
+without supervision; otherwise inconclusive. Secondary: model accuracy P8/G10, held-out P2, bind
+$c_{write}$ and $\Delta m$, WK0B - G2B. Higher bind without higher recall again separates
+decodability from functional memory.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
