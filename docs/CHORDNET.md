@@ -2708,6 +2708,25 @@ Decision: CI inside ±0.03 -> position equivalent; CI entirely below -0.03 -> SE
 above +0.03 -> value position better; otherwise inconclusive. Secondary: G2V3 - G2V (same rule),
 bind@SEP $c_{write}$, model accuracy P8/G10, held-out P2, each arm - WK0.
 
+**Result, B14** (`outputs/expB_assoc_b14_*`, queue `outputs/q_b14`, probes `outputs/b14_probes`,
+analysis `outputs/b14_analysis.txt`; 30 runs, none failed; accuracy check max deviation 0.0078).
+Means, P8/G10 (model acc / held-out P2 / bind@SEP $c_{write}$ / recall from $m$): G2 0.572 / 0.284
+/ 0.808 / 0.246; G2B 0.649 / 0.443 / 1.000 / 0.473; **G2V 0.589 / 0.296 / 1.000 / 0.374**; G2V3
+0.588 / 0.289 / 0.999 / 0.303; WK0 0.689 / 0.518 / 0.976 / 0.508.
+
+Primary: **G2V - G2B recall from $m$ -0.099 [-0.139, -0.059], 1/15**: entirely below -0.03, so by
+the pre-registered rule SEP supervision is better. G2V - G2B model acc -0.060 [-0.091, -0.029],
+held-out P2 -0.147 [-0.283, -0.012]. Dose: G2V3 - G2V recall -0.070 [-0.104, -0.036] (below -0.03),
+model acc -0.001 [-0.022, +0.020]. G2V - G2: recall +0.128, 15/15, but model acc +0.017 [-0.015,
++0.050] and held-out P2 +0.012, both including 0.
+
+Reading: bind@SEP $c_{write}$ is 1.000 in G2V and 0.999 in G2V3, as in G2B, yet recall from $m$
+and model accuracy stay far lower. So a linearly perfect pair identity in $c_{write}$ at SEP is not
+enough: G2B's gain depends on supervising $c_{write}$ at the token where the pair is complete and
+the write follows (SEP), and on the dose. The bind@SEP $c_{write}$ probe therefore does not predict
+recall or accuracy across arms; recall from $m$ tracks accuracy better (G2V gains recall without a
+measurable accuracy gain). Open: whether SEP matters through the memory write gates at that token.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
