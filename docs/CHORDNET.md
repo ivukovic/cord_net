@@ -3382,6 +3382,33 @@ record have tolerance and separation at once, better than the real product memor
   0.53 clean in CNRM-0, so differences may be compressed there); each shift alone; the clean
   capacity cells against CNRM-0.
 
+**Result, CNRM-0b** (`outputs/cnrm0_c0b*`, `outputs/c0b_analysis.txt`; 36 tuning and 45 final runs,
+none failed). Rates: MR 0.001, MP 0.001, MA 0.003. Accuracy, mean of 15 seeds:
+
+| memory | 8 pairs: clean / noisy / similar / both | 16 pairs: clean / noisy / similar / both | absent |
+|---|---|---|---|
+| MR resonant | 0.764 / 0.480 / 0.711 / 0.492 | 0.444 / 0.264 / 0.467 / 0.318 | 0.642 |
+| MP real product | 0.721 / 0.627 / 0.366 / 0.351 | 0.465 / 0.401 / 0.251 / 0.238 | 0.590 |
+| MA attention | 1.000 / 0.999 / 1.000 / 0.883 | 1.000 / 0.998 / 1.000 / 0.812 | 0.364 |
+
+Primary, 16 pairs, noisy query and similar keys together: **MR - MP +0.080 [+0.076, +0.084],
+15/15**; the lower end is above +0.03: success by the reviewer's rule. At 8 pairs +0.140 [+0.133,
++0.148], 15/15. Each shift alone: similar keys MR - MP +0.344 (8 pairs) and +0.217 (16), 15/15;
+noisy query -0.147 and -0.137, 0/15. Clean: 8 pairs +0.043 [+0.031, +0.055], 16 pairs -0.021
+[-0.040, -0.002].
+
+Reading:
+- Trained on both, the resonant record gains tolerance to an imprecise cue (0.056 -> 0.480 at 8
+  pairs) and keeps most of its separation of similar keys (0.830 -> 0.711). The real product
+  memory does not learn to separate similar keys (0.362 -> 0.366). When both shifts occur
+  together the resonant record is ahead at 8 and at 16 pairs, in every seed.
+- The real product memory stays better on a noisy query alone. The two memories sit at different
+  points of a tolerance-separation trade-off; the phase code can move along it by training, the
+  real product did not.
+- The price of the broader training is small in the clean cells (MR 8 pairs 0.829 -> 0.764).
+- Attention, trained the same way, solves every cell but the combined one (0.81-0.88) and absent
+  keys (0.364); it keeps every pair, so it is not bounded to 64 state values.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
