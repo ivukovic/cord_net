@@ -118,6 +118,10 @@ def work(args) -> None:
     (q / "locks").mkdir(exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS=str(args.threads), MKL_NUM_THREADS=str(args.threads),
                PYTHONPATH=str(ROOT / "src"))
+    if args.device == "cpu":
+        # the optimizer's accelerator check opens a CUDA context even in a CPU run; many CPU workers
+        # at once then fail with "CUDA device busy or unavailable"
+        env["CUDA_VISIBLE_DEVICES"] = ""
     while (job := claim(q, args.arms)) is not None:
         for attempt in range(20):  # Windows can briefly lock a file that was just renamed
             try:
