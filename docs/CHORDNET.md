@@ -2776,6 +2776,25 @@ to the advantage; inside ±0.03 -> the specific learned $W$ is not needed; other
 As in B15, a same-seed transplant also changes the $c_{write}$ basis seen by the gates and
 candidate; the cosine measures how much.
 
+**Result, B16** (`outputs/b16/`, `outputs/b16_analysis.txt`). No-op control reproduces G2B exactly
+(all differences 0.000). Means (model acc / bind@SEP $c_{write}$ / recall from $m$): G2 0.572 /
+0.808 / 0.246; G2B 0.649 / 1.000 / 0.473; G2B<-G2-W 0.495 / 0.999 / 0.374; G2<-G2B-W 0.561 / 0.899
+/ 0.255. Primary: **G2B - G2B<-G2-W recall from $m$ +0.099 [+0.081, +0.117], 15/15**, entirely
+above +0.03: by the pre-registered rule G2B's learned $W$ contributes to the advantage. Model acc
++0.154 [+0.114, +0.193]. Reciprocal G2<-G2B-W - G2: recall +0.009 [+0.006, +0.013], bind
+$c_{write}$ +0.091, acc -0.011 [-0.023, +0.001]. $c_{write}$: G2B norm 22.7 native vs 12.7 with
+G2's $W$, cosine 0.46; G2 norm 10.6 vs 9.9, cosine 0.55.
+
+Reading: removing G2B's $W$ costs about 44% of G2B's recall gain over G2 (0.099 of 0.227), while
+bind@SEP $c_{write}$ stays 0.999, so the pair identity is still linearly present after G2's $W$
+(it comes from G2B's trained state and features); G2's $W$ applied to G2B's features gives a
+$c_{write}$ of half the norm. G2B's $W$ on G2's features raises bind (+0.091) but barely recall
+(+0.009). So the gain needs G2B's $W$ and G2B's upstream state together; neither part alone moves
+recall much. The cosine (0.46-0.55) shows a same-seed transplant changes $c_{write}$ a lot, so the
+memory's gates and candidate see a shifted input; the split between "W" and "basis shift" is not
+separated by this design. The $c_{write}$ norm (G2B 22.7 vs G2 10.6) is a candidate mechanism:
+larger write features saturate the write gate and candidate more.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
