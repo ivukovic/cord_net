@@ -3409,6 +3409,21 @@ Reading:
 - Attention, trained the same way, solves every cell but the combined one (0.81-0.88) and absent
   keys (0.364); it keeps every pair, so it is not bounded to 64 state values.
 
+**Pre-registration: CNRM-0c, capacity against state size (2026-12-21 night; proposed after CNRM-0b
+and adopted by the external reviewer).** Question: does the resonant record scale, or does it only
+code a few items well? Arms MR and MP with a state of 128, 256 and 512 real numbers (64, 128, 256
+resonators; `--state-dim`), trained and tuned exactly as CNRM-0b; the 64-value arms and the
+attention reference are the CNRM-0b runs. Seeds 0-14.
+- **Primary** (reviewer): the smallest state size at which MR reaches a mean accuracy of at least
+  0.95 at 16 pairs in the clean cell; "not reached" is a possible outcome.
+- **Secondary:** MR - MP at every size in the combined cell (noisy query and similar keys, 16
+  pairs), margin ±0.03; the size needed for 0.95 in the combined cell; the curves of accuracy
+  against state size for the four cells at 16 pairs and for 32 pairs.
+- **Equal budget, reported separately** (reviewer): attention keeps every pair, 16 x (64 + 64)
+  projected values for 16 pairs (a raw pair is 16 key values and one of 16 classes); a bounded
+  memory of 512 values is compared with it at 16 and 32 pairs as a description, not a test.
+- Seen before: CNRM-0b only (64 values: MR 0.444 clean and 0.318 combined at 16 pairs).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -57,10 +57,10 @@ def run_one(cfg, arm, seed, device, run_dir) -> dict:
     task = EpisodeTask(**{**cfg["task"], "train_pairs": tuple(cfg["task"]["train_pairs"])})
     tc = cfg["train"]
     set_seed(seed)
-    model = EpisodeModel(arm, task.key_dim, task.num_values).to(device)
+    model = EpisodeModel(arm, task.key_dim, task.num_values, cfg.get("state_dim", 64)).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     train_gen = torch.Generator().manual_seed(seed)
-    record = {"arm": arm, "seed": seed, "lr": tc["lr"], "params": sum(p.numel() for p in model.parameters()),
+    record = {"arm": arm, "seed": seed, "lr": tc["lr"], "state_dim": model.state_dim, "params": sum(p.numel() for p in model.parameters()),
               "write_path_params": model.write_path_parameters()}
     train_time = 0.0
     for step in range(1, tc["steps"] + 1):
@@ -97,6 +97,7 @@ def main() -> None:
     p.add_argument("--seeds", type=int, nargs="+", default=[0])
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--lr", type=float, default=None)
+    p.add_argument("--state-dim", type=int, default=None, help="real numbers in the memory state (default 64)")
     p.add_argument("--device", default="cpu")
     p.add_argument("--tag", default="")
     args = p.parse_args()
@@ -104,6 +105,8 @@ def main() -> None:
     for key, value in (("steps", args.steps), ("lr", args.lr)):
         if value is not None:
             cfg["train"][key] = value
+    if args.state_dim is not None:
+        cfg["state_dim"] = args.state_dim
     device = resolve_device(args.device)
     run_dir = make_run_dir(ROOT / "outputs", "cnrm0" + (f"_{args.tag}" if args.tag else ""))
     meta = run_metadata(device, "fp32", cfg["seed"])

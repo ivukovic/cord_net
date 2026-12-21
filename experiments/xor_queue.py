@@ -78,7 +78,11 @@ ARMS["PT"] = ["--model", "transformer", "--modes", "disabled"]
 # (SelectiveMemory), attention reference (spec §14 Phase 3.y; cnrm0.py only)
 ARMS.update({"MR": ["--arm", "resonant"], "MP": ["--arm", "product"], "MV": ["--arm", "vector"],
              "MG": ["--arm", "gated"], "MA": ["--arm", "attention"]})
-ORDER = {"MR": 0, "MP": 0, "MV": 0, "MG": 0, "MA": 0, "PC1": 0, "PC0": 0, "PG": 1, "PT": 1, "BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# MR128 ... MP512: resonant and product memory with a larger state (spec CNRM-0c)
+for _kind, _name in (("resonant", "MR"), ("product", "MP")):
+    for _size in (128, 256, 512):
+        ARMS[f"{_name}{_size}"] = ["--arm", _kind, "--state-dim", str(_size)]
+ORDER = {**{f"{n}{s}": 0 for n in ("MR", "MP") for s in (128, 256, 512)}, "MR": 0, "MP": 0, "MV": 0, "MG": 0, "MA": 0, "PC1": 0, "PC0": 0, "PG": 1, "PT": 1, "BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:

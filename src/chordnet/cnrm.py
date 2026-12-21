@@ -39,12 +39,15 @@ VECTOR_HIDDEN = 214  # gives the vector memory the write-path parameter count of
 
 
 class EpisodeModel(nn.Module):
-    def __init__(self, kind: str, key_dim: int, num_values: int):
+    def __init__(self, kind: str, key_dim: int, num_values: int, state_dim: int = STATE_DIM):
+        """state_dim: real numbers in the memory state (resonant: state_dim / 2 resonators); CNRM-0c varies it."""
         super().__init__()
         if kind not in KINDS:
             raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
-        self.kind = kind
-        d, s = EMBED_DIM, STATE_DIM
+        if state_dim % 2:
+            raise ValueError("state_dim must be even (a resonator holds two real numbers)")
+        self.kind, self.state_dim = kind, state_dim
+        d, s = EMBED_DIM, state_dim
         self.key_proj = nn.Linear(key_dim, d)
         self.value_embed = nn.Embedding(num_values, d)
         if kind == "resonant":
@@ -61,13 +64,15 @@ class EpisodeModel(nn.Module):
             self.memory = SelectiveMemory(d, MemoryConfig(dim=s, bound=2.0, write_scale=0.5, mode="full"))
         else:
             self.att_key = nn.Linear(d, d)
+            s = d  # the attention read is a mixture of value embeddings
         self.read_norm = nn.LayerNorm(s)
         self.head = nn.Sequential(nn.Linear(d + s, 128), nn.ReLU(), nn.Linear(128, num_values + 1))  # +1: "none"
 
     def read(self, k: torch.Tensor, v: torch.Tensor, q: torch.Tensor) -> torch.Tensor:
-        """k, v: (B, P, d) projected keys and value embeddings; q: (B, d). Returns the read vector (B, STATE_DIM)."""
+        """k, v: (B, P, d) projected keys and value embeddings; q: (B, d). Returns the read vector (B, state_dim)."""
         if self.kind == "resonant":
-            trace = (torch.polar(torch.ones_like(k[..., : STATE_DIM // 2]), self.phase(k))
+            theta = self.phase(k)
+            trace = (torch.polar(torch.ones_like(theta), theta)
                      * torch.complex(self.amp_re(v), self.amp_im(v))).sum(1)
             theta_q = self.phase(q)
             r = trace * torch.polar(torch.ones_like(theta_q), -theta_q)
@@ -77,7 +82,7 @@ class EpisodeModel(nn.Module):
         if self.kind == "vector":
             return self.code(torch.cat([k, v], dim=-1)).sum(1)
         if self.kind == "gated":
-            m = torch.zeros(k.shape[0], STATE_DIM, device=k.device)
+            m = torch.zeros(k.shape[0], self.state_dim, device=k.device)
             for p in range(k.shape[1]):
                 _, m = self.memory(self.write_in(torch.cat([k[:, p], v[:, p]], dim=-1)), m)
             read, _ = self.memory(q, m)  # read gate sees [q ; m]; the write of this call is discarded
