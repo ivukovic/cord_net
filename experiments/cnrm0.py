@@ -26,6 +26,16 @@ from chordnet.training import Timer, make_run_dir, peak_rss_bytes, resolve_devic
 
 def cells(ev: dict) -> dict[str, tuple[int, dict]]:
     """Evaluation cells: name -> (pairs, generator options). Queries are present unless stated."""
+    if "gaps" in ev:  # CNRM-1: every cell has a gap between the last write and the read
+        g, noise, sim = ev["gap"], ev["query_noise"][0], ev["similarity"]
+        out = {f"p{p}": (p, {"absent": 0.0, "gap": g}) for p in ev["pairs"]}
+        out.update({f"p16_gap{x}": (16, {"absent": 0.0, "gap": x}) for x in ev["gaps"]})
+        out["noise_p16"] = (16, {"absent": 0.0, "gap": g, "query_noise": noise})
+        out["similar_p16"] = (16, {"absent": 0.0, "gap": g, "similarity": sim})
+        out["noise_similar_p16"] = (16, {"absent": 0.0, "gap": g, "query_noise": noise, "similarity": sim})
+        out.update({f"update_p{p}": (p, {"absent": 0.0, "gap": g, "overwrite": True}) for p in ev["update_pairs"]})
+        out["absent_p8"] = (8, {"absent": 1.0, "gap": g})
+        return out
     out = {f"p{p}": (p, {"absent": 0.0}) for p in ev["pairs"]}
     for s in ev["query_noise"]:
         out[f"noise{s}_p8"] = (8, {"absent": 0.0, "query_noise": s})
@@ -42,22 +52,28 @@ def cells(ev: dict) -> dict[str, tuple[int, dict]]:
 
 
 @torch.no_grad()
-def evaluate(model, task, pairs, options, batches, batch_size, seed, device) -> float:
+def evaluate(model, task, pairs, options, batches, batch_size, seed, device) -> tuple[float, float | None]:
+    """Value accuracy, and age accuracy over the present queries (None without an age output)."""
     gen = torch.Generator().manual_seed(seed)
-    correct = 0
+    correct = age_correct = age_total = 0
     model.eval()
     for _ in range(batches):
-        keys, values, query, target = (t.to(device) for t in task.batch(batch_size, pairs, gen, **options))
-        correct += (model(keys, values, query).argmax(-1) == target).sum().item()
+        keys, values, query, target, age = (t.to(device) for t in task.batch(batch_size, pairs, gen, **options))
+        logits, age_logits = model(keys, values, query, options.get("gap", 0))
+        correct += (logits.argmax(-1) == target).sum().item()
+        if age_logits is not None:
+            present = age >= 0
+            age_correct += (age_logits.argmax(-1) == age)[present].sum().item()
+            age_total += present.sum().item()
     model.train()
-    return correct / (batches * batch_size)
+    return correct / (batches * batch_size), (age_correct / age_total if age_total else None)
 
 
 def run_one(cfg, arm, seed, device, run_dir) -> dict:
     task = EpisodeTask(**{**cfg["task"], "train_pairs": tuple(cfg["task"]["train_pairs"])})
     tc = cfg["train"]
     set_seed(seed)
-    model = EpisodeModel(arm, task.key_dim, task.num_values, cfg.get("state_dim", 64)).to(device)
+    model = EpisodeModel(arm, task.key_dim, task.num_values, cfg.get("state_dim", 64), cfg.get("age_classes")).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     train_gen = torch.Generator().manual_seed(seed)
     record = {"arm": arm, "seed": seed, "lr": tc["lr"], "state_dim": model.state_dim, "params": sum(p.numel() for p in model.parameters()),
@@ -65,10 +81,13 @@ def run_one(cfg, arm, seed, device, run_dir) -> dict:
     train_time = 0.0
     for step in range(1, tc["steps"] + 1):
         pairs = task.sample_train_pairs(train_gen)
-        keys, values, query, target = (t.to(device) for t in task.batch(tc["batch_size"], pairs, train_gen,
-                                                                               **task.sample_train_options(train_gen)))
+        options = task.sample_train_options(train_gen)
+        keys, values, query, target, age = (t.to(device) for t in task.batch(tc["batch_size"], pairs, train_gen, **options))
         with Timer(device) as timer:
-            loss = F.cross_entropy(model(keys, values, query), target)
+            logits, age_logits = model(keys, values, query, options.get("gap", 0))
+            loss = F.cross_entropy(logits, target)
+            if age_logits is not None and bool((age >= 0).any()):
+                loss = loss + F.cross_entropy(age_logits, age, ignore_index=-100)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), tc["grad_clip"])
@@ -78,12 +97,15 @@ def run_one(cfg, arm, seed, device, run_dir) -> dict:
             record.update(status="failed", reason=f"non-finite loss at step {step}")
             return record
         if step % tc["eval_every"] == 0 and step != tc["steps"]:
-            acc = evaluate(model, task, 8, {"absent": 0.0}, 2, tc["batch_size"], 10_000 + seed, device)
+            acc, _ = evaluate(model, task, 8, {"absent": 0.0}, 2, tc["batch_size"], 10_000 + seed, device)
             print(json.dumps({"arm": arm, "seed": seed, "step": step, "train_loss": loss.item(), "p8": acc}), flush=True)
     with Timer(device) as eval_timer:
-        final = {name: evaluate(model, task, pairs, options, tc["eval_batches"], tc["batch_size"],
-                                20_000 + seed + 1000 * i, device)
-                 for i, (name, (pairs, options)) in enumerate(cells(cfg["eval"]).items())}
+        final = {}
+        for i, (name, (pairs, options)) in enumerate(cells(cfg["eval"]).items()):
+            final[name], age_acc = evaluate(model, task, pairs, options, tc["eval_batches"], tc["batch_size"],
+                                            20_000 + seed + 1000 * i, device)
+            if age_acc is not None:
+                final[f"age/{name}"] = age_acc
     torch.save(model.state_dict(), run_dir / f"{arm}_seed{seed}.pt")
     record.update(status="ok", final_eval=final, chance=1.0 / (task.num_values + 1), train_seconds=train_time,
                   train_steps=tc["steps"], eval_seconds=eval_timer.elapsed, peak_rss_bytes=peak_rss_bytes())

@@ -11,6 +11,9 @@ Memories (state of STATE_DIM real numbers, except the reference):
                z = sum_p exp(i theta(k_p)) * u(v_p). Reading demodulates with the query's phases,
                r = z * exp(-i theta(q)): the matching pair adds up in phase, the others arrive with
                unrelated phases. No time evolution (that is CNRM-1).
+    rotating   the resonant trace with time evolution (CNRM-1): resonator n turns at a learned
+               frequency omega_n, so a pair written "age" steps before the read arrives as
+               exp(i theta(k)) u(v) exp(i omega age). Rotation only, no damping.
     product    real-valued counterpart of the resonant trace: m = sum_p a(k_p) * b(v_p), read as
                m * a(q), a and b linear. Multiplicative binding without phases: separates "a
                resonant (phase) record helps" from "any multiplicative binding helps".
@@ -32,15 +35,17 @@ from torch import nn
 from chordnet.config import MemoryConfig
 from chordnet.memory import SelectiveMemory
 
-KINDS = ("resonant", "product", "vector", "gated", "attention")
+KINDS = ("resonant", "rotating", "product", "vector", "gated", "attention")
 STATE_DIM = 64
 EMBED_DIM = 64
 VECTOR_HIDDEN = 214  # gives the vector memory the write-path parameter count of the gated memory
 
 
 class EpisodeModel(nn.Module):
-    def __init__(self, kind: str, key_dim: int, num_values: int, state_dim: int = STATE_DIM):
-        """state_dim: real numbers in the memory state (resonant: state_dim / 2 resonators); CNRM-0c varies it."""
+    def __init__(self, kind: str, key_dim: int, num_values: int, state_dim: int = STATE_DIM,
+                 age_classes: int | None = None):
+        """state_dim: real numbers in the memory state (resonant: state_dim / 2 resonators); CNRM-0c varies it.
+        age_classes: with a number, a second output predicts how many steps ago the queried pair was written (CNRM-1)."""
         super().__init__()
         if kind not in KINDS:
             raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
@@ -50,7 +55,9 @@ class EpisodeModel(nn.Module):
         d, s = EMBED_DIM, state_dim
         self.key_proj = nn.Linear(key_dim, d)
         self.value_embed = nn.Embedding(num_values, d)
-        if kind == "resonant":
+        if kind in ("resonant", "rotating"):
+            if kind == "rotating":  # one write = one time step; periods from about 2 to 300 steps at the start
+                self.omega = nn.Parameter(torch.logspace(math.log10(0.02), math.log10(3.0), s // 2))
             self.phase = nn.Linear(d, s // 2)
             self.amp_re = nn.Linear(d, s // 2)
             self.amp_im = nn.Linear(d, s // 2)
@@ -66,12 +73,19 @@ class EpisodeModel(nn.Module):
             self.att_key = nn.Linear(d, d)
             s = d  # the attention read is a mixture of value embeddings
         self.read_norm = nn.LayerNorm(s)
-        self.head = nn.Sequential(nn.Linear(d + s, 128), nn.ReLU(), nn.Linear(128, num_values + 1))  # +1: "none"
+        self.trunk = nn.Sequential(nn.Linear(d + s, 128), nn.ReLU())
+        self.head = nn.Linear(128, num_values + 1)  # +1: "none"
+        self.age_head = nn.Linear(128, age_classes) if age_classes else None
 
-    def read(self, k: torch.Tensor, v: torch.Tensor, q: torch.Tensor) -> torch.Tensor:
-        """k, v: (B, P, d) projected keys and value embeddings; q: (B, d). Returns the read vector (B, state_dim)."""
-        if self.kind == "resonant":
+    def read(self, k: torch.Tensor, v: torch.Tensor, q: torch.Tensor, gap: int = 0) -> torch.Tensor:
+        """k, v: (B, P, d) projected keys and value embeddings; q: (B, d); gap: steps between the last
+        write and the read. Returns the read vector (B, state_dim)."""
+        if self.kind in ("resonant", "rotating"):
             theta = self.phase(k)
+            if self.kind == "rotating":  # pair p of P was written gap + P - p steps before the read
+                pairs = k.shape[1]
+                age = gap + pairs - torch.arange(pairs, device=k.device, dtype=theta.dtype)
+                theta = theta + self.omega * age[:, None]
             trace = (torch.polar(torch.ones_like(theta), theta)
                      * torch.complex(self.amp_re(v), self.amp_im(v))).sum(1)
             theta_q = self.phase(q)
@@ -90,14 +104,17 @@ class EpisodeModel(nn.Module):
         scores = (self.att_key(k) @ self.att_key(q).unsqueeze(-1)).squeeze(-1) / math.sqrt(EMBED_DIM)
         return (F.softmax(scores, dim=1).unsqueeze(-1) * v).sum(1)
 
-    def forward(self, keys: torch.Tensor, values: torch.Tensor, query: torch.Tensor) -> torch.Tensor:
-        """keys (B, P, key_dim), values (B, P) int64, query (B, key_dim) -> logits (B, num_values + 1)."""
+    def forward(self, keys: torch.Tensor, values: torch.Tensor, query: torch.Tensor, gap: int = 0
+                ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """keys (B, P, key_dim), values (B, P) int64, query (B, key_dim) -> value logits (B, num_values + 1)
+        and age logits (B, age_classes) or None."""
         q = self.key_proj(query)
-        read = self.read(self.key_proj(keys), self.value_embed(values), q)
-        return self.head(torch.cat([q, self.read_norm(read)], dim=-1))
+        read = self.read(self.key_proj(keys), self.value_embed(values), q, gap)
+        h = self.trunk(torch.cat([q, self.read_norm(read)], dim=-1))
+        return self.head(h), None if self.age_head is None else self.age_head(h)
 
     def write_path_parameters(self) -> int:
-        shared = ("key_proj", "value_embed", "read_norm", "head")
+        shared = ("key_proj", "value_embed", "read_norm", "trunk", "head", "age_head")
         return sum(p.numel() for n, p in self.named_parameters() if n.split(".")[0] not in shared)
 
 
@@ -114,6 +131,10 @@ class EpisodeTask:
     train_query_noise: float = 0.0
     train_similarity: float | None = None
     train_shift_prob: float = 0.5
+    # CNRM-1: the read comes 0..train_gap_max steps after the last write (one gap per batch), and with
+    # probability train_overwrite_prob the queried key was written twice (the later value is the answer)
+    train_gap_max: int = 0
+    train_overwrite_prob: float = 0.0
 
     @property
     def none_class(self) -> int:
@@ -133,12 +154,23 @@ class EpisodeTask:
             out["query_noise"] = self.train_query_noise
         if self.train_similarity is not None and float(torch.rand((), generator=generator)) < self.train_shift_prob:
             out["similarity"] = self.train_similarity
+        if self.train_gap_max:
+            out["gap"] = int(torch.randint(0, self.train_gap_max + 1, (1,), generator=generator))
+        if self.train_overwrite_prob and float(torch.rand((), generator=generator)) < self.train_overwrite_prob:
+            out["overwrite"] = True
         return out
 
     def batch(self, n: int, pairs: int, generator: torch.Generator, *, absent: float | None = None,
-              query_noise: float = 0.0, similarity: float | None = None, position: int | None = None
-              ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return keys (n, P, key_dim), values (n, P), query (n, key_dim), target (n,).
+              query_noise: float = 0.0, similarity: float | None = None, position: int | None = None,
+              gap: int = 0, overwrite: bool = False
+              ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return keys (n, P, key_dim), values (n, P), query (n, key_dim), target (n,), age (n,).
+
+        age: class gap + P - 1 - j, the steps between the write of the queried pair and the read, minus
+        one; -100 (ignored by the loss) for an absent key.
+        gap: steps between the last write and the read (only enters the age).
+        overwrite: the queried key was also written earlier with another value; the later one is the answer
+        (needs P >= 2; ignored for P = 1).
 
         absent: share of queries with a key that was not written (default: absent_prob).
         query_noise: std of the noise added to the query key (norm of the noise relative to the unit key).
@@ -146,7 +178,11 @@ class EpisodeTask:
         position: index of the queried pair in writing order (0 = oldest; default: random).
         """
         rows = torch.arange(n)
-        j = torch.randint(0, pairs, (n,), generator=generator) if position is None else torch.full((n,), position % pairs)
+        overwrite = overwrite and pairs >= 2
+        if overwrite:
+            j = torch.randint(1, pairs, (n,), generator=generator)
+        else:
+            j = torch.randint(0, pairs, (n,), generator=generator) if position is None else torch.full((n,), position % pairs)
         keys = self._unit((n, pairs), generator)
         if similarity is not None:
             base = keys[rows, j]
@@ -154,10 +190,15 @@ class EpisodeTask:
             keys = similarity * base[:, None] + math.sqrt(1 - similarity**2) * ortho  # exact cosine to the base
             keys[rows, j] = base
         values = torch.randint(0, self.num_values, (n, pairs), generator=generator)
+        if overwrite:  # an earlier pair gets the queried key and a different value
+            first = (torch.rand(n, generator=generator) * j).long()
+            keys[rows, first] = keys[rows, j]
+            values[rows, first] = (values[rows, j] + torch.randint(1, self.num_values, (n,), generator=generator)) % self.num_values
         query, target = keys[rows, j].clone(), values[rows, j].clone()
         if query_noise:
             noise = torch.randn(n, self.key_dim, generator=generator) / math.sqrt(self.key_dim)
             query = F.normalize(query + query_noise * noise, dim=-1)
         gone = torch.rand(n, generator=generator) < (self.absent_prob if absent is None else absent)
         fresh = self._unit((n,), generator)
-        return keys, values, torch.where(gone[:, None], fresh, query), torch.where(gone, self.none_class, target)
+        age = torch.where(gone, -100, gap + pairs - 1 - j)
+        return keys, values, torch.where(gone[:, None], fresh, query), torch.where(gone, self.none_class, target), age

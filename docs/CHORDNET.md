@@ -3462,6 +3462,33 @@ Reading:
   fixed-size state, superposition without addresses, and no growth with the number of pairs.
 - Cost: MR training time grows about linearly with the state (15 -> 178 ms per step in the queue).
 
+**Pre-registration: CNRM-1, time evolution of the record (2026-12-22 night; design by the external
+reviewer after CNRM-0c).** A static superposition has no time: the order of writing leaves no mark
+(CNRM-0: oldest = newest). Question: does letting the resonators turn after a write add a function
+(when a pair was written, which of two values under one key is the later one) without costing the
+basic retrieval?
+- **Arms**, 512 state values (256 resonators), seeds 0-14: **MR512 static** (control) and **MT512
+  rotating**: resonator $n$ turns at a learned frequency $\omega_n$ (start: log-spaced 0.02-3.0 rad
+  per step, one write = one step), so a pair written $a$ steps before the read arrives as
+  $e^{i\theta(k)} u(v) e^{i\omega a}$. Rotation only: no damping, no further mechanism (reviewer).
+- **Episodes** (`configs/cnrm1.yaml`): as CNRM-0b, and the read comes 0-16 steps after the last
+  write (one gap per batch); in a quarter of the batches the queried key was written twice with
+  different values and the later one is the answer. Both arms have a second output that predicts
+  the age of the queried pair (steps since its write, 64 classes; trained on present queries).
+- **Cells** at gap 8 unless stated: 8, 16, 32 pairs; 16 pairs at gap 0, 16, 32 (32 is above the
+  trained range); 16 pairs with a noisy query, similar keys, both; overwritten key at 2 and 8
+  pairs; absent keys. Each cell gives value accuracy and age accuracy.
+- Learning rate per arm on seeds 100-102 by value accuracy at 16 pairs.
+- **Primary:** age accuracy at 16 pairs, **MT512 - MR512**; success (reviewer's rule): the lower
+  end of the 95% interval above +0.03, and value accuracy at 16 pairs not lower by more than 0.03
+  (its interval above -0.03). The reviewer named "retrieval after different time gaps" as the
+  primary task; the static record does not depend on the gap at all, so the gain of rotation can
+  only show in what depends on time: the age, and the overwritten key (secondary). If it fails, no
+  damping is added to rescue it (reviewer).
+- **Secondary:** value accuracy with an overwritten key (a static sum holds both values with no
+  mark of order, so 0.5 is its ceiling there); value and age accuracy against the gap, including
+  the untrained gap 32; the CNRM-0c cells.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

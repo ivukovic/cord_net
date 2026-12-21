@@ -16,16 +16,17 @@ def _gen(seed=0):
 def test_models_run_and_train(kind):
     torch.manual_seed(0)
     model = EpisodeModel(kind, TASK.key_dim, TASK.num_values)
-    keys, values, query, target = TASK.batch(8, 5, _gen())
-    logits = model(keys, values, query)
+    keys, values, query, target, _ = TASK.batch(8, 5, _gen())
+    logits, age_logits = model(keys, values, query)
+    assert age_logits is None
     assert logits.shape == (8, TASK.num_values + 1) and bool(torch.isfinite(logits).all())
     torch.nn.functional.cross_entropy(logits, target).backward()
     assert all(p.grad is not None for p in model.parameters())
 
 
 def test_bounded_memories_have_the_same_state_size():
-    keys, values, query, _ = TASK.batch(4, 7, _gen())
-    for kind in ("resonant", "product", "vector", "gated"):
+    keys, values, query, _, _ = TASK.batch(4, 7, _gen())
+    for kind in ("resonant", "rotating", "product", "vector", "gated"):
         torch.manual_seed(0)
         model = EpisodeModel(kind, TASK.key_dim, TASK.num_values)
         read = model.read(model.key_proj(keys), model.value_embed(values), model.key_proj(query))
@@ -37,7 +38,7 @@ def test_bounded_memories_have_the_same_state_size():
 def test_resonant_read_returns_the_stored_amplitude_and_superposes():
     torch.manual_seed(0)
     model = EpisodeModel("resonant", TASK.key_dim, TASK.num_values)
-    keys, values, _, _ = TASK.batch(4, 3, _gen(), absent=0.0)
+    keys, values, _, _, _ = TASK.batch(4, 3, _gen(), absent=0.0)
     k, v = model.key_proj(keys), model.value_embed(values)
     stored = torch.cat([model.amp_re(v), model.amp_im(v)], dim=-1)  # (4, 3, 64): what each pair wrote
     alone = model.read(k[:, :1], v[:, :1], k[:, 0])  # one pair, read with its own key
@@ -50,20 +51,50 @@ def test_resonant_read_returns_the_stored_amplitude_and_superposes():
 
 
 def test_episode_options():
-    keys, values, query, target = TASK.batch(500, 8, _gen(), absent=0.0)
+    keys, values, query, target, _ = TASK.batch(500, 8, _gen(), absent=0.0)
     torch.testing.assert_close(keys.norm(dim=-1), torch.ones(500, 8), atol=1e-5, rtol=0)
     hit = (keys * query[:, None]).sum(-1) > 1 - 1e-5  # the query is one of the stored keys
     assert bool((hit.sum(1) == 1).all()) and bool((values[hit] == target).all())
-    _, _, _, t = TASK.batch(500, 8, _gen(), absent=1.0)
-    assert bool((t == TASK.none_class).all())
-    keys, _, query, _ = TASK.batch(500, 8, _gen(), absent=0.0, similarity=0.7)
+    _, _, _, t, age = TASK.batch(500, 8, _gen(), absent=1.0)
+    assert bool((t == TASK.none_class).all()) and bool((age == -100).all())
+    keys, _, query, _, _ = TASK.batch(500, 8, _gen(), absent=0.0, similarity=0.7)
     cos = (keys * query[:, None]).sum(-1)
     assert bool((((cos - 0.7).abs() < 1e-4) | (cos > 1 - 1e-5)).all())
-    keys, _, query, _ = TASK.batch(2000, 8, _gen(), absent=0.0, query_noise=1.0)
+    keys, _, query, _, _ = TASK.batch(2000, 8, _gen(), absent=0.0, query_noise=1.0)
     best = (keys * query[:, None]).sum(-1).max(1).values
     assert abs(best.mean().item() - 1 / math.sqrt(2)) < 0.05  # cosine to the true key about 1 / sqrt(1 + noise^2)
-    keys, values, query, target = TASK.batch(50, 16, _gen(), absent=0.0, position=0)
+    keys, values, query, target, age = TASK.batch(50, 16, _gen(), absent=0.0, position=0, gap=3)
     torch.testing.assert_close(query, keys[:, 0])
-    assert bool((target == values[:, 0]).all())
-    keys, _, query, _ = TASK.batch(50, 16, _gen(), absent=0.0, position=-1)
+    assert bool((target == values[:, 0]).all()) and bool((age == 3 + 15).all())  # oldest of 16, read 3 steps later
+    keys, _, query, _, age = TASK.batch(50, 16, _gen(), absent=0.0, position=-1)
     torch.testing.assert_close(query, keys[:, -1])
+    assert bool((age == 0).all())
+
+
+def test_overwritten_key_answers_with_the_later_value():
+    keys, values, query, target, age = TASK.batch(300, 8, _gen(), absent=0.0, overwrite=True)
+    hit = (keys * query[:, None]).sum(-1) > 1 - 1e-5
+    assert bool((hit.sum(1) == 2).all())  # the queried key was written twice
+    later = 7 - hit.flip(1).int().argmax(1)
+    rows = torch.arange(300)
+    assert bool((values[rows, later] == target).all()) and bool((age == 7 - later).all())
+    earlier = hit.int().argmax(1)
+    assert bool((values[rows, earlier] != target).all())
+
+
+def test_rotation_with_zero_frequency_is_the_static_trace_and_age_shifts_phase():
+    torch.manual_seed(0)
+    static = EpisodeModel("resonant", 16, 16, 64, age_classes=32)
+    moving = EpisodeModel("rotating", 16, 16, 64, age_classes=32)
+    moving.load_state_dict(static.state_dict(), strict=False)
+    keys, values, query, _, _ = TASK.batch(4, 5, _gen(), absent=0.0)
+    with torch.no_grad():
+        k, v, q = static.key_proj(keys), static.value_embed(values), static.key_proj(query)
+        moving.omega.zero_()
+        torch.testing.assert_close(moving.read(k, v, q, gap=7), static.read(k, v, q), atol=1e-5, rtol=1e-5)
+        moving.omega.fill_(0.1)  # one pair, read with its key: the stored amplitude turned by omega * age
+        r = moving.read(k[:, :1], v[:, :1], k[:, 0], gap=4)
+        u = torch.complex(static.amp_re(v[:, 0]), static.amp_im(v[:, 0])) * torch.polar(torch.tensor(1.0), torch.tensor(0.1 * 5))
+        torch.testing.assert_close(r, torch.cat([u.real, u.imag], dim=-1), atol=1e-5, rtol=1e-5)
+    logits, age_logits = moving(keys, values, query, gap=2)
+    assert age_logits.shape == (4, 32)
