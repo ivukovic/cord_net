@@ -2764,6 +2764,18 @@ gain lies upstream of the gates (in $c_{write}$ and candidate/read path), not in
 accuracy is more sensitive to the swap than recall (-0.202), so the decoder relies on the exact
 gates.
 
+**Pre-registration: Experiment B16, writer projection transplant (2026-12-21, no training; design
+by the external reviewer after B15, `ChordNet_B16_Write_Projection_Transplant_v1.0` in the review
+chat).** Same-seed transplant of the writer projection $W$ only (`pair_features.proj.*`, which in
+`gru_gru` feeds only the memory; `experiments/gate_transplant.py --part writer_proj`): arms
+**G2B<-G2-W** and reciprocal **G2<-G2B-W**, 15 paired seeds; **no-op control** G2B<-G2B-W (same
+checkpoint as donor) must reproduce G2B exactly. Secondary: mean norm of $c_{write}$ and cosine
+between native and transplanted $c_{write}$ (`outputs/b16_cwrite.py`), model accuracy.
+Primary: G2B native - G2B<-G2-W, recall from $m$: CI entirely above +0.03 -> G2B's $W$ contributes
+to the advantage; inside ±0.03 -> the specific learned $W$ is not needed; otherwise inconclusive.
+As in B15, a same-seed transplant also changes the $c_{write}$ basis seen by the gates and
+candidate; the cosine measures how much.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -1,7 +1,8 @@
-"""Memory write/erase gate transplant between trained checkpoints, no training (spec B15).
+﻿"""Transplant of trained parameters between checkpoints, no training (specs B15, B16).
 
-Loads each recipient run, replaces memory.write_gate.* and memory.erase_gate.* by those of a donor
-run, then runs the B12 probe protocol (experiments/probe_writer.py) on the patched model.
+Loads each recipient run, replaces one part by a donor run's (--part gates: memory.write_gate.* and
+memory.erase_gate.*, B15; --part writer_proj: the writer projection pair_features.proj.*, B16), then
+runs the B12 probe protocol (experiments/probe_writer.py) on the patched model.
 
 Donor of seed s: the run of --donor-runs with seed s (--donor-shift 0), or with seed
 (s + shift) mod 15 (--donor-shift k: same arm, other seed; the basis-mismatch control).
@@ -25,7 +26,8 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from probe_writer import probe_run  # noqa: E402
 
-GATES = ("memory.write_gate.", "memory.erase_gate.")
+PARTS = {"gates": ("memory.write_gate.", "memory.erase_gate."),  # spec B15
+         "writer_proj": ("pair_features.proj.",)}  # the writer's projection W in gru_gru (spec B16)
 
 
 def main() -> None:
@@ -33,6 +35,7 @@ def main() -> None:
     p.add_argument("--runs", required=True)
     p.add_argument("--donor-runs", required=True)
     p.add_argument("--donor-shift", type=int, default=0)
+    p.add_argument("--part", default="gates", choices=tuple(PARTS))
     p.add_argument("--arm", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--pairs", type=int, default=8)
@@ -49,8 +52,8 @@ def main() -> None:
     def patch(state, seed):
         donor_dir = donors[(seed + args.donor_shift) % len(donors)]
         donor = torch.load(next(donor_dir.glob("*.pt")), map_location="cpu")
-        keys = [k for k in state if k.startswith(GATES)]
-        assert len(keys) == 4, keys  # weight and bias of both gates
+        keys = [k for k in state if k.startswith(PARTS[args.part])]
+        assert len(keys) == 2 * len(PARTS[args.part]), keys  # weight and bias of each module
         for k in keys:
             state[k] = donor[k].clone()
         return state
