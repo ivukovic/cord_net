@@ -3052,6 +3052,40 @@ the previous example of the batch (a fixed derangement, the same for every arm);
   that sees the whole sequence and can carry pairs in its own state. A smoke test on G2N seed 0
   (not a B23 arm) gave P16/G10 intact 0.323, shuffle 0.223, zero 0.259.
 
+**Result, B23** (`outputs/b23/`, `outputs/b23_analysis.txt`; 60 checkpoints). Intact accuracy equals
+the B22 value in every checkpoint and cell (max deviation 0.0000). Model accuracy, mean of 15 seeds
+(intact / shuffle / zero; under shuffle, share of answers that are the donor's value for the key):
+
+| arm | P16/G10 | follows donor | P8/G50 | P8/G10 |
+|---|---|---|---|---|
+| WK0 | 0.419 / 0.206 / 0.256 | 0.204 | 0.615 / 0.256 / 0.332 | 0.687 / 0.237 / 0.381 |
+| WK0B | 0.435 / 0.151 / 0.194 | 0.275 | 0.630 / 0.176 / 0.233 | 0.707 / 0.160 / 0.271 |
+| G2B | 0.388 / 0.201 / 0.250 | 0.184 | 0.577 / 0.248 / 0.323 | 0.649 / 0.235 / 0.377 |
+| G2 | 0.340 / 0.233 / 0.275 | 0.132 | 0.549 / 0.277 / 0.412 | 0.575 / 0.276 / 0.434 |
+
+Drop under shuffle at P16/G10: WK0 0.213, WK0B 0.284, G2B 0.187, G2 0.107, each 15/15. Primary:
+**$\Delta = D_{WK0B} - D_{WK0}$ = +0.071 [+0.045, +0.098], 14/15**, entirely above +0.03: by the
+pre-registered rule WK0B depends on its own memory more than WK0. The same in the other cells
+(P8/G50 +0.095 [+0.070, +0.120]; P8/G10 +0.097 [+0.061, +0.133]) and under zero (+0.079 [+0.054,
++0.104]). Secondary at P16/G10: $D_{WK0B} - D_{G2B}$ +0.097 [+0.067, +0.126], 15/15; $D_{WK0} -
+D_{G2B}$ +0.025 [-0.008, +0.059]; $D_{G2B} - D_{G2}$ +0.080 [+0.056, +0.105]. Follows donor:
+WK0B - WK0 +0.072 [+0.056, +0.087], WK0B - G2B +0.092 [+0.073, +0.110], both 15/15.
+
+Reading:
+- Every arm uses the memory's own content: accuracy falls in all 60 checkpoints when the memory is
+  swapped, and the model then often gives the donor's value.
+- No arm depends on the memory alone. With a foreign memory, accuracy stays at 0.15-0.28, well
+  above chance (0.0625): the reader, a GRU cell that sees the whole sequence, carries part of the
+  pairs in its own state. In G2 this route gives 0.233 of its 0.340 at P16/G10.
+- The SEP supervision moves the solution into the memory, without making it better: WK0B is 0.017
+  above WK0 intact and 0.055 [0.039, 0.070] *below* it with a foreign memory, 0/15. The same holds
+  against G2B. So B21's larger recall probe is used by the reader, and the reader's own route
+  shrinks by about as much; that is why model accuracy barely moves (B21, B22).
+- Without supervision, the oscillator writer does not make the model depend on memory more than
+  the supervised GRU writer does ($D_{WK0} - D_{G2B}$ includes 0), although it is more accurate.
+- Limits: one task; the swap at the last token is a strong intervention; a larger drop means more
+  dependence on the memory, not a better memory.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
