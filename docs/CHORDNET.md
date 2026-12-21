@@ -2954,6 +2954,38 @@ each checked against the code before it:
   `closed_form` is not seed-paired with the stored runs. Default stays `substeps`. Statistical
   equivalence of the two integrators over 15 seeds has not been tested.
 
+**Pre-registration: Experiment B22, functional generalisation (2026-12-21; design by the external
+reviewer, `docs/ChordNet_B13-B21_Synthesis_and_Next_Phase_v1.0.md`; prepared on the owner's request,
+not started).** Question: does the better write representation of the supervised oscillator writer
+show in what the model itself answers outside the trained condition? Arms as the reviewer set them:
+WK0 (B7), WK0B (B21), G2B (B13); G2 (B6) is added as a descriptive reference. All four already have
+15 trained seeds under one protocol, so **B22 trains nothing**: `experiments/eval_matrix.py`
+evaluates the 60 checkpoints.
+- **Cells**, one factor changed against the reference in-distribution P8/G10: P16/G10 (more pairs;
+  training has 1-8), P8/G50 (longer gap; training has 0-10), held-out P8/G10 and held-out P2/G10
+  (queried pair is a key-value combination with (key + value) mod 5 = 0, which training never
+  shows). Checked in `configs/assoc.yaml` and `AssociativeRecallTask`: none of the three shifts
+  occurs in training.
+- **Data:** 4096 fresh sequences per cell and seed (64 batches, generator seed 2 000 000 + seed);
+  the training script's final evaluation has 512. Check: stored P8/G10 accuracy must be reproduced
+  exactly on the stored evaluation batches.
+- **Primary** (reviewer): model accuracy at **in-distribution P16/G10, WK0B - G2B**, paired over
+  seeds, 95% t-interval. CI entirely above +0.03 -> the supervised oscillator writer generalises
+  better to more pairs; CI inside ±0.03 -> practical equivalence; otherwise inconclusive.
+- **Secondary:** the same contrast in the other cells; WK0B - WK0, WK0 - G2B, G2B - G2 in every
+  cell, each reported separately; recall from $m$ and bind from $\Delta m$ (existing probes).
+  Cost: training time per step, tokens/s and peak resident memory, 300 steps of seed 0, 4 threads,
+  one process at a time, twice, for WK0, WK0B, G2B, G2 and for WK0, WK0B with
+  `integrator=closed_form` (timing only; those two runs are not evaluated).
+- **Disclosure.** The stored `final_eval` of every run already holds these cells at 512 examples
+  per seed. Seen before this pre-registration: P8/G10 and held-out P2/G10 of all arms (B13, B21),
+  and P16/G10 of WK0 seed 0 only (0.416, during the code review). Not seen: P16/G10, P8/G50 and
+  held-out P8/G10 of WK0B and G2B. A smoke test of the script on G2N seed 0 (not a B22 arm) gave
+  held-out P8/G10 0.007, below chance 0.0625, so that cell may sit at the floor in every arm; it
+  is reported, and held-out P2/G10 is then the informative held-out cell. The stored 512-example
+  cells are reported next to the new ones as a consistency check, not as a second test.
+- Driver `outputs/b22_run.py`, analysis `outputs/b22_analysis.py`; about 15 minutes on CPU.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

@@ -145,6 +145,19 @@ class Timer:
         self.elapsed = time.perf_counter() - self.start
 
 
+def peak_rss_bytes() -> int | None:
+    """Peak resident memory of this process, for CPU runs (peak_vram covers CUDA)."""
+    if sys.platform == "win32":
+        try:
+            import psutil
+        except ImportError:
+            return None
+        return psutil.Process().memory_info().peak_wset
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+
+
 def peak_vram(device: torch.device) -> dict[str, int | None]:
     if device.type != "cuda":
         return {"peak_allocated_bytes": None, "peak_reserved_bytes": None}

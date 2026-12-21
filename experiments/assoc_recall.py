@@ -35,6 +35,7 @@ from chordnet.training import (  # noqa: E402
     Timer,
     autocast_context,
     make_run_dir,
+    peak_rss_bytes,
     peak_vram,
     resolve_device,
     resolve_precision,
@@ -239,7 +240,8 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
         torch.save(model.state_dict(), ckpt_dir / f"{model_kind}_{mode}_seed{seed}.pt")
     record.update(status="ok", final_eval=final, chance_accuracy=1.0 / cfg.task.num_values,
                   train_seconds=train_time, train_tokens=tokens_seen, train_steps=tc.steps, train_tokens_per_second=tokens_seen / train_time,
-                  eval_seconds=eval_timer.elapsed, stability=entry["stability"], **peak_vram(device))
+                  eval_seconds=eval_timer.elapsed, stability=entry["stability"], peak_rss_bytes=peak_rss_bytes(),
+                  **peak_vram(device))
     return record
 
 
