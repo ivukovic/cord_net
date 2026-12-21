@@ -2828,6 +2828,16 @@ $m$, paired over seeds: CI entirely above +0.03 -> removing gap writes helps G2 
 ±0.03 -> no practical difference; otherwise inconclusive. Secondary: the same contrast for sepE0;
 model accuracy P8/G10. Held-out P2 is not measured by this protocol.
 
+**Result, B18** (`outputs/b18/`, `outputs/b18_analysis.txt`). Recall from $m$: G2 0.246 -> gapW0
+0.261, sepE0 0.246; WK0 0.508 -> 0.510, 0.509. Primary $\Delta$ (gap writes) **+0.013 [+0.009,
++0.016]**, 15/15: inside ±0.03, so no practical difference by the pre-registered rule (the effect on
+G2 is real but small). SEP erase: $\Delta$ -0.000 [-0.002, +0.001]. Model accuracy: every effect
+within ±0.01. Reading: G2's gap writes and SEP erasures, though larger than WK0's (B17), explain
+almost none of the recall gap (0.262). The gap is already present right after the write at SEP:
+bind@SEP read from $m$ is WK0 0.441 vs G2 0.174 in the same probe runs. The difference lies in
+*what* is written at the pair (the candidate content and its gating together), not in when the
+memory writes or erases.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
