@@ -3424,6 +3424,44 @@ attention reference are the CNRM-0b runs. Seeds 0-14.
   memory of 512 values is compared with it at 16 and 32 pairs as a description, not a test.
 - Seen before: CNRM-0b only (64 values: MR 0.444 clean and 0.318 combined at 16 pairs).
 
+**Result, CNRM-0c** (`outputs/cnrm0_c0c*`, `outputs/c0c_curves.py`, `outputs/c0c_curves.txt`; 72
+tuning and 90 final runs, none failed). Rates: MR 0.001 / 0.003 / 0.003 and MP 0.001 at 128 / 256 /
+512. Accuracy, mean of 15 seeds, by state size (64 is CNRM-0b):
+
+| memory, state | 8 pairs | 16 pairs | 32 pairs | 16: noisy | 16: similar | 16: both | absent |
+|---|---|---|---|---|---|---|---|
+| MR 64 | 0.764 | 0.444 | 0.241 | 0.264 | 0.467 | 0.318 | 0.642 |
+| MR 128 | 0.957 | 0.754 | 0.500 | 0.441 | 0.655 | 0.419 | 0.742 |
+| MR 256 | 0.998 | 0.913 | 0.602 | 0.507 | 0.854 | 0.559 | 0.860 |
+| MR 512 | 1.000 | 0.991 | 0.834 | 0.655 | 0.951 | 0.678 | 0.940 |
+| MP 64 | 0.721 | 0.465 | 0.289 | 0.401 | 0.251 | 0.238 | 0.590 |
+| MP 128 | 0.914 | 0.709 | 0.476 | 0.618 | 0.274 | 0.265 | 0.692 |
+| MP 256 | 0.958 | 0.816 | 0.535 | 0.719 | 0.433 | 0.379 | 0.756 |
+| MP 512 | 0.959 | 0.831 | 0.489 | 0.734 | 0.685 | 0.541 | 0.780 |
+| MA attention | 1.000 | 1.000 | 1.000 | 0.998 | 1.000 | 0.812 | 0.364 |
+
+Primary: **MR reaches 0.95 at 16 clean pairs with 512 state values (0.991)**; at 256 it has 0.913.
+The real product memory does not reach it at any size (0.831 at 512). In the combined cell neither
+reaches 0.95 (MR 0.678 at 512). Secondary, MR - MP at 16 pairs: clean -0.021 / +0.045 / +0.097 /
+**+0.160 [+0.145, +0.175]** at 64 / 128 / 256 / 512; combined +0.080 / +0.153 / +0.180 / +0.136, every
+interval above +0.03, 15/15; noisy query alone -0.137 / -0.177 / -0.212 / -0.080 (MP better); 32
+pairs at 512: +0.345 [+0.299, +0.391].
+
+Reading:
+- The resonant record scales with the number of resonators: accuracy at 16 pairs rises at every
+  doubling and reaches 0.99 with 256 resonators, and with twice the trained number of pairs it
+  still gives 0.834. The real product memory levels off near 0.83 from 256 values on and does not
+  extrapolate (0.49 at 32 pairs). The two were equal at 64 values (CNRM-0); the phase code is the
+  better use of a larger state.
+- The trade-off of CNRM-0b holds at every size: MR ahead with similar keys and in the combined
+  cell, MP ahead with a noisy query alone.
+- Equal budget, as a description: 16 pairs are 16 x 17 = 272 raw numbers (a 16-value key and a
+  class). MR needs 512 state values for 0.99, about twice the raw size, and 128 values (half the raw
+  size) give 0.75. Attention over the stored pairs answers 1.000 from the raw list. As a
+  compressed store the resonant record is not ahead of keeping the pairs; what it offers is a
+  fixed-size state, superposition without addresses, and no growth with the number of pairs.
+- Cost: MR training time grows about linearly with the state (15 -> 178 ms per step in the queue).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
