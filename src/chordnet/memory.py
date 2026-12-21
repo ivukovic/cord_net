@@ -30,6 +30,7 @@ class SelectiveMemory(nn.Module):
         self.mode = cfg.mode
         self.bound = cfg.bound
         self.write_scale = cfg.write_scale
+        self.write_input_gain = cfg.write_input_gain
         z_dim = rep_dim + cfg.dim
         self.write_gate = nn.Linear(z_dim, cfg.dim)
         self.erase_gate = nn.Linear(z_dim, cfg.dim)
@@ -52,8 +53,8 @@ class SelectiveMemory(nn.Module):
         """
         if self.mode == "disabled":
             return None, m
-        z = torch.cat([c.float(), m], dim=-1)
-        z_read = z if c_read is None else torch.cat([c_read.float(), m], dim=-1)
+        z_read = torch.cat([(c if c_read is None else c_read).float(), m], dim=-1)
+        z = torch.cat([self.write_input_gain * c.float(), m], dim=-1)  # gain only on the write path
         read = torch.sigmoid(self.read_gate(z_read)).float() * m if self.reads else None
         cand = torch.tanh(self.candidate(z)).float()
         with torch.autocast(device_type=m.device.type, enabled=False):

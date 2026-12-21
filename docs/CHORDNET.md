@@ -2795,6 +2795,29 @@ memory's gates and candidate see a shifted input; the split between "W" and "bas
 separated by this design. The $c_{write}$ norm (G2B 22.7 vs G2 10.6) is a candidate mechanism:
 larger write features saturate the write gate and candidate more.
 
+**B17, write-path statistics (2026-12-21, no training; design agreed with the reviewer after B16;
+`experiments/diag_write_gates.py`, `outputs/b17/`).** Per arm, 15 seeds, 1024 fresh P8/G10
+sequences: $\|c_{write}\|$, write gate $\sigma(W_w z)$, its fraction > 0.9, erase gate,
+$|\tanh(W_m z)|$, at SEP, key/value tokens and gap tokens ($z = [c_{write}; m_t]$). Means:
+
+| arm | $\|c_{write}\|$ SEP / kv | write SEP / kv / gap | write > 0.9 at SEP | erase SEP | $|cand|$ SEP |
+|---|---|---|---|---|---|
+| WK0 | 19.0 / 16.6 | 0.193 / 0.146 / 0.091 | 0.130 | 0.005 | 0.883 |
+| W | 18.2 / 16.2 | 0.192 / 0.144 / 0.092 | 0.127 | 0.004 | 0.884 |
+| G2 | 17.7 / 13.9 | 0.177 / 0.231 / 0.190 | 0.132 | 0.019 | 0.823 |
+| G2B | 40.5 / 19.9 | 0.155 / 0.178 / 0.075 | 0.135 | 0.008 | 0.917 |
+| G2N | 8.3 / 7.5 | 0.215 / 0.234 / 0.069 | 0.075 | 0.013 | 0.808 |
+| G2V | 20.2 / 22.3 | 0.158 / 0.191 / 0.126 | 0.108 | 0.010 | 0.838 |
+
+Reading: the norm hypothesis is not supported. The oscillator writers have a $c_{write}$ norm at SEP
+like G2's (19.0 / 18.2 vs 17.7); only G2B's is large (40.5), so a large norm is G2B's route, not
+the oscillator writer's. Write-gate saturation at SEP is the same in all arms (0.11-0.14). What
+separates the oscillator writers from G2 is *when* they write: G2 writes as much on key/value and
+gap tokens as at SEP (0.231 / 0.190 vs 0.177), the oscillator writers write about twice as much at
+SEP as in the gap (0.193 vs 0.091), and G2 erases about 4x more at SEP (0.019 vs 0.005). G2B also
+writes little in the gap (0.075). B18 (G2 with $c_{write} \times 2$) was conditional on B17
+supporting the norm hypothesis and is not run.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

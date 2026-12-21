@@ -150,6 +150,9 @@ class MemoryConfig:
     bound: float  # M
     write_scale: float  # eta
     mode: Literal["full", "disabled", "no_read", "no_write", "no_erase"]
+    # fixed gain on c_t where the write, erase and candidate gates read it; not on the read gate
+    # (spec B18)
+    write_input_gain: float = 1.0
 
     def __post_init__(self) -> None:
         if self.dim < 1 or self.bound <= 0 or self.write_scale <= 0:
