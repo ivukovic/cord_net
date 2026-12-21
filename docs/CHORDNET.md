@@ -2727,6 +2727,23 @@ the write follows (SEP), and on the dose. The bind@SEP $c_{write}$ probe therefo
 recall or accuracy across arms; recall from $m$ tracks accuracy better (G2V gains recall without a
 measurable accuracy gain). Open: whether SEP matters through the memory write gates at that token.
 
+**Pre-registration: Experiment B15, memory gate transplant (2026-12-21, no training; design by the
+external reviewer after B14, `ChordNet_B15_Memory_Gate_Transplant_v1.0` in the review chat; owner:
+night window, run the reviewer's suggestions).** Question: does G2B's advantage live in its learned
+write/erase gates? `experiments/gate_transplant.py` replaces `memory.write_gate.*` and
+`memory.erase_gate.*` (weight and bias, nothing else) of a recipient checkpoint by a donor's, then
+runs the B12 probe protocol. Arms (15 seeds each, recipient seed $s$):
+- **G2B<-G2:** G2B with the gates of G2 seed $s$. **G2<-G2B:** reciprocal.
+- **Control G2B<-G2B':** G2B with the gates of G2B seed $(s+1) \bmod 15$; **G2<-G2'** likewise.
+Added to the reviewer's design: the gates read $c_{write}$, whose basis differs between separately
+trained models, so any transplant may break recall for that reason alone; the same-arm, other-seed
+transplant measures this.
+Primary (reviewer): G2B native - G2B<-G2, recall from $m$: CI entirely above +0.03 -> G2B's gates
+matter; inside ±0.03 -> not needed; otherwise inconclusive. Interpretability rule (added): if the
+control G2B native - G2B<-G2B' is also entirely above +0.03, a transplant breaks recall by basis
+mismatch and the primary is read only against the control (G2B<-G2B' - G2B<-G2, same rule).
+Secondary: G2<-G2B - G2 (do G2B's gates help G2?), model accuracy.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

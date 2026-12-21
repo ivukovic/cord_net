@@ -88,7 +88,8 @@ def fit_probe(x_tr, y_tr, x_te, y_te, classes, weight_decay, iters):
         return (lin(x_te).argmax(-1) == y_te).float().mean().item()
 
 
-def probe_run(run_dir: Path, args) -> dict:
+def probe_run(run_dir: Path, args, patch=None) -> dict:
+    """patch: optional callable(state_dict, seed) -> state_dict, applied before loading (spec B15)."""
     raw = json.loads((run_dir / "config.json").read_text())
     cfg = config_from_dict(raw)
     res = json.loads((run_dir / "results.json").read_text())
@@ -100,7 +101,10 @@ def probe_run(run_dir: Path, args) -> dict:
     set_seed(seed)
     model, _ = build_model(cfg.model, model_kind)
     ckpt = next(run_dir.glob("*.pt"))
-    model.load_state_dict(torch.load(ckpt, map_location="cpu"))
+    state = torch.load(ckpt, map_location="cpu")
+    if patch is not None:
+        state = patch(state, seed)
+    model.load_state_dict(state)
     model.eval()
     task = AssociativeRecallTask(cfg.task)
     precision = cfg.train.precision
