@@ -3225,6 +3225,51 @@ test outside associative memory and the first on real-valued signals; it puts th
   220, PG 23-32, PT 30-50. Driver `outputs/b25_run.py`: 24 processes with one thread each, 48
   tuning and 60 final runs.
 
+**Result, B25** (`outputs/expP_phase_b25*`, `outputs/b25/tuning.json`, `outputs/b25_analysis.txt`;
+48 tuning and 60 final runs, all finished). Run note: the first two launches lost jobs at start
+with "CUDA device busy": the optimizer opens a CUDA context even in a CPU run, and 24 processes at
+once exceed what the card allows. CPU workers now run with `CUDA_VISIBLE_DEVICES=-1`; the lost jobs
+were requeued; nothing in the computation changes. Tuning (mean accuracy at the trained condition,
+rates 0.0003 / 0.001 / 0.003 / 0.01): PC1 0.960 / **0.962** / 0.700 / 0.422; PC0 **0.964** / 0.957
+/ 0.797 / 0.472; PG 0.934 / **0.966** / 0.956 / 0.545; PT 0.660 / **0.855** / 0.602 / 0.184.
+Accuracy, 15 seeds, mean (median):
+
+| arm | trained condition | noise 0.7 | length 64 | unseen frequencies |
+|---|---|---|---|---|
+| PC1, ChordNet $\kappa = 1$ | 0.922 (0.963) | 0.820 (0.853) | 0.948 (0.989) | 0.858 (0.913) |
+| PC0, ChordNet $\kappa = 0$ | 0.956 (0.961) | 0.863 (0.868) | 0.973 (0.983) | 0.873 (0.910) |
+| PG, GRU | 0.962 (0.963) | 0.797 (0.802) | 0.993 (0.993) | 0.953 (0.957) |
+| PT, Transformer | 0.785 (0.793) | 0.540 (0.531) | 0.746 (0.744) | 0.757 (0.758) |
+
+Primary, trained condition: **PC1 - PG -0.039 [-0.106, +0.028], 8/15: inconclusive, not above**
+(two of 15 PC1 seeds end at 0.50 and 0.86; the medians are equal). **PC1 - PT +0.138 [+0.057,
++0.219], 14/15: above.** **PC1 - PC0 -0.034 [-0.100, +0.032], 5/15: inconclusive**, with the sign
+against coupling. Secondary: PC0 - PG at the trained condition -0.005 [-0.017, +0.007], equivalent;
+noise 0.7 **+0.066 [+0.047, +0.086], 14/15**; length 64 -0.019 [-0.033, -0.006]; unseen frequencies
+**-0.080 [-0.124, -0.036], 1/15**. PC1 - PG: noise +0.024 [-0.035, +0.083], unseen frequencies
+-0.095 [-0.182, -0.008], 0/15. PC1 - PC0 in the shifted cells: every interval includes 0, every
+mean at or below 0. PG - PT: +0.18 to +0.26 in every cell, 15/15. Training time in the queue (one
+thread, ms per step): PC1 737, PC0 328, PG 51, PT 86.
+
+Reading (pre-registered cases):
+- "PC1 not above the GRU": on a task built on harmonic phase relations between channels, the
+  oscillator model with coupling and resonance shows no advantage over a GRU of the same size at
+  the trained condition, and is 14 times slower to train.
+- Coupling with harmonic resonance again contributes nothing: no contrast PC1 - PC0 is above 0, and
+  with coupling two seeds fail to reach the level every uncoupled seed reaches.
+- The oscillator bank itself (PC0) matches the GRU at the trained condition, is more robust to
+  added noise (+0.066), and is worse at fundamentals between the trained bands (-0.080) and at
+  twice the length: its fixed set of frequencies filters noise and generalises less across
+  frequency.
+- The Transformer is the weakest model here (0.785), the reverse of B24. Which architecture wins
+  depends on the task; no model is ahead on both.
+- Limits as stated: headroom above the GRU at the trained condition is small (0.962; the simple
+  third-order classifier gives 0.61 at this noise, so the ceiling is unknown but near); one
+  synthetic task; the earlier rate 0.003 is poor for ChordNet here (0.700).
+- With B24: the original idea, computation through coupled resonant oscillators, has no support
+  in any test so far. What remains is the uncoupled bank as a recurrent feature map: better than a
+  GRU on associative recall (B24), equal to it here, and more expensive in both.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
