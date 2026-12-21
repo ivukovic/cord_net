@@ -64,6 +64,8 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w") as f:
         for d in sorted(glob.glob(args.runs)):
+            if not list(Path(d).glob("*.pt")):  # a run that failed in training saved no checkpoint
+                continue
             r = run(Path(d), args.arm, args.batches)
             print(json.dumps(r), flush=True)
             f.write(json.dumps(r) + "\n")

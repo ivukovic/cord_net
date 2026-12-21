@@ -14,7 +14,7 @@ def test_parse_seeds():
 
 def test_init_and_claim_order(tmp_path):
     args = type("A", (), dict(queue=str(tmp_path), config="c.yaml", tag="t", seeds="0-1", arms=["A", "R"],
-                                script="xor_recall.py"))
+                                script="xor_recall.py", extra=[]))
     xor_queue.init(args)
     assert len(list((tmp_path / "pending").iterdir())) == 4
     # a GPU worker restricted to R never takes an A job

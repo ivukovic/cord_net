@@ -93,13 +93,18 @@ HYBRID_KINDS = ("chordnet_osc_write", "chordnet_osc_read", "chordnet_gru_gru", "
 MODEL_KINDS = ("chordnet", "chordnet_rnn") + HYBRID_KINDS + BASELINE_KINDS
 
 
-def build_model(model_cfg, model_kind):
-    """ChordNet, or a parameter-matched Phase 3.x baseline (same memory mode)."""
+def build_model(model_cfg, model_kind, param_target=None):
+    """ChordNet, or a parameter-matched Phase 3.x baseline (same memory mode).
+
+    param_target: parameter count a baseline is sized to; default: plain ChordNet. Spec B24 sizes
+    the baselines to the two-transport model instead.
+    """
     if model_kind == "chordnet":
         return ChordNet(model_cfg), {}
     # reference: plain ChordNet, without the two-transport-only writer_features (spec B10)
     ref_cfg = dataclasses.replace(model_cfg, pair_features=dataclasses.replace(model_cfg.pair_features, writer_features=None))
-    target = sum(p.numel() for p in ChordNet(ref_cfg).parameters())
+    target = sum(p.numel() for p in ChordNet(ref_cfg).parameters())  # built even when unused: keeps the RNG stream
+    target = param_target or target
     if model_kind == "chordnet_rnn":  # Phase 3.z: GRU transport, rest of ChordNet unchanged
         return ChordNet(model_cfg, transport="gru"), {"param_target": target}
     if model_kind in HYBRID_KINDS:  # spec B5, B6: memory path isolation, two-transport control

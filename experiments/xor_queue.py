@@ -62,7 +62,12 @@ ARMS["G2G2"] = [*ARMS["G2"], "--set", "memory.write_input_gain=2.0"]
 ARMS["G2DIV"] = [*ARMS["G2"], "--aux-div", "0.474"]
 # WK0B: WK0 with the auxiliary pair-identity loss on c_write at SEP, weight 0.1, as G2B (spec B21)
 ARMS["WK0B"] = [*ARMS["WK0"][:2], "--aux-bind", "0.1", *ARMS["WK0"][2:]]
-ORDER = {"WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# BG / BGM / BT: stand-alone baselines sized to the two-transport model (245 325 parameters): one GRU
+# layer without and with the selective memory, causal Transformer (spec B24; assoc_recall.py only)
+ARMS["BG"] = ["--model", "gru", "--modes", "disabled", "--param-target", "245325"]
+ARMS["BGM"] = ["--model", "gru", "--modes", "full", "--param-target", "245325"]
+ARMS["BT"] = ["--model", "transformer", "--modes", "disabled", "--param-target", "245325"]
+ORDER = {"BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:
@@ -80,7 +85,7 @@ def init(args) -> None:
     for arm in args.arms:
         for seed in parse_seeds(args.seeds):
             name = f"{ORDER[arm]}_{arm}_seed{seed:03d}.json"
-            job = {"arm": arm, "seed": seed, "script": args.script, "argv": ["--config", args.config, *ARMS[arm],
+            job = {"arm": arm, "seed": seed, "script": args.script, "argv": ["--config", args.config, *args.extra, *ARMS[arm],
                                                        "--seeds", str(seed),
                                                        "--tag", f"{args.tag}_{arm}_seed{seed}"]}
             (q / "pending" / name).write_text(json.dumps(job))
@@ -137,6 +142,8 @@ def main() -> None:
     pi.add_argument("--seeds", required=True, help="e.g. 0-14 or 0,3,5-7")
     pi.add_argument("--arms", nargs="+", default=["A", "R"], choices=sorted(ARMS))
     pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py"))
+    pi.add_argument("--extra", default="", type=str.split,
+                    help='extra arguments for every job, one quoted string, e.g. "--lr 0.001"')
     pw = sub.add_parser("work")
     pw.add_argument("--queue", required=True)
     pw.add_argument("--device", required=True, choices=("cpu", "cuda"))

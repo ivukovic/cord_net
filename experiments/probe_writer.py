@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import glob
 import json
 import sys
@@ -98,8 +99,10 @@ def load_run(run_dir: Path, patch=None):
     cfg = config_from_dict(json.loads((run_dir / "config.json").read_text()))
     res = json.loads((run_dir / "results.json").read_text())
     rec = res[0] if isinstance(res, list) else res
+    # the run's memory mode and baseline size are in its record, not in config.json
+    model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=rec["mode"]))
     set_seed(rec["seed"])
-    model, _ = build_model(cfg.model, rec["model"])
+    model, _ = build_model(model_cfg, rec["model"], rec.get("param_target"))
     ckpt = next(run_dir.glob("*.pt"))
     state = torch.load(ckpt, map_location="cpu")
     if patch is not None:

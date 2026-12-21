@@ -171,7 +171,7 @@ class DivAux:
 
 
 def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None, aux_bind=0.0,
-            aux_bind_pos="sep", aux_div=0.0) -> dict:
+            aux_bind_pos="sep", aux_div=0.0, param_target=None) -> dict:
     task = AssociativeRecallTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -181,7 +181,7 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
         raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {longest}")
     model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=mode))
     set_seed(seed)
-    model, extra = build_model(model_cfg, model_kind)
+    model, extra = build_model(model_cfg, model_kind, param_target)
     model = model.to(device)
     groups = _param_groups(model, model_cfg)
     groups = groups if isinstance(groups, list) else [{"params": list(groups)}]
@@ -254,6 +254,9 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--device", default=None)
     p.add_argument("--precision", default=None, choices=("fp32", "bf16"))
+    p.add_argument("--lr", type=float, default=None, help="override train.lr (spec B24)")
+    p.add_argument("--param-target", type=int, default=None,
+                   help="parameter count the baseline is sized to; default: plain ChordNet (spec B24)")
     p.add_argument("--tag", default="")
     p.add_argument("--aux-bind", type=float, default=0.0,
                    help="weight of the auxiliary pair-identity loss on c_write (spec B13); 0 = off")
@@ -270,7 +273,8 @@ def main() -> None:
         section, field = key.split(".")
         sub = dataclasses.replace(getattr(cfg.model, section), **{field: yaml.safe_load(value)})
         cfg = dataclasses.replace(cfg, model=dataclasses.replace(cfg.model, **{section: sub}))
-    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device), ("precision", args.precision)) if v is not None}
+    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device), ("precision", args.precision),
+                                        ("lr", args.lr)) if v is not None}
     if overrides:
         cfg = dataclasses.replace(cfg, train=dataclasses.replace(cfg.train, **overrides))
     device = resolve_device(cfg.train.device)
@@ -292,7 +296,7 @@ def main() -> None:
             try:
                 results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir,
                                        aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos,
-                                       aux_div=args.aux_div))
+                                       aux_div=args.aux_div, param_target=args.param_target))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()

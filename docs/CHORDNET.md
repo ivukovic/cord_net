@@ -3086,6 +3086,50 @@ Reading:
 - Limits: one task; the swap at the last token is a strong intervention; a larger drop means more
   dependence on the memory, not a better memory.
 
+After B23 the reviewer proposed training only the read path on frozen models. The owner chose a
+different next step, proposed in the session and then endorsed by the reviewer (message relayed by
+the owner): compare WK0 with stand-alone baselines first. The reader-training proposal is postponed.
+
+**Pre-registration: Experiment B24, competitive baselines (2026-12-21; owner: go).** Every
+comparison since B4 is against a GRU cell inside the ChordNet pipeline. Question: is the uncoupled
+oscillator writer model (WK0) competitive with standard sequence models of the same size on this
+task? The only earlier comparison (Experiment B, 2026-12-14) had 3 seeds, an older ChordNet
+variant and 153k-parameter baselines; there the Transformer learned in 1 of 3 seeds.
+- **Arms** (`experiments/xor_queue.py`): **WK0** (245 325 parameters); **BG**, one GRU layer,
+  hidden 216, no selective memory (246 523); **BGM**, one GRU layer, hidden 208, with the selective
+  memory (242 443); **BT**, causal pre-norm Transformer, 6 layers, width 64, 4 heads, feed-forward
+  128, sinusoidal positions, no dropout, no memory (255 019). Baselines are `baselines.py` sized to
+  WK0 (`--param-target 245325`; before, they were sized to plain ChordNet, 152 716). Shared with
+  WK0: embedding, decoder, task, training data stream per seed, 3000 steps, batch 64, AdamW, weight
+  decay, gradient clipping. Checked in the code: the Transformer is causal (subsequent mask), sees
+  the whole sequence, and every model trains from scratch.
+- **Tuning, the same budget for every arm:** learning rate in {0.0003, 0.001, 0.003, 0.01}, seeds
+  100-102 (not used anywhere else), full protocol; per arm the rate with the highest mean
+  in-distribution P8/G10 accuracy (a run that does not finish counts as 0). WK0 is tuned too; if its
+  rate stays 0.003 the stored B7 runs are used, otherwise WK0 is retrained on seeds 0-14.
+- **Final:** seeds 0-14 at the selected rate; evaluation with `experiments/eval_matrix.py` on the
+  B22 sequences (4096 per cell and seed).
+- **Primary** (reviewer): model accuracy at **P16/G10**, **WK0 - BG** and **WK0 - BT**, paired over
+  seeds, 95% t-interval; each contrast is "above" (CI entirely above +0.03), "below" (entirely
+  below -0.03), "equivalent" (inside ±0.03) or inconclusive. Reading fixed in advance: below both
+  -> no evidence that WK0 is competitive on this task, and the current architecture is not pursued
+  as an alternative to standard models (the write-path findings stay valid in their narrow frame);
+  above the GRU and below the Transformer -> a possibly interesting recurrent alternative; above
+  both -> a strong reason for wider tests.
+- **Secondary:** the same contrasts at P8/G10, P8/G50, held-out P2/G10 (held-out P8/G10 reported);
+  WK0 - BGM; per-seed accuracies, medians and the number of seeds that fail to learn; parameters;
+  training and inference time.
+- **Limits stated before the run.** (1) P16/G10 (61 tokens) and P8/G50 (77) are longer than any
+  training sequence (37): a Transformer with absolute positions is tested outside its trained
+  positions there, so P8/G10 is the comparison at the trained condition and P16/G10 a test of
+  extrapolation; both are reported. (2) WK0's excitation scaling was developed on this task with
+  seeds 0-14 (Phase 3.z); the baselines get the learning-rate search only, with fixed width and
+  depth. (3) One synthetic task. (4) A run with non-finite loss is excluded from the paired
+  contrasts and counted.
+- Timing pilot (300 steps, seed 100, 4 threads, one process, rate 0.003): BG 22.4, BGM 38.2, BT 37.6
+  ms per step. Driver `outputs/b24_run.py` (48 tuning runs, then 45 or 60 final runs), analysis
+  `outputs/b24_analysis.py`.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
