@@ -3361,6 +3361,27 @@ Reading (pre-registered cases):
   about half the time by MR and MP, 0.85 by attention.
 - Limits as stated: a pure memory test; noisy queries and similar keys were never seen in training.
 
+**Pre-registration: CNRM-0b, tolerance and separation together (2026-12-21 night; design by the
+external reviewer after CNRM-0; owner: night loop to 07:00).** CNRM-0 left one open point: the
+phase code separates similar keys and fails on an imprecise cue, the real product memory does the
+reverse, and neither was trained for either. Question: when both are trained, can the resonant
+record have tolerance and separation at once, better than the real product memory?
+- Arms MR, MP, and MA as reference, retrained (`configs/cnrm0b.yaml`). As CNRM-0 except the
+  training episodes: a batch has a noisy query (std 0.5) with probability 0.5 and, independently,
+  similar keys (cosine 0.7) with probability 0.5, so a quarter of the batches is clean, a quarter
+  has both. The reviewer asked for 16 pairs in every training episode; the number of pairs stays
+  uniform in 1-16 as in CNRM-0, so that only the training distribution of queries and keys changes
+  and the capacity cells stay comparable.
+- New cells at 8 and 16 pairs: noisy query, similar keys, and both together.
+- Learning rate per arm as before, chosen on the primary cell on seeds 100-102; then seeds 0-14.
+- **Primary** (reviewer): accuracy at 16 pairs with a noisy query and similar keys together,
+  **MR - MP**; success if the lower end of the 95% interval is above +0.03. MR succeeds -> a
+  resonant record can give tolerance to an imprecise cue and separation of similar items at once,
+  better than real multiplicative binding. Otherwise the present phase code has a real limit
+  there. Secondary: the same contrast at 8 pairs (16 pairs is near the capacity of both memories,
+  0.53 clean in CNRM-0, so differences may be compressed there); each shift alone; the clean
+  capacity cells against CNRM-0.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

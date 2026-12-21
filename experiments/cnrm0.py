@@ -33,6 +33,11 @@ def cells(ev: dict) -> dict[str, tuple[int, dict]]:
     out[f"oldest_p{ev['position_pairs']}"] = (ev["position_pairs"], {"absent": 0.0, "position": 0})
     out[f"newest_p{ev['position_pairs']}"] = (ev["position_pairs"], {"absent": 0.0, "position": -1})
     out[f"absent_p{ev['absent_pairs']}"] = (ev["absent_pairs"], {"absent": 1.0})
+    for p in ev.get("combined_pairs", ()):  # CNRM-0b: noisy query and similar keys, alone and together
+        noise, sim = ev["query_noise"][0], ev["similarity"]
+        out[f"noise{noise}_p{p}"] = (p, {"absent": 0.0, "query_noise": noise})
+        out[f"similar_p{p}"] = (p, {"absent": 0.0, "similarity": sim})
+        out[f"noise{noise}_similar_p{p}"] = (p, {"absent": 0.0, "query_noise": noise, "similarity": sim})
     return out
 
 
@@ -49,8 +54,7 @@ def evaluate(model, task, pairs, options, batches, batch_size, seed, device) -> 
 
 
 def run_one(cfg, arm, seed, device, run_dir) -> dict:
-    task = EpisodeTask(key_dim=cfg["task"]["key_dim"], num_values=cfg["task"]["num_values"],
-                       train_pairs=tuple(cfg["task"]["train_pairs"]), absent_prob=cfg["task"]["absent_prob"])
+    task = EpisodeTask(**{**cfg["task"], "train_pairs": tuple(cfg["task"]["train_pairs"])})
     tc = cfg["train"]
     set_seed(seed)
     model = EpisodeModel(arm, task.key_dim, task.num_values).to(device)
@@ -61,7 +65,8 @@ def run_one(cfg, arm, seed, device, run_dir) -> dict:
     train_time = 0.0
     for step in range(1, tc["steps"] + 1):
         pairs = task.sample_train_pairs(train_gen)
-        keys, values, query, target = (t.to(device) for t in task.batch(tc["batch_size"], pairs, train_gen))
+        keys, values, query, target = (t.to(device) for t in task.batch(tc["batch_size"], pairs, train_gen,
+                                                                               **task.sample_train_options(train_gen)))
         with Timer(device) as timer:
             loss = F.cross_entropy(model(keys, values, query), target)
             opt.zero_grad(set_to_none=True)

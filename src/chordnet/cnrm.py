@@ -104,6 +104,11 @@ class EpisodeTask:
     num_values: int
     train_pairs: tuple[int, int]  # P is uniform in this range, one P per batch
     absent_prob: float  # share of training queries whose key was never written (answer: "none")
+    # CNRM-0b: a training batch has a noisy query of this std, and (independently) similar keys of
+    # this cosine, each with probability train_shift_prob; 0 / None: clean training as in CNRM-0
+    train_query_noise: float = 0.0
+    train_similarity: float | None = None
+    train_shift_prob: float = 0.5
 
     @property
     def none_class(self) -> int:
@@ -115,6 +120,15 @@ class EpisodeTask:
     def sample_train_pairs(self, generator: torch.Generator) -> int:
         lo, hi = self.train_pairs
         return int(torch.randint(lo, hi + 1, (1,), generator=generator))
+
+    def sample_train_options(self, generator: torch.Generator) -> dict:
+        """Query noise and key similarity of one training batch (no random draw when both are off)."""
+        out = {}
+        if self.train_query_noise and float(torch.rand((), generator=generator)) < self.train_shift_prob:
+            out["query_noise"] = self.train_query_noise
+        if self.train_similarity is not None and float(torch.rand((), generator=generator)) < self.train_shift_prob:
+            out["similarity"] = self.train_similarity
+        return out
 
     def batch(self, n: int, pairs: int, generator: torch.Generator, *, absent: float | None = None,
               query_noise: float = 0.0, similarity: float | None = None, position: int | None = None
