@@ -72,7 +72,7 @@ def run_metadata(device: torch.device, precision: str, seed: int) -> dict:
         "packages": {},
         "torch_cuda": torch.version.cuda,
         # cudnn.version() raises when no CUDA device is visible (CPU workers hide the GPU)
-        "cudnn": torch.backends.cudnn.version() if torch.cuda.is_available() and torch.backends.cudnn.is_available() else None,
+        "cudnn": torch.backends.cudnn.version() if torch.cuda.device_count() and torch.backends.cudnn.is_available() else None,
     }
     for pkg in TRACKED_PACKAGES:
         with contextlib.suppress(importlib_metadata.PackageNotFoundError):
