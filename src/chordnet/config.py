@@ -7,6 +7,7 @@ from a YAML file or explicit construction.
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
@@ -174,6 +175,9 @@ class ModelConfig:
     coupling: CouplingConfig
     pair_features: PairFeaturesConfig
     memory: MemoryConfig
+    # None: token input through an embedding table. A number: real-valued input of that many
+    # channels per step through a linear layer (spec B25); vocab_size is then the number of classes.
+    input_dim: int | None = None
 
     def __post_init__(self) -> None:
         expected = self.embed_dim + self.oscillator.num_strings
@@ -280,11 +284,37 @@ class TemporalXorConfig:
 
 
 @dataclass(frozen=True)
+class PhasePairConfig:
+    """Which pair of four noisy sinusoid channels is harmonically phase-locked (spec B25)."""
+
+    seq_len: int
+    omega_bands: tuple[tuple[float, float], ...]  # fundamental frequencies in training, rad per step: a band, then uniform in it
+    omega_gap: float  # minimum |omega_1 - omega_2| between the fundamentals of the two pairs
+    phase_offset_min: float  # harmonic phase of the pair that is not locked: in [min, 2 pi - min]
+    noise: float  # std of the additive Gaussian noise (signal amplitude 1)
+    eval_noise: float  # noise of the "more noise" evaluation cell
+    eval_seq_len: int  # length of the "longer sequence" evaluation cell
+    eval_omega_band: tuple[float, float]  # fundamental band of the "unseen frequencies" evaluation cell
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "omega_bands", tuple(tuple(b) for b in self.omega_bands))
+        bands = (*self.omega_bands, self.eval_omega_band)
+        if any(len(b) != 2 or not 0 < b[0] < b[1] < math.pi / 2 for b in bands):
+            raise ValueError("fundamental bands must satisfy 0 < lo < hi < pi / 2: the harmonic stays below Nyquist")
+        # two frequencies omega_gap apart must exist: in the evaluation band, and in a single training band
+        single = [self.eval_omega_band] + (list(self.omega_bands) if len(self.omega_bands) == 1 else [])
+        if any(b[1] - b[0] <= self.omega_gap for b in single):
+            raise ValueError("omega_gap must be smaller than the width of a band that is used alone")
+        if not 0 < self.phase_offset_min < math.pi or self.seq_len < 2 or min(self.noise, self.eval_noise) < 0:
+            raise ValueError("need 0 < phase_offset_min < pi, seq_len >= 2 and noise >= 0")
+
+
+@dataclass(frozen=True)
 class ChordNetConfig:
     seed: int
     model: ModelConfig
     train: TrainConfig | None
-    task: DelayedRecallConfig | AssociativeRecallConfig | TemporalXorConfig | None
+    task: DelayedRecallConfig | AssociativeRecallConfig | TemporalXorConfig | PhasePairConfig | None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -305,12 +335,14 @@ def config_from_dict(raw: dict) -> ChordNetConfig:
         coupling=CouplingConfig(**m["coupling"]),
         pair_features=PairFeaturesConfig(**m["pair_features"] if "pair_features" in m else m["chord"]),  # "chord": pre-B13 configs
         memory=MemoryConfig(**m["memory"]),
+        input_dim=m.get("input_dim"),
     )
     train = TrainConfig(**raw["train"]) if raw.get("train") else None
     task = None
     if raw.get("task"):
         t = _tuplify(raw["task"])
-        kind = AssociativeRecallConfig if "num_keys" in t else DelayedRecallConfig if "num_symbols" in t else TemporalXorConfig
+        kind = (AssociativeRecallConfig if "num_keys" in t else DelayedRecallConfig if "num_symbols" in t
+                else PhasePairConfig if "omega_bands" in t else TemporalXorConfig)
         task = kind(**t)
     return ChordNetConfig(seed=raw["seed"], model=model, train=train, task=task)
 

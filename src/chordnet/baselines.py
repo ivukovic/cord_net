@@ -141,7 +141,8 @@ class BaselineModel(nn.Module):
         if kind == "transformer" and cfg.memory.mode != "disabled":
             raise ValueError("transformer baseline runs with memory.mode = disabled only (spec §14 Phase 3.x)")
         self.cfg, self.kind, self.size = cfg, kind, size
-        self.embed = nn.Embedding(cfg.vocab_size, cfg.embed_dim)
+        self.embed = (nn.Embedding(cfg.vocab_size, cfg.embed_dim) if cfg.input_dim is None
+                      else nn.Linear(cfg.input_dim, cfg.embed_dim))  # real-valued input (spec B25)
         self.core = {"ossm": OscillatorSSMCore, "gru": GRUCore, "transformer": TransformerCore}[kind](cfg, size)
         self.memory = SelectiveMemory(cfg.pair_features.dim, cfg.memory)
         read_dim = cfg.memory.dim if self.memory.reads else None

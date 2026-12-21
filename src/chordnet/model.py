@@ -60,7 +60,9 @@ class ChordNet(nn.Module):
         self.cfg = cfg
         self.transport = transport
         osc = cfg.oscillator
-        self.embed = nn.Embedding(cfg.vocab_size, cfg.embed_dim)
+        # real-valued input (spec B25): a linear layer takes the place of the embedding table
+        self.embed = (nn.Embedding(cfg.vocab_size, cfg.embed_dim) if cfg.input_dim is None
+                      else nn.Linear(cfg.input_dim, cfg.embed_dim))
         if transport not in ("gru", "gru_gru"):
             self.input_proj = nn.Linear(cfg.embed_dim, osc.num_strings)
             self.bank = OscillatorBank(osc)
@@ -99,7 +101,8 @@ class ChordNet(nn.Module):
     def forward_chunk(
         self, tokens: torch.Tensor, state: State, trace: dict | None = None
     ) -> tuple[torch.Tensor, State]:
-        """tokens: (B, T) int64. Returns logits (B, T, V) and the carried state.
+        """tokens: (B, T) int64, or (B, T, input_dim) float for real-valued input. Returns logits
+        (B, T, V) and the carried state.
 
         trace: optional dict for diagnostics; receives the detached K_t of every token
         under "k" and the memory gate statistics (SelectiveMemory.forward).

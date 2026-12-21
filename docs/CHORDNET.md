@@ -3176,6 +3176,55 @@ Reading (pre-registered cases):
   plain GRU. The write-path findings (B5-B23) stay valid in their frame. One synthetic task,
   one model size.
 
+**Pre-registration: Experiment B25, harmonic phase relations between signal channels (2026-12-21;
+owner: go, with the reviewer's conditions relayed by the owner: ChordNet with and without coupling,
+GRU, causal Transformer, 15 seeds, comparable size, equal tuning budget, timing pilot, and a class
+that depends on relations and phase synchrony between channels, not on single frequencies).** First
+test outside associative memory and the first on real-valued signals; it puts the original idea
+(oscillators, harmonic resonance, coupling) on its home ground.
+- **Task** (`PhasePairTask`, `configs/phase.yaml`): four channels, 32 steps, in two harmonic pairs.
+  A pair has a fundamental $\sin\theta$, $\theta = \omega t + \varphi$, and a harmonic
+  $\cos(2\theta + \psi)$; which channel is the fundamental is random. In the locked pair
+  $\psi = 0$; in the other pair $\psi \in [\pi/3, 5\pi/3]$. The class is which of the six channel
+  pairs is locked. Fundamentals $\omega \in [0.5, 0.65] \cup [0.8, 0.95]$ rad per step (harmonics
+  1.0-1.9; the oscillators start at 0.5-3.0 rad per token), random phases, noise std 0.5 on
+  amplitude 1. A single channel carries no class information, and neither does the correlation of
+  two channels (a fundamental and its harmonic are uncorrelated for every $\psi$): the class is a
+  cross-frequency phase relation. The 1:2 ratios alone give accuracy 0.5; chance is 1/6.
+- **Input.** Real-valued input replaces the embedding table by a linear layer in every model
+  (`model.input_dim`); the class is read at the last step. `experiments/phase_pairs.py`.
+- **Arms** (`xor_queue.py`): **PC1** ChordNet with coupling and harmonic resonance ($\kappa = 1$,
+  learned frequencies, `calibrated_global` excitation, selective memory), 145 512 parameters;
+  **PC0** the same with $\kappa = 0$; **PG** one GRU layer, 138 238; **PT** causal pre-norm
+  Transformer, 3 layers, width 64, 147 398. Baselines as in B24, sized to ChordNet.
+- **Protocol** as B24: 3000 steps, batch 64; learning rate per arm from {0.0003, 0.001, 0.003, 0.01}
+  on seeds 100-102 by mean in-distribution accuracy; then seeds 0-14. Final evaluation, 4096
+  sequences per cell and seed: trained condition; noise 0.7; length 64; fundamentals in the unseen
+  band [0.65, 0.8].
+- **Primary:** accuracy at the trained condition, paired over seeds, 95% t-interval, margin ±0.03
+  ("above", "below", "equivalent", inconclusive): **PC1 - PG**, **PC1 - PT**, and **PC1 - PC0**
+  (does coupling with resonance contribute; so far it never has). Reading fixed in advance: PC1
+  above both baselines -> the original idea has support on its home ground and wider tests follow;
+  PC1 not above the GRU -> even on a task built on harmonic phase relations the oscillator model
+  shows no advantage; PC1 - PC0 inside ±0.03 -> coupling and resonance again add nothing.
+- **Secondary:** the same contrasts in the three shifted cells; PC0 against the baselines;
+  per-seed accuracies; training time.
+- **How the task was fixed, before any ChordNet run on it.** (1) A first version (class = the pair
+  of channels with the same frequency and the same phase) was dropped after a pilot on seed 100:
+  the correlation of two channels solves it (0.77 at noise 1.0) and GRU, Transformer and ChordNet
+  (300 steps) all reached the noise ceiling (0.81-0.82) within 250-300 steps. ChordNet was seen
+  only on that version (unseen-frequency cell 0.61-0.64 against 0.82 for the baselines). (2) The
+  noise of the present version was set with the baselines only, seed 100, by a rule set
+  beforehand: the best baseline must lie between the frequency-only level 0.5 and the ceiling.
+  Noise 0.3: GRU 0.994, Transformer 0.934 (GRU at the ceiling). Noise 0.7: 0.438 and 0.403 (the
+  phase part is not learned). Noise 0.5: GRU 0.958; chosen.
+- **Limits.** One synthetic task, made for this test; small headroom above the GRU at the trained
+  condition (the noise 0.7 cell has more); a win here would show an advantage on the model's home
+  ground, not in general.
+- Timing pilot (ms per training step, one process): PC1 383 (4 threads) / 486 (1 thread), PC0
+  220, PG 23-32, PT 30-50. Driver `outputs/b25_run.py`: 24 processes with one thread each, 48
+  tuning and 60 final runs.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

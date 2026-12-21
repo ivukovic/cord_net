@@ -67,7 +67,14 @@ ARMS["WK0B"] = [*ARMS["WK0"][:2], "--aux-bind", "0.1", *ARMS["WK0"][2:]]
 ARMS["BG"] = ["--model", "gru", "--modes", "disabled", "--param-target", "245325"]
 ARMS["BGM"] = ["--model", "gru", "--modes", "full", "--param-target", "245325"]
 ARMS["BT"] = ["--model", "transformer", "--modes", "disabled", "--param-target", "245325"]
-ORDER = {"BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# PC1 / PC0: ChordNet with coupling and resonance, and without (kappa = 0); PG / PT: stand-alone GRU and
+# causal Transformer of the same size (spec B25; phase_pairs.py only)
+ARMS["PC1"] = ["--model", "chordnet", "--modes", "full", "--set", "oscillator.excitation_scaling=calibrated_global",
+               "oscillator.scale_decay=false"]
+ARMS["PC0"] = [*ARMS["PC1"], "oscillator.kappa=0"]
+ARMS["PG"] = ["--model", "gru", "--modes", "disabled"]
+ARMS["PT"] = ["--model", "transformer", "--modes", "disabled"]
+ORDER = {"PC1": 0, "PC0": 0, "PG": 1, "PT": 1, "BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:
@@ -141,7 +148,7 @@ def main() -> None:
     pi.add_argument("--tag", required=True)
     pi.add_argument("--seeds", required=True, help="e.g. 0-14 or 0,3,5-7")
     pi.add_argument("--arms", nargs="+", default=["A", "R"], choices=sorted(ARMS))
-    pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py"))
+    pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py", "phase_pairs.py"))
     pi.add_argument("--extra", default="", type=str.split,
                     help='extra arguments for every job, one quoted string, e.g. "--lr 0.001"')
     pw = sub.add_parser("work")

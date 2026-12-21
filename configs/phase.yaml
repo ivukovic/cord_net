@@ -1,0 +1,72 @@
+# ChordNet small (N=32) on Experiment B25: which pair of four noisy sinusoid channels is harmonically phase-locked.
+# Model section as configs/assoc.yaml except vocab_size (classes) and input_dim (real-valued input).
+seed: 1234
+
+model:
+  vocab_size: 6                     # classes: the six pairs of four channels
+  input_dim: 4                      # real-valued input, four channels per step (spec B25)
+  embed_dim: 64
+  decoder_dim: 128
+
+  oscillator:
+    num_strings: 32
+    dt: 0.005
+    substeps: 16                    # token duration = 0.08
+    omega_token_init: [0.5, 3.0]    # omega in [6.25, 37.5] at init
+    omega_min: 1.0
+    omega_max_factor: 0.8           # alpha: omega_max = 0.8 * 2 / dt = 320, so omega*dt <= 1.6
+    coupled_stability_factor: 0.95  # beta: sqrt(lambda_max(Omega^2 + kappa L)) * dt < 1.9
+    zeta_init: [0.05, 0.3]
+    zeta_min: 0.001
+    kappa: 1.0
+    excitation_scaling: omega2      # none | omega2
+    excitation_scale_bounds: [1.0, 2500.0]
+    stability_strict: true
+    amp_ema_momentum: 0.99
+    amp_eps: 1.0e-6
+
+  resonance:
+    kind: harmonic_baseline         # harmonic_baseline | continuous_kernel | learned (only the first is implemented)
+    harmonic_ratios: [1, 2, 3, 4, 5]  # inverses are added automatically
+    temperature: 0.05               # tau_r
+    sigma: 0.2                      # initial learnable bandwidth sigma_r
+    sigma_min: 0.001                # sigma_r = sigma_min + softplus(s)
+
+  coupling:
+    context_dim: 96                 # embed_dim + num_strings: gate input [e_t ; x_hat_{t-1}]
+    rank: 8
+    bias: -1.0
+    ema_rho: 0.9
+    max_gate_delta: null            # null = plain EMA step; number = per-token change bound
+
+  pair_features:
+    dim: 64
+    features: full                  # full | amplitude | phase | none
+
+  memory:
+    dim: 64
+    bound: 2.0                      # M
+    write_scale: 0.5                # eta
+    mode: full                      # full | disabled | no_read | no_write | no_erase
+
+train:
+  device: auto                      # auto | cpu | cuda
+  precision: bf16                   # fp32 | bf16 (bf16 applies to linear layers only)
+  batch_size: 64
+  chunk_len: 128
+  steps: 3000
+  lr: 3.0e-3
+  weight_decay: 0.01
+  grad_clip: 1.0
+  eval_every: 250
+  eval_batches: 64                  # 4096 sequences per evaluation cell
+
+task:                               # Experiment B25: which pair of channels is harmonically phase-locked
+  seq_len: 32
+  omega_bands: [[0.5, 0.65], [0.8, 0.95]]   # fundamentals in training, rad per step; harmonics at twice that (1.0-1.9)
+  omega_gap: 0.05                   # the two fundamentals differ by at least this much
+  phase_offset_min: 1.0471975512    # pi / 3: the harmonic of the other pair is at least 60 degrees off
+  noise: 0.5                        # noise std; signal amplitude 1
+  eval_noise: 0.7                   # shifted cell: more noise
+  eval_seq_len: 64                  # shifted cell: twice the trained length
+  eval_omega_band: [0.65, 0.8]      # shifted cell: fundamentals between the trained bands

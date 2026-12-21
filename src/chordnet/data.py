@@ -8,11 +8,12 @@ num_interfering filler positions hold unmarked keys.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import torch
 
-from chordnet.config import AssociativeRecallConfig, DelayedRecallConfig, TemporalXorConfig
+from chordnet.config import AssociativeRecallConfig, DelayedRecallConfig, PhasePairConfig, TemporalXorConfig
 
 
 @dataclass(frozen=True)
@@ -200,3 +201,61 @@ class TemporalXorTask:
         tail = torch.stack([torch.full((batch_size,), self.query_token), torch.full((batch_size,), self.answer_token)], dim=1)
         tokens = torch.cat([filler(gaps[0]), bits[:, :1], filler(gaps[1]), bits[:, 1:], filler(gaps[2]), tail], dim=1)
         return tokens, bits[:, 0] ^ bits[:, 1]
+
+
+@dataclass(frozen=True)
+class PhasePairTask:
+    """Four noisy sinusoid channels in two harmonic pairs; the class is the phase-locked pair (spec B25).
+
+    Each pair has a fundamental sin(theta), theta = omega t + phi, and a harmonic at twice the
+    frequency, cos(2 theta + psi); which channel of a pair is the fundamental is random. In the
+    locked pair, one of the six pairs of channels, psi = 0; in the other pair psi lies in
+    [phase_offset_min, 2 pi - phase_offset_min]. Frequencies and phases are random per sequence.
+    A single channel carries no information about the class, and neither does the correlation of
+    two channels (a fundamental and its harmonic are uncorrelated for every psi): the class is in
+    the cross-frequency phase relation, a third-order statistic. The 1:2 frequency ratios alone
+    narrow the class to two candidates (accuracy 0.5); chance is 1/6.
+    """
+
+    cfg: PhasePairConfig
+
+    CHANNELS = 4
+    PAIRS = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
+    num_classes = len(PAIRS)
+
+    def _omega(self, n: int, bands, generator: torch.Generator) -> torch.Tensor:
+        b = torch.tensor(bands)[torch.randint(0, len(bands), (n,), generator=generator)]
+        return b[:, 0] + (b[:, 1] - b[:, 0]) * torch.rand(n, generator=generator)
+
+    def batch(self, batch_size: int, generator: torch.Generator, seq_len: int | None = None,
+              noise: float | None = None, omega_band: tuple[float, float] | None = None
+              ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return signals (B, T, 4) float32 and labels (B,) int64 (index into PAIRS).
+
+        seq_len, noise, omega_band override the training values for the shifted evaluation cells.
+        """
+        c = self.cfg
+        t_len = c.seq_len if seq_len is None else seq_len
+        sigma = c.noise if noise is None else noise
+        bands = c.omega_bands if omega_band is None else (tuple(omega_band),)
+        n = batch_size
+        label = torch.randint(0, self.num_classes, (n,), generator=generator)
+        w1, w2 = self._omega(n, bands, generator), self._omega(n, bands, generator)
+        close = (w1 - w2).abs() < c.omega_gap
+        while bool(close.any()):
+            w2[close] = self._omega(int(close.sum()), bands, generator)
+            close = (w1 - w2).abs() < c.omega_gap
+        phi = 2 * math.pi * torch.rand(n, 2, generator=generator)
+        offset = c.phase_offset_min + (2 * math.pi - 2 * c.phase_offset_min) * torch.rand(n, generator=generator)
+        flip = torch.randint(0, 2, (n, 2), generator=generator).bool()  # per pair: the later channel is the fundamental
+        locked = torch.zeros(n, self.CHANNELS, dtype=torch.bool)
+        locked.scatter_(1, torch.tensor(self.PAIRS)[label], True)
+        later = (locked & (locked.int().cumsum(1) == 2)) | (~locked & ((~locked).int().cumsum(1) == 2))
+        fundamental = later == torch.where(locked, flip[:, :1], flip[:, 1:])
+        omega = torch.where(locked, w1[:, None], w2[:, None])
+        phase = torch.where(locked, phi[:, :1], phi[:, 1:])
+        steps = torch.arange(t_len, dtype=torch.float32)
+        theta = omega[:, None, :] * steps[None, :, None] + phase[:, None, :]
+        psi = (~locked) * offset[:, None]
+        signal = torch.where(fundamental[:, None, :], torch.sin(theta), torch.cos(2 * theta + psi[:, None, :]))
+        return signal + sigma * torch.randn(signal.shape, generator=generator), label
