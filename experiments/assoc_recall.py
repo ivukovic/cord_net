@@ -63,7 +63,6 @@ def evaluate(model, task, pairs, gap, held_out, batches, batch_size, seed, devic
     return {"accuracy": correct / total, "loss": loss_sum / total}
 
 
-@torch.no_grad()
 def _param_groups(model, model_cfg):
     """All parameters at the default weight decay, except learned excitation scales when
     oscillator.scale_decay is false (weight decay 0)."""
@@ -81,6 +80,7 @@ def final_stability(model, task, device, precision) -> dict | None:
     return stability_report(model, tokens, device, precision)
 
 
+@torch.no_grad()
 def stability_report(model, tokens, device, precision) -> dict | None:
     """Stability and amplitude diagnostics of the oscillator bank on a probe batch (None for GRU transport)."""
     if not hasattr(model, "bank"):
@@ -90,7 +90,8 @@ def stability_report(model, tokens, device, precision) -> dict | None:
     with autocast_context(precision, device):
         _, state = model.forward_chunk(tokens.to(device), model.initial_state(8), trace)
     model.train()
-    out = model.bank.stability_diagnostics(torch.cat(trace["k"], dim=0))
+    # no K_t is traced when kappa = 0 (the bank is uncoupled)
+    out = model.bank.stability_diagnostics(torch.cat(trace["k"], dim=0) if "k" in trace else None)
     # amplitude regime (Phase 3.z excitation ablation): end-of-sequence state RMS and drive scale
     out["x_rms"] = state.x.pow(2).mean().sqrt().item()
     out["v_rms"] = state.v.pow(2).mean().sqrt().item()
@@ -178,8 +179,6 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     if tc.chunk_len < longest:
         raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {longest}")
     model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=mode))
-    if model_kind != "chordnet":
-        build_model(model_cfg, model_kind)  # size search consumes RNG; reseed below
     set_seed(seed)
     model, extra = build_model(model_cfg, model_kind)
     model = model.to(device)

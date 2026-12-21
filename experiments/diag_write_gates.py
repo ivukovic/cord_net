@@ -22,23 +22,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from chordnet.config import config_from_dict  # noqa: E402
 from chordnet.data import AssociativeRecallTask  # noqa: E402
-from chordnet.training import autocast_context, set_seed  # noqa: E402
-from delayed_recall import build_model  # noqa: E402
-from probe_writer import sequences  # noqa: E402
+from chordnet.training import autocast_context  # noqa: E402
+from probe_writer import load_run, sequences  # noqa: E402
 
 
 @torch.no_grad()
 def run(d: Path, n: int, P: int, G: int) -> dict:
-    cfg = config_from_dict(json.loads((d / "config.json").read_text()))
-    res = json.loads((d / "results.json").read_text())
-    rec = res[0] if isinstance(res, list) else res
-    build_model(cfg.model, rec["model"])
-    set_seed(rec["seed"])
-    model, _ = build_model(cfg.model, rec["model"])
-    model.load_state_dict(torch.load(next(d.glob("*.pt")), map_location="cpu"))
-    model.eval()
+    model, cfg, rec, _ = load_run(d)
     task = AssociativeRecallTask(cfg.task)
     toks, _ = sequences(task, n, cfg.train.batch_size, P, G, 555_000 + rec["seed"])
     zs = []

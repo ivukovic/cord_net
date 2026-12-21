@@ -65,7 +65,9 @@ class OscillatorBank(nn.Module):
         calibrated = torch.ones(n)
         if cfg.excitation_scaling in ("calibrated", "calibrated_learned", "calibrated_global"):
             calibrated = self._calibrated_scale(omega0, zeta0, (omega0**2).clamp(smin, smax))
-        self.register_buffer("calibrated_scale", calibrated, persistent=False)
+        # saved in checkpoints: it comes from the random initial zeta, not from any trained parameter
+        self.register_buffer("calibrated_scale", calibrated)
+        self._register_load_state_dict_pre_hook(self._keep_built_scale)
         if cfg.excitation_gain != 1.0 and cfg.excitation_scaling != "calibrated":
             raise ValueError(f"excitation_gain={cfg.excitation_gain} needs excitation_scaling=calibrated")
         if cfg.excitation_scaling == "calibrated_learned":
@@ -78,6 +80,11 @@ class OscillatorBank(nn.Module):
             f"{worst_case_coupled_omega_dt(cfg.omega_max, cfg.kappa, n, cfg.dt):.4f} >= 2*beta = "
             f"{self.coupled_limit:.4f} (omega_max={cfg.omega_max:.4g}, kappa={cfg.kappa}, N={n})",
         )
+
+    def _keep_built_scale(self, state_dict, prefix, *args) -> None:
+        """Checkpoints saved before calibrated_scale was persistent lack it: keep the value built here,
+        which equals the trained one only if the model was built after set_seed(training seed) (B12 audit)."""
+        state_dict.setdefault(prefix + "calibrated_scale", self.calibrated_scale)
 
     @property
     def coupled_limit(self) -> float:
@@ -187,12 +194,42 @@ class OscillatorBank(nn.Module):
             a = a - self.cfg.kappa * apply_laplacian(k, x)
         return a
 
+    def token_map(self) -> tuple[torch.Tensor, ...]:
+        """Uncoupled bank (kappa = 0): the S substeps of one token as one affine map per mode.
+
+        One substep is [x; v] <- A [x; v] + [dt^2; dt] f with
+        A = [[1 - dt^2 w^2, dt (1 - dt c)], [-dt w^2, 1 - dt c]], c = 2 zeta omega. The force
+        f = s * tanh(u) is constant over the token, so S substeps are [x; v] <- P [x; v] + g tanh(u),
+        P = A^S, g = s (I + A + ... + A^(S-1)) [dt^2; dt]. Returns (p11, p12, p21, p22, g1, g2), each (N,).
+        The same map as the substep loop, up to rounding; the caller computes it once per chunk
+        (oscillator.integrator = closed_form).
+        """
+        omega, dt = self.omega, self.cfg.dt
+        c, w2 = 2.0 * self.zeta * omega, omega**2
+        a11, a12, a21, a22 = 1.0 - dt * dt * w2, dt * (1.0 - dt * c), -dt * w2, 1.0 - dt * c
+        one, zero = torch.ones_like(omega), torch.zeros_like(omega)
+        p11, p12, p21, p22, g1, g2 = one, zero, zero, one, zero, zero
+        for _ in range(self.cfg.substeps):
+            g1, g2 = a11 * g1 + a12 * g2 + dt * dt, a21 * g1 + a22 * g2 + dt
+            p11, p12, p21, p22 = (a11 * p11 + a12 * p21, a11 * p12 + a12 * p22,
+                                  a21 * p11 + a22 * p21, a21 * p12 + a22 * p22)
+        scale = self.excitation_scale()
+        return p11, p12, p21, p22, scale * g1, scale * g2
+
     def forward(
-        self, x: torch.Tensor, v: torch.Tensor, u: torch.Tensor, k: torch.Tensor | None
+        self, x: torch.Tensor, v: torch.Tensor, u: torch.Tensor, k: torch.Tensor | None,
+        token_map: tuple[torch.Tensor, ...] | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Integrate one token. x, v, u: (B, N); k: (B, N, N) or None. FP32 throughout."""
+        """Integrate one token. x, v, u: (B, N); k: (B, N, N) or None. FP32 throughout.
+
+        token_map: result of token_map() for the uncoupled bank; replaces the substep loop.
+        """
         with torch.autocast(device_type=x.device.type, enabled=False):
             x, v = x.float(), v.float()
+            if token_map is not None:
+                p11, p12, p21, p22, g1, g2 = token_map
+                th = torch.tanh(u.float())
+                return p11 * x + p12 * v + g1 * th, p21 * x + p22 * v + g2 * th
             k = None if k is None else k.float()
             force_in = self.excitation_scale() * torch.tanh(u.float())
             for _ in range(self.cfg.substeps):

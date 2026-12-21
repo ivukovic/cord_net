@@ -411,3 +411,41 @@ def test_fixed_excitation_gain_scales_calibrated_and_is_rejected_elsewhere():
     assert not any(p.requires_grad and "scale" in n for n, p in scaled.named_parameters())
     with pytest.raises(ValueError):
         OscillatorBank(dataclasses.replace(osc, excitation_scaling="omega2", excitation_gain=0.15))
+
+
+def test_closed_form_token_map_matches_substep_loop(cfg):
+    bank = _bank(cfg, kappa=0.0)
+    gen = torch.Generator().manual_seed(0)
+    x, v = torch.randn(4, bank.cfg.num_strings, generator=gen), torch.randn(4, bank.cfg.num_strings, generator=gen)
+    xs, vs = x, v
+    token_map = bank.token_map()
+    for _ in range(40):  # 40 tokens: rounding must not accumulate
+        u = torch.randn(4, bank.cfg.num_strings, generator=gen)
+        x, v = bank(x, v, u, None)
+        xs, vs = bank(xs, vs, u, None, token_map)
+    torch.testing.assert_close(xs, x, rtol=1e-4, atol=1e-5)
+    torch.testing.assert_close(vs, v, rtol=1e-4, atol=1e-4)
+    # gradients reach zeta through the closed-form map as through the loop
+    g_loop, = torch.autograd.grad(x.pow(2).sum(), bank.zeta_raw)
+    g_map, = torch.autograd.grad(xs.pow(2).sum(), bank.zeta_raw)
+    torch.testing.assert_close(g_map, g_loop, rtol=1e-3, atol=1e-5)
+
+
+def test_closed_form_integrator_needs_uncoupled_bank(cfg):
+    with pytest.raises(ValueError, match="closed_form"):
+        dataclasses.replace(cfg.oscillator, integrator="closed_form", kappa=1.0)
+
+
+def test_calibrated_scale_is_saved_and_old_checkpoints_keep_the_built_one(cfg):
+    torch.manual_seed(1)
+    src = _bank(cfg, excitation_scaling="calibrated")
+    assert "calibrated_scale" in src.state_dict()
+    torch.manual_seed(2)  # another initial zeta, so another calibrated scale
+    dst = _bank(cfg, excitation_scaling="calibrated")
+    built = dst.calibrated_scale.clone()
+    assert not torch.allclose(built, src.calibrated_scale)
+    legacy = {k: v for k, v in src.state_dict().items() if k != "calibrated_scale"}
+    dst.load_state_dict(legacy)  # saved before the buffer was persistent
+    torch.testing.assert_close(dst.calibrated_scale, built)
+    dst.load_state_dict(src.state_dict())
+    torch.testing.assert_close(dst.calibrated_scale, src.calibrated_scale)

@@ -109,12 +109,18 @@ class ChordNet(nn.Module):
         main_osc = hasattr(self, "bank")
         if hybrid:
             second_cell = self.cell2 if self.transport == "gru_gru" else getattr(self, "cell", None)
+        # with kappa = 0 the bank ignores K_t, so resonance and coupling are not computed
+        coupled = self.cfg.oscillator.kappa > 0
         if self.transport == "osc_osc":
-            resonance2 = self.resonance2(self.bank2.omega)
+            resonance2 = self.resonance2(self.bank2.omega) if coupled else None
             drive2 = self.input_proj2(emb)
         if main_osc:
-            resonance = self.resonance(self.bank.omega)
+            resonance = self.resonance(self.bank.omega) if coupled else None
             drive = self.input_proj(emb)
+        # closed-form integrator: one affine map per token, computed once per chunk
+        closed = self.cfg.oscillator.integrator == "closed_form"
+        token_map = self.bank.token_map() if main_osc and closed else None
+        token_map2 = self.bank2.token_map() if self.transport == "osc_osc" and closed else None
         eps = self.normalizer.eps
         x, v, x_ema, v_ema, m = state.x, state.v, state.x_ema, state.v_ema, state.m
         gate, ready = state.gate_ema, state.gate_ready
@@ -123,12 +129,14 @@ class ChordNet(nn.Module):
         hidden = []
         for t in range(tokens.shape[1]):
             if main_osc:
-                x_hat_prev = x / torch.sqrt(eps + x_ema)  # equals the normalizer output of token t-1
-                context = torch.cat([emb[:, t].float(), x_hat_prev], dim=-1)
-                k, gate = self.coupling(context, resonance, gate, ready)
-                if trace is not None:
-                    trace.setdefault("k", []).append(k.detach())
-                x, v = self.bank(x, v, drive[:, t], k)
+                k = None
+                if coupled:
+                    x_hat_prev = x / torch.sqrt(eps + x_ema)  # equals the normalizer output of token t-1
+                    context = torch.cat([emb[:, t].float(), x_hat_prev], dim=-1)
+                    k, gate = self.coupling(context, resonance, gate, ready)
+                    if trace is not None:
+                        trace.setdefault("k", []).append(k.detach())
+                x, v = self.bank(x, v, drive[:, t], k, token_map)
             else:  # GRU-cell transport, also the first transport of gru_gru
                 h = self.cell(emb[:, t].float(), torch.cat([x, v], dim=-1)).float()
                 x, v = h.chunk(2, dim=-1)
@@ -138,10 +146,12 @@ class ChordNet(nn.Module):
             c = self.pair_features(x_hat, v_hat)
             if hybrid:
                 if self.transport == "osc_osc":
-                    gx_hat_prev = gx / torch.sqrt(eps + gx_ema)
-                    k2, g_gate = self.coupling2(torch.cat([emb[:, t].float(), gx_hat_prev], dim=-1),
-                                                resonance2, g_gate, g_ready)
-                    gx, gv = self.bank2(gx, gv, drive2[:, t], k2)
+                    k2 = None
+                    if coupled:
+                        gx_hat_prev = gx / torch.sqrt(eps + gx_ema)
+                        k2, g_gate = self.coupling2(torch.cat([emb[:, t].float(), gx_hat_prev], dim=-1),
+                                                    resonance2, g_gate, g_ready)
+                    gx, gv = self.bank2(gx, gv, drive2[:, t], k2, token_map2)
                     g_ready = torch.ones_like(g_ready)
                 else:
                     h = second_cell(emb[:, t].float(), torch.cat([gx, gv], dim=-1)).float()

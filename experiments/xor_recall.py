@@ -76,8 +76,6 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     if tc.chunk_len < longest:
         raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {longest}")
     model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=mode))
-    if model_kind != "chordnet":
-        build_model(model_cfg, model_kind)  # size search consumes RNG; reseed below
     set_seed(seed)
     model, extra = build_model(model_cfg, model_kind)
     model = model.to(device)

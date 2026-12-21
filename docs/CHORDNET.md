@@ -2921,6 +2921,32 @@ advantage lies between the candidate and the memory increment (same bind in the 
 pair information and more dimensions in $\Delta m$). The recall gain of the supervision does not
 carry into model accuracy or held-out P2 for WK0 (intervals include 0).
 
+**Code review and optimisation (2026-12-21, no experiment; owner: "review, optimise").** Changes,
+each checked against the code before it:
+- *Unchanged results, verified.* With $\kappa = 0$ the model no longer computes resonance and the
+  coupling gate, which the bank ignored (WK0 96.6 -> 90.5 ms per training step, 4 threads). The
+  model build that ran before `set_seed` in the three training scripts is removed: `set_seed` resets
+  every generator the build uses. After 60 training steps the weights of W, WK0, WKP and G2 are
+  bit-identical to the old code, and a full retraining of WK0 seed 0 reproduces the stored
+  `final_eval` exactly.
+- *Root cause of the B12 loader bug.* `calibrated_scale` is now saved in checkpoints. Older
+  checkpoints lack it and keep the value built at load time, so they still need a model built after
+  `set_seed(training seed)`; `probe_writer.load_run` is the one loader the B12-B19 scripts use.
+- *Bug.* `stability_report` ran without `no_grad` (the decorator sat on `_param_groups`), so the
+  hooks of the auxiliary losses (B13, B20) also recorded its forward pass. This happened after the
+  last training step and changed no result.
+- *New, opt-in: `oscillator.integrator = closed_form`* (needs $\kappa = 0$). The $S$ Euler-Cromer
+  substeps of a token with a constant force are one affine map per mode, $[x; v] \leftarrow
+  P[x; v] + g\tanh(u)$, $P = A^S$ (`OscillatorBank.token_map`), computed once per chunk. Same
+  arithmetic up to rounding: on the 15 trained WK0 checkpoints the logits differ by at most 8e-6 and
+  no prediction changes (0 of 7680); accuracy P8/G10 is identical in every seed. Speed: WK0 56.1 ms
+  per training step against 90.5 with the loop and 57.9 for G2, so the uncoupled oscillator writer
+  costs about the same as a GRU writer; the "1.8-2.9x slower" above holds for the substep loop.
+  Training is not bit-identical: rounding differences grow over 3000 steps (WK0 seed 0: P8/G10 0.707
+  against 0.682, held-out P2 0.434 against 0.482, inside the seed spread), so an arm trained with
+  `closed_form` is not seed-paired with the stored runs. Default stays `substeps`. Statistical
+  equivalence of the two integrators over 15 seeds has not been tested.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

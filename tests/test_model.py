@@ -148,6 +148,21 @@ def test_trace_records_coupling_and_memory_gates(cfg):
     assert diag["stable"]
 
 
+def test_uncoupled_model_skips_coupling_and_closed_form_matches(cfg):
+    osc = dataclasses.replace(cfg.oscillator, kappa=0.0)
+    torch.manual_seed(0)
+    loop = ChordNet(dataclasses.replace(cfg, oscillator=osc))
+    closed = ChordNet(dataclasses.replace(cfg, oscillator=dataclasses.replace(osc, integrator="closed_form")))
+    closed.load_state_dict(loop.state_dict())
+    tokens = _tokens(cfg)
+    trace: dict = {}
+    with torch.no_grad():
+        a, state = loop.forward_chunk(tokens, loop.initial_state(3), trace)
+        b, _ = closed.forward_chunk(tokens, closed.initial_state(3))
+    assert "k" not in trace and state.gate_ema is None  # no K_t is computed at kappa = 0
+    torch.testing.assert_close(b, a, rtol=1e-4, atol=1e-4)
+
+
 def test_loads_pre_b13_checkpoint_keys(cfg):
     """Checkpoints saved before the chord -> pair_features rename (B13) still load."""
     src = ChordNet(cfg)

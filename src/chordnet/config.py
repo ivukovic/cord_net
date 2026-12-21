@@ -53,6 +53,9 @@ class OscillatorConfig:
     # fixed multiplier on the calibrated scales: s_i = clamp(gain * s_i^cal); only for "calibrated"
     # (fixed-gain control for the learned global gain).
     excitation_gain: float = 1.0
+    # substeps: Euler-Cromer loop, S substeps per token. closed_form: the same S substeps as one
+    # affine map per token (OscillatorBank.token_map); needs kappa = 0, equal up to rounding.
+    integrator: Literal["substeps", "closed_form"] = "substeps"
 
     @property
     def token_duration(self) -> float:
@@ -67,6 +70,8 @@ class OscillatorConfig:
             raise ValueError("num_strings must be >= 2")
         if self.dt <= 0 or self.substeps < 1:
             raise ValueError("dt must be > 0 and substeps >= 1")
+        if self.integrator == "closed_form" and self.kappa != 0:
+            raise ValueError("integrator=closed_form needs kappa = 0 (the coupled bank is not a per-mode map)")
         if not 0 < self.omega_max_factor < 1:
             raise ValueError("omega_max_factor (alpha) must lie in (0, 1)")
         if not self.omega_max_factor <= self.coupled_stability_factor < 1:

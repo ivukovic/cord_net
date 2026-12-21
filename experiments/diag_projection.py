@@ -1,4 +1,4 @@
-﻿"""Where does G2 lose the key x value conjunction: in the pair products or in the projection W?
+"""Where does G2 lose the key x value conjunction: in the pair products or in the projection W?
 bind_sep probe on [x_hat; v_hat] (state), on the unprojected features [x_hat, v_hat, A, P] (feat),
 and on c_write = W feat; plus participation ratio (effective rank) of each. No training."""
 import argparse, glob, json, sys
@@ -6,11 +6,9 @@ from pathlib import Path
 import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(ROOT / "experiments"))
-from chordnet.config import config_from_dict
 from chordnet.data import AssociativeRecallTask
-from chordnet.training import set_seed
-from delayed_recall import build_model
-from probe_writer import autocast_context, fit_probe, sequences
+from chordnet.training import autocast_context
+from probe_writer import fit_probe, load_run, sequences
 
 
 def pr(x):
@@ -38,11 +36,8 @@ def feats(model, tokens, precision):
 
 
 def run(d, P=8, G=10, ntr=4096, nte=2048):
-    cfg = config_from_dict(json.loads((d / "config.json").read_text()))
-    res = json.loads((d / "results.json").read_text()); rec = res[0] if isinstance(res, list) else res
-    kind, seed = rec["model"], rec["seed"]
-    build_model(cfg.model, kind); set_seed(seed); model, _ = build_model(cfg.model, kind)
-    model.load_state_dict(torch.load(next(d.glob("*.pt")), map_location="cpu")); model.eval()
+    model, cfg, rec, _ = load_run(d)
+    seed = rec["seed"]
     task = AssociativeRecallTask(cfg.task); nk, nv = cfg.task.num_keys, cfg.task.num_values
     pp = torch.arange(P); xy = {}
     for split, off, n in (("tr", 1, ntr), ("te", 2, nte)):

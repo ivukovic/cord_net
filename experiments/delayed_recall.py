@@ -117,8 +117,6 @@ def run_one(cfg, mode, interfering, seed, device, precision, logger, ckpt_dir=No
     if tc.chunk_len < max_len:
         raise ValueError(f"chunk_len={tc.chunk_len} < longest training sequence {max_len}: gradient would not reach the key")
     model_cfg = dataclasses.replace(cfg.model, memory=dataclasses.replace(cfg.model.memory, mode=mode))
-    if model_kind != "chordnet":
-        build_model(model_cfg, model_kind)  # size search consumes RNG; reseed below
     set_seed(seed)
     model, extra = build_model(model_cfg, model_kind)
     model = model.to(device)

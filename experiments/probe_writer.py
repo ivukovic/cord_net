@@ -88,25 +88,32 @@ def fit_probe(x_tr, y_tr, x_te, y_te, classes, weight_decay, iters):
         return (lin(x_te).argmax(-1) == y_te).float().mean().item()
 
 
-def probe_run(run_dir: Path, args, patch=None, modify=None) -> dict:
-    """patch: optional callable(state_dict, seed) -> state_dict, applied before loading (spec B15).
-    modify: optional callable(model), applied to the loaded model before evaluation (spec B18)."""
-    raw = json.loads((run_dir / "config.json").read_text())
-    cfg = config_from_dict(raw)
+def load_run(run_dir: Path, patch=None):
+    """Trained model of one training run directory: (model in eval mode, config, results record, checkpoint).
+
+    The model is built after set_seed(training seed), as in training: checkpoints saved before the
+    oscillator's calibrated_scale was persistent do not hold it, and it depends on the random initial
+    zeta (B12 audit). patch: optional callable(state_dict, seed) -> state_dict, applied before loading.
+    """
+    cfg = config_from_dict(json.loads((run_dir / "config.json").read_text()))
     res = json.loads((run_dir / "results.json").read_text())
     rec = res[0] if isinstance(res, list) else res
-    model_kind, seed = rec["model"], rec["seed"]
-    # rebuild as assoc_recall.run_one does: the oscillator's calibrated_scale is a non-persistent
-    # buffer computed from the random initial zeta, so it is not in the checkpoint (B12 audit)
-    build_model(cfg.model, model_kind)
-    set_seed(seed)
-    model, _ = build_model(cfg.model, model_kind)
+    set_seed(rec["seed"])
+    model, _ = build_model(cfg.model, rec["model"])
     ckpt = next(run_dir.glob("*.pt"))
     state = torch.load(ckpt, map_location="cpu")
     if patch is not None:
-        state = patch(state, seed)
+        state = patch(state, rec["seed"])
     model.load_state_dict(state)
     model.eval()
+    return model, cfg, rec, ckpt
+
+
+def probe_run(run_dir: Path, args, patch=None, modify=None) -> dict:
+    """patch: optional callable(state_dict, seed) -> state_dict, applied before loading (spec B15).
+    modify: optional callable(model), applied to the loaded model before evaluation (spec B18)."""
+    model, cfg, rec, ckpt = load_run(run_dir, patch)
+    model_kind, seed = rec["model"], rec["seed"]
     if modify is not None:
         modify(model)
     task = AssociativeRecallTask(cfg.task)

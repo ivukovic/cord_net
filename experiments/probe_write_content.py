@@ -24,11 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from chordnet.config import config_from_dict  # noqa: E402
 from chordnet.data import AssociativeRecallTask  # noqa: E402
-from chordnet.training import autocast_context, set_seed  # noqa: E402
-from delayed_recall import build_model  # noqa: E402
-from probe_writer import fit_probe, sequences  # noqa: E402
+from chordnet.training import autocast_context  # noqa: E402
+from probe_writer import fit_probe, load_run, sequences  # noqa: E402
 
 SITES = ("cand", "wcand", "dm")
 
@@ -59,15 +57,8 @@ def collect(model, tokens, precision, P):
 
 
 def run(d: Path, args) -> dict:
-    cfg = config_from_dict(json.loads((d / "config.json").read_text()))
-    res = json.loads((d / "results.json").read_text())
-    rec = res[0] if isinstance(res, list) else res
+    model, cfg, rec, _ = load_run(d)
     seed = rec["seed"]
-    build_model(cfg.model, rec["model"])
-    set_seed(seed)
-    model, _ = build_model(cfg.model, rec["model"])
-    model.load_state_dict(torch.load(next(d.glob("*.pt")), map_location="cpu"))
-    model.eval()
     task = AssociativeRecallTask(cfg.task)
     P, G, nk, nv, bs = args.pairs, args.gap, cfg.task.num_keys, cfg.task.num_values, cfg.train.batch_size
     data = {}

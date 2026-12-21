@@ -1,4 +1,4 @@
-﻿"""Transplant of trained parameters between checkpoints, no training (specs B15, B16).
+"""Transplant of trained parameters between checkpoints, no training (specs B15, B16).
 
 Loads each recipient run, replaces one part by a donor run's (--part gates: memory.write_gate.* and
 memory.erase_gate.*, B15; --part writer_proj: the writer projection pair_features.proj.*, B16), then
