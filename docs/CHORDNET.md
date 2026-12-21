@@ -3028,6 +3028,30 @@ Reading:
   1.55x slower than a GRU writer; with the closed form it costs the same. The closed-form runs were
   timed only, not evaluated (see the code review above).
 
+**Pre-registration: Experiment B23, causal test of memory use (2026-12-21, no training; design by
+the external reviewer after B22, `docs/ChordNet_B23_Causal_Memory_Read_Use_v1.0.md`; owner: go).**
+Question: does the reader use the memory's own content when it answers, and does the SEP
+supervision (WK0B against WK0) increase that use? `experiments/memory_swap.py` on the stored
+checkpoints of WK0, WK0B, G2B (G2 descriptive), 15 seeds, on the B22 evaluation sequences (4096
+per cell and seed): **intact**; **shuffle**, the memory $m_t$ the model reads is replaced by that of
+the previous example of the batch (a fixed derangement, the same for every arm); **zero**, $m_t = 0$
+(secondary; out of distribution).
+- *Where.* The reviewer writes "at the query token". The scored output is the logits at the last
+  token (ANSWER), and in this model the memory reaches an output only through the read of the same
+  token, so the memory is replaced at the ANSWER token, before its read, and nowhere else. Check:
+  intact accuracy must equal the B22 value exactly.
+- **Primary:** cell P16/G10, $D$ = accuracy(intact) - accuracy(shuffle) per arm and seed;
+  $\Delta = D_{WK0B} - D_{WK0}$, paired, 95% t-interval. CI entirely above +0.03 -> WK0B depends
+  on its own memory more than WK0; inside ±0.03 -> no practically relevant increase; otherwise
+  inconclusive.
+- **Secondary:** $D_{G2B}$, $D_{WK0B} - D_{G2B}$, $D_{WK0} - D_{G2B}$; the zero condition; the same
+  in P8/G50 and P8/G10. Added: under shuffle, how often the model answers the value that the donor
+  example stores under the queried key (at P16 every example holds every key, so this is defined
+  for all sequences). The reviewer's breakdown by query/key category is not included.
+- *Note before the run.* Accuracy under shuffle need not fall to chance: the reader is a GRU cell
+  that sees the whole sequence and can carry pairs in its own state. A smoke test on G2N seed 0
+  (not a B23 arm) gave P16/G10 intact 0.323, shuffle 0.223, zero 0.259.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
