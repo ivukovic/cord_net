@@ -3270,6 +3270,64 @@ Reading (pre-registered cases):
   in any test so far. What remains is the uncoupled bank as a recurrent feature map: better than a
   GRU on associative recall (B24), equal to it here, and more expensive in both.
 
+**Direction after B25 (owner, 2026-12-21).** The owner's idea is that information is *recorded*
+through resonance and vibration patterns, not that computation or intelligence arises from
+resonance; the reviewer's proposal to replace it by "dynamic relations between signals" was
+rejected by the owner. What B5-B25 tested is an oscillator transport that writes into an ordinary
+vector memory $m$; the record itself was never resonant (without $m$ the damped oscillators do not
+hold the pairs, B4). Next is therefore the memory branch, CNRM (Phase 3.y below). The owner skips
+the separate Pulse/Chord step of that plan: CNRM-0 asks the same question (interaction pattern
+against a plain vector) in the form of a memory. Night window to 07:00 on 2026-12-22 with the usual
+loop (result to the reviewer, its proposal, next pre-registered step).
+
+**Pre-registration: CNRM-0, a resonant record against vector memories of equal size (2026-12-21;
+owner: prepare, start at 23:45).** Question: does a record written as phases and amplitudes on a
+bank of resonators store and return key-value pairs better than a vector memory with the same
+number of state values?
+- **Test** (`src/chordnet/cnrm.py`, `experiments/cnrm0.py`, `configs/cnrm0.yaml`): an episode
+  writes $P$ pairs and asks one query. Keys are fresh random unit vectors in 16 dimensions in every
+  episode, so no key can be memorised; values are 16 classes; a query key that was never written
+  has the answer "none" (class 17, 15% of training queries). There is no sequence model: the memory
+  receives key and value of a pair together. Training: $P$ uniform in 1-16, 4000 steps, batch 256.
+- **Memories**, each with a state of 64 real numbers, the same key projection, value embedding and
+  read-out network:
+  **MR resonant trace**: 32 resonators; a key sets a phase per resonator, a value a complex
+  amplitude; a pair is their product and pairs superpose, $z = \sum_p e^{i\theta(k_p)} u(v_p)$;
+  reading demodulates with the query's phases, $r = z\,e^{-i\theta(q)}$, so the matching pair adds
+  up in phase and the others arrive with unrelated phases. No time evolution (that is CNRM-1) and
+  no coupling (B25). Write path 6 240 parameters.
+  **MP real product**: $m = \sum_p a(k_p) \odot b(v_p)$, read $m \odot a(q)$, $a$, $b$ linear;
+  multiplicative binding without phases (8 320).
+  **MV plain vector**: $m = \sum_p g(k_p, v_p)$, $g$ a one-hidden-layer network (41 366).
+  **MG gated**: the existing `SelectiveMemory`, written pair by pair (41 280).
+  **MA attention** (reference, not bounded): keeps every pair, dot-product attention.
+- **Protocol** as B24/B25: learning rate per arm from {0.0003, 0.001, 0.003, 0.01} on seeds 100-102
+  by mean accuracy at 16 pairs, then seeds 0-14; 4096 episodes per evaluation cell and seed.
+- **Cells:** 1, 2, 4, 8, 16, 32 pairs (32 is above the trained maximum); at 8 pairs a noisy query
+  (noise norm 0.5 and 1.0 of the unit key), similar keys (every other stored key at cosine 0.7 to
+  the queried one); at 16 pairs the oldest and the newest written pair; at 8 pairs absent keys
+  (share answered "none").
+- **Primary:** accuracy at **16 pairs**, paired over seeds, 95% t-interval, margin ±0.03: **MR -
+  MV** (the plan's drop rule: CNRM must beat a plain vector memory), **MR - MG**, and **MR - MP**.
+  Reading fixed in advance: MR above MV and MG -> a resonant record holds bound pairs that these
+  vector memories of the same size do not; MR not above MV -> CNRM is dropped, as the plan says.
+  MR above MP -> the phase code adds something over real multiplicative binding; MR equivalent to
+  or below MP -> the gain comes from multiplicative binding, not from resonance as such.
+  Attention shows what an unbounded content-addressed memory reaches.
+- **Seen before this pre-registration.** Timing, 300 steps, seed 100, ms per step, CPU one thread /
+  GPU: MR 7.1 / 9.9, MV 12.1 / 6.5, MG 16.8 / 20.7, MA 4.2 / 7.0; the runs take about a minute, so
+  everything runs on CPU, 24 processes. Difficulty pilot with the controls only (seed 100, rate
+  0.003): MA 1.00 / 0.998 / 0.984 / 0.811 at 1 / 8 / 16 / 32 pairs; MV 1.00 / 0.240 / 0.152 /
+  0.046 and MG 1.00 / 0.240 / 0.130 / 0.029, with 0.53 at 2 pairs: at that rate they return one of
+  the stored values but do not bind it to its key. MP was added after this pilot and has not been
+  run. MR was run only for timing and in a 40-step test of the driver (16-pair accuracy 0.45 at
+  rate 0.01 after 40 steps, 256 episodes; attention 0.97 in the same test).
+- **Limits.** The resonant trace is phasor (holographic) binding with learned encoders, a known
+  kind of associative memory (not checked against the literature in this session); MR and MP have
+  the binding built in while MV and MG must learn it, which is the hypothesis under test, and
+  they have 5-6 times more write-path parameters. A pure memory test says nothing yet about use
+  inside a sequence model. Driver `outputs/cnrm_run.py`, analysis `outputs/cnrm_analysis.py`.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
@@ -3535,6 +3593,7 @@ Part S is unchanged until then.
 | 2026-12-13 | **Phase 2 closed; Phase 3.x started** (owner: "use the next 6 h"). Reference ChordNet frozen at the Phase 2d configuration; baselines GRU, oscillator SSM, causal Transformer and ChordNet with $\kappa = 0$ on the Phase 2 task, seeds 0-4. |
 | 2026-12-13 | **Naming (B13):** "Chord" = research concept (§14 Phase 3.y); the implemented §5 module = pair-feature map (`PairFeatures`), code rename after Phase 2d. |
 | 2026-12-13 | **Pulse -> Chord -> CNRM** research direction and the collaborator brief are recorded (§1.1, §14 Phase 3.y). No implementation before Phase 2d and Phase 3.x; the current prototype is not refactored or reinterpreted. |
+| 2026-12-21 | **After B24 and B25: memory branch.** The idea under test is a *record* through resonance, not computation through resonance. CNRM-0 starts directly; the separate Pulse/Chord step of Phase 3.y is skipped (CNRM-0 asks the same question as a memory). Coupling is left out until a resonant record shows an advantage (B25). |
 
 # Part H. Document history
 

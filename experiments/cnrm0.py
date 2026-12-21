@@ -1,0 +1,118 @@
+"""CNRM-0: key-value episode test of memories with equal state size (spec §14 Phase 3.y, CNRM-0).
+
+Usage:
+    python experiments/cnrm0.py --arm resonant --seeds 0
+    python experiments/cnrm0.py --arm vector --lr 0.001 --seeds 0 --device cuda
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from chordnet.cnrm import KINDS, EpisodeModel, EpisodeTask  # noqa: E402
+from chordnet.training import Timer, make_run_dir, peak_rss_bytes, resolve_device, run_metadata, set_seed  # noqa: E402
+
+
+def cells(ev: dict) -> dict[str, tuple[int, dict]]:
+    """Evaluation cells: name -> (pairs, generator options). Queries are present unless stated."""
+    out = {f"p{p}": (p, {"absent": 0.0}) for p in ev["pairs"]}
+    for s in ev["query_noise"]:
+        out[f"noise{s}_p8"] = (8, {"absent": 0.0, "query_noise": s})
+    out["similar_p8"] = (8, {"absent": 0.0, "similarity": ev["similarity"]})
+    out[f"oldest_p{ev['position_pairs']}"] = (ev["position_pairs"], {"absent": 0.0, "position": 0})
+    out[f"newest_p{ev['position_pairs']}"] = (ev["position_pairs"], {"absent": 0.0, "position": -1})
+    out[f"absent_p{ev['absent_pairs']}"] = (ev["absent_pairs"], {"absent": 1.0})
+    return out
+
+
+@torch.no_grad()
+def evaluate(model, task, pairs, options, batches, batch_size, seed, device) -> float:
+    gen = torch.Generator().manual_seed(seed)
+    correct = 0
+    model.eval()
+    for _ in range(batches):
+        keys, values, query, target = (t.to(device) for t in task.batch(batch_size, pairs, gen, **options))
+        correct += (model(keys, values, query).argmax(-1) == target).sum().item()
+    model.train()
+    return correct / (batches * batch_size)
+
+
+def run_one(cfg, arm, seed, device, run_dir) -> dict:
+    task = EpisodeTask(key_dim=cfg["task"]["key_dim"], num_values=cfg["task"]["num_values"],
+                       train_pairs=tuple(cfg["task"]["train_pairs"]), absent_prob=cfg["task"]["absent_prob"])
+    tc = cfg["train"]
+    set_seed(seed)
+    model = EpisodeModel(arm, task.key_dim, task.num_values).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
+    train_gen = torch.Generator().manual_seed(seed)
+    record = {"arm": arm, "seed": seed, "lr": tc["lr"], "params": sum(p.numel() for p in model.parameters()),
+              "write_path_params": model.write_path_parameters()}
+    train_time = 0.0
+    for step in range(1, tc["steps"] + 1):
+        pairs = task.sample_train_pairs(train_gen)
+        keys, values, query, target = (t.to(device) for t in task.batch(tc["batch_size"], pairs, train_gen))
+        with Timer(device) as timer:
+            loss = F.cross_entropy(model(keys, values, query), target)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), tc["grad_clip"])
+            opt.step()
+        train_time += timer.elapsed
+        if not math.isfinite(loss.item()):
+            record.update(status="failed", reason=f"non-finite loss at step {step}")
+            return record
+        if step % tc["eval_every"] == 0 and step != tc["steps"]:
+            acc = evaluate(model, task, 8, {"absent": 0.0}, 2, tc["batch_size"], 10_000 + seed, device)
+            print(json.dumps({"arm": arm, "seed": seed, "step": step, "train_loss": loss.item(), "p8": acc}), flush=True)
+    with Timer(device) as eval_timer:
+        final = {name: evaluate(model, task, pairs, options, tc["eval_batches"], tc["batch_size"],
+                                20_000 + seed + 1000 * i, device)
+                 for i, (name, (pairs, options)) in enumerate(cells(cfg["eval"]).items())}
+    torch.save(model.state_dict(), run_dir / f"{arm}_seed{seed}.pt")
+    record.update(status="ok", final_eval=final, chance=1.0 / (task.num_values + 1), train_seconds=train_time,
+                  train_steps=tc["steps"], eval_seconds=eval_timer.elapsed, peak_rss_bytes=peak_rss_bytes())
+    return record
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--config", default=str(ROOT / "configs" / "cnrm0.yaml"))
+    p.add_argument("--arm", required=True, choices=KINDS)
+    p.add_argument("--seeds", type=int, nargs="+", default=[0])
+    p.add_argument("--steps", type=int, default=None)
+    p.add_argument("--lr", type=float, default=None)
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--tag", default="")
+    args = p.parse_args()
+    cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    for key, value in (("steps", args.steps), ("lr", args.lr)):
+        if value is not None:
+            cfg["train"][key] = value
+    device = resolve_device(args.device)
+    run_dir = make_run_dir(ROOT / "outputs", "cnrm0" + (f"_{args.tag}" if args.tag else ""))
+    meta = run_metadata(device, "fp32", cfg["seed"])
+    meta.update(argv=sys.argv, arm=args.arm, seeds=args.seeds)
+    (run_dir / "config.json").write_text(json.dumps(cfg, indent=2))
+    (run_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
+    print(f"run dir: {run_dir}", flush=True)
+    results = []
+    for seed in args.seeds:
+        results.append(run_one(cfg, args.arm, seed, device, run_dir))
+        (run_dir / "results.json").write_text(json.dumps(results, indent=2))
+        r = results[-1]
+        print(r["arm"], r["seed"], r["status"], {k: round(v, 3) for k, v in r.get("final_eval", {}).items()}, flush=True)
+
+
+if __name__ == "__main__":
+    main()

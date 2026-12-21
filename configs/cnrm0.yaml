@@ -1,0 +1,21 @@
+# CNRM-0 (spec §14 Phase 3.y): memories of equal state size on key-value episodes.
+seed: 1234
+task:
+  key_dim: 16                       # keys are fresh random unit vectors in every episode
+  num_values: 16                    # value classes; class 16 is "none" (key was never written)
+  train_pairs: [1, 16]              # pairs per episode, uniform per batch
+  absent_prob: 0.15                 # share of training queries whose key was not written
+train:
+  steps: 4000
+  batch_size: 256
+  lr: 3.0e-3
+  weight_decay: 0.01
+  grad_clip: 1.0
+  eval_every: 500
+  eval_batches: 16                  # x batch_size = 4096 episodes per evaluation cell
+eval:                               # one factor changed against the clean cell with the same number of pairs
+  pairs: [1, 2, 4, 8, 16, 32]       # 32 is above the trained maximum
+  query_noise: [0.5, 1.0]           # at 8 pairs: noise norm relative to the unit key
+  similarity: 0.7                   # at 8 pairs: cosine of every other stored key to the queried key
+  position_pairs: 16                # oldest / newest written pair is queried
+  absent_pairs: 8                   # every query key is new: share answered "none"

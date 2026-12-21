@@ -74,7 +74,11 @@ ARMS["PC1"] = ["--model", "chordnet", "--modes", "full", "--set", "oscillator.ex
 ARMS["PC0"] = [*ARMS["PC1"], "oscillator.kappa=0"]
 ARMS["PG"] = ["--model", "gru", "--modes", "disabled"]
 ARMS["PT"] = ["--model", "transformer", "--modes", "disabled"]
-ORDER = {"PC1": 0, "PC0": 0, "PG": 1, "PT": 1, "BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# MR / MP / MV / MG / MA: CNRM-0 memories: resonant trace, real product binding, plain vector, gated
+# (SelectiveMemory), attention reference (spec §14 Phase 3.y; cnrm0.py only)
+ARMS.update({"MR": ["--arm", "resonant"], "MP": ["--arm", "product"], "MV": ["--arm", "vector"],
+             "MG": ["--arm", "gated"], "MA": ["--arm", "attention"]})
+ORDER = {"MR": 0, "MP": 0, "MV": 0, "MG": 0, "MA": 0, "PC1": 0, "PC0": 0, "PG": 1, "PT": 1, "BG": 1, "BGM": 1, "BT": 1, "WK0B": 0, "G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:
@@ -152,7 +156,7 @@ def main() -> None:
     pi.add_argument("--tag", required=True)
     pi.add_argument("--seeds", required=True, help="e.g. 0-14 or 0,3,5-7")
     pi.add_argument("--arms", nargs="+", default=["A", "R"], choices=sorted(ARMS))
-    pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py", "phase_pairs.py"))
+    pi.add_argument("--script", default="xor_recall.py", choices=("xor_recall.py", "assoc_recall.py", "phase_pairs.py", "cnrm0.py"))
     pi.add_argument("--extra", default="", type=str.split,
                     help='extra arguments for every job, one quoted string, e.g. "--lr 0.001"')
     pw = sub.add_parser("work")

@@ -1,0 +1,144 @@
+"""CNRM-0: memories of equal state size on key-value episodes (spec §14 Phase 3.y, CNRM-0).
+
+An episode writes P pairs (key: random unit vector, value: one of V classes) into a memory and then
+asks for the value stored under a query key, or "none" when the key was never written. No sequence
+model is involved: the memory gets key and value of a pair together, so only storing and
+retrieving is tested.
+
+Memories (state of STATE_DIM real numbers, except the reference):
+    resonant   static oscillator-bank trace. A key sets a phase per resonator, a value a complex
+               amplitude; a pair is written as their product and pairs superpose:
+               z = sum_p exp(i theta(k_p)) * u(v_p). Reading demodulates with the query's phases,
+               r = z * exp(-i theta(q)): the matching pair adds up in phase, the others arrive with
+               unrelated phases. No time evolution (that is CNRM-1).
+    product    real-valued counterpart of the resonant trace: m = sum_p a(k_p) * b(v_p), read as
+               m * a(q), a and b linear. Multiplicative binding without phases: separates "a
+               resonant (phase) record helps" from "any multiplicative binding helps".
+    vector     plain vector memory: m = sum_p g(k_p, v_p), g a one-hidden-layer network.
+    gated      the existing SelectiveMemory (spec §6), written pair by pair.
+    attention  reference, not bounded: keeps every pair and reads by dot-product attention.
+All share the key projection, the value embedding and the read-out network.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+from chordnet.config import MemoryConfig
+from chordnet.memory import SelectiveMemory
+
+KINDS = ("resonant", "product", "vector", "gated", "attention")
+STATE_DIM = 64
+EMBED_DIM = 64
+VECTOR_HIDDEN = 214  # gives the vector memory the write-path parameter count of the gated memory
+
+
+class EpisodeModel(nn.Module):
+    def __init__(self, kind: str, key_dim: int, num_values: int):
+        super().__init__()
+        if kind not in KINDS:
+            raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
+        self.kind = kind
+        d, s = EMBED_DIM, STATE_DIM
+        self.key_proj = nn.Linear(key_dim, d)
+        self.value_embed = nn.Embedding(num_values, d)
+        if kind == "resonant":
+            self.phase = nn.Linear(d, s // 2)
+            self.amp_re = nn.Linear(d, s // 2)
+            self.amp_im = nn.Linear(d, s // 2)
+        elif kind == "product":
+            self.key_code = nn.Linear(d, s)
+            self.value_code = nn.Linear(d, s)
+        elif kind == "vector":
+            self.code = nn.Sequential(nn.Linear(2 * d, VECTOR_HIDDEN), nn.Tanh(), nn.Linear(VECTOR_HIDDEN, s))
+        elif kind == "gated":
+            self.write_in = nn.Linear(2 * d, d)
+            self.memory = SelectiveMemory(d, MemoryConfig(dim=s, bound=2.0, write_scale=0.5, mode="full"))
+        else:
+            self.att_key = nn.Linear(d, d)
+        self.read_norm = nn.LayerNorm(s)
+        self.head = nn.Sequential(nn.Linear(d + s, 128), nn.ReLU(), nn.Linear(128, num_values + 1))  # +1: "none"
+
+    def read(self, k: torch.Tensor, v: torch.Tensor, q: torch.Tensor) -> torch.Tensor:
+        """k, v: (B, P, d) projected keys and value embeddings; q: (B, d). Returns the read vector (B, STATE_DIM)."""
+        if self.kind == "resonant":
+            trace = (torch.polar(torch.ones_like(k[..., : STATE_DIM // 2]), self.phase(k))
+                     * torch.complex(self.amp_re(v), self.amp_im(v))).sum(1)
+            theta_q = self.phase(q)
+            r = trace * torch.polar(torch.ones_like(theta_q), -theta_q)
+            return torch.cat([r.real, r.imag], dim=-1)
+        if self.kind == "product":
+            return (self.key_code(k) * self.value_code(v)).sum(1) * self.key_code(q)
+        if self.kind == "vector":
+            return self.code(torch.cat([k, v], dim=-1)).sum(1)
+        if self.kind == "gated":
+            m = torch.zeros(k.shape[0], STATE_DIM, device=k.device)
+            for p in range(k.shape[1]):
+                _, m = self.memory(self.write_in(torch.cat([k[:, p], v[:, p]], dim=-1)), m)
+            read, _ = self.memory(q, m)  # read gate sees [q ; m]; the write of this call is discarded
+            return read
+        scores = (self.att_key(k) @ self.att_key(q).unsqueeze(-1)).squeeze(-1) / math.sqrt(EMBED_DIM)
+        return (F.softmax(scores, dim=1).unsqueeze(-1) * v).sum(1)
+
+    def forward(self, keys: torch.Tensor, values: torch.Tensor, query: torch.Tensor) -> torch.Tensor:
+        """keys (B, P, key_dim), values (B, P) int64, query (B, key_dim) -> logits (B, num_values + 1)."""
+        q = self.key_proj(query)
+        read = self.read(self.key_proj(keys), self.value_embed(values), q)
+        return self.head(torch.cat([q, self.read_norm(read)], dim=-1))
+
+    def write_path_parameters(self) -> int:
+        shared = ("key_proj", "value_embed", "read_norm", "head")
+        return sum(p.numel() for n, p in self.named_parameters() if n.split(".")[0] not in shared)
+
+
+@dataclass(frozen=True)
+class EpisodeTask:
+    """Episodes of P key-value pairs and one query. Keys are fresh random unit vectors in every episode."""
+
+    key_dim: int
+    num_values: int
+    train_pairs: tuple[int, int]  # P is uniform in this range, one P per batch
+    absent_prob: float  # share of training queries whose key was never written (answer: "none")
+
+    @property
+    def none_class(self) -> int:
+        return self.num_values
+
+    def _unit(self, shape, generator: torch.Generator) -> torch.Tensor:
+        return F.normalize(torch.randn(*shape, self.key_dim, generator=generator), dim=-1)
+
+    def sample_train_pairs(self, generator: torch.Generator) -> int:
+        lo, hi = self.train_pairs
+        return int(torch.randint(lo, hi + 1, (1,), generator=generator))
+
+    def batch(self, n: int, pairs: int, generator: torch.Generator, *, absent: float | None = None,
+              query_noise: float = 0.0, similarity: float | None = None, position: int | None = None
+              ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return keys (n, P, key_dim), values (n, P), query (n, key_dim), target (n,).
+
+        absent: share of queries with a key that was not written (default: absent_prob).
+        query_noise: std of the noise added to the query key (norm of the noise relative to the unit key).
+        similarity: cosine of every other stored key to the queried key (default: independent keys).
+        position: index of the queried pair in writing order (0 = oldest; default: random).
+        """
+        rows = torch.arange(n)
+        j = torch.randint(0, pairs, (n,), generator=generator) if position is None else torch.full((n,), position % pairs)
+        keys = self._unit((n, pairs), generator)
+        if similarity is not None:
+            base = keys[rows, j]
+            ortho = F.normalize(keys - (keys * base[:, None]).sum(-1, keepdim=True) * base[:, None], dim=-1)
+            keys = similarity * base[:, None] + math.sqrt(1 - similarity**2) * ortho  # exact cosine to the base
+            keys[rows, j] = base
+        values = torch.randint(0, self.num_values, (n, pairs), generator=generator)
+        query, target = keys[rows, j].clone(), values[rows, j].clone()
+        if query_noise:
+            noise = torch.randn(n, self.key_dim, generator=generator) / math.sqrt(self.key_dim)
+            query = F.normalize(query + query_noise * noise, dim=-1)
+        gone = torch.rand(n, generator=generator) < (self.absent_prob if absent is None else absent)
+        fresh = self._unit((n,), generator)
+        return keys, values, torch.where(gone[:, None], fresh, query), torch.where(gone, self.none_class, target)
