@@ -3328,6 +3328,39 @@ number of state values?
   they have 5-6 times more write-path parameters. A pure memory test says nothing yet about use
   inside a sequence model. Driver `outputs/cnrm_run.py`, analysis `outputs/cnrm_analysis.py`.
 
+**Result, CNRM-0** (`outputs/cnrm0_c0*`, `outputs/c0/tuning.json`, `outputs/c0_analysis.txt`; 60
+tuning and 75 final runs, none failed; started at once on the owner's word, not at 23:45). Selected
+rates: MR 0.01, MP 0.001, MV 0.0003, MG 0.001, MA 0.01. Accuracy, mean of 15 seeds (chance 0.059):
+
+| memory | 2 | 4 | 8 | 16 | 32 pairs | noisy query 0.5 / 1.0 | similar keys | oldest / newest | absent |
+|---|---|---|---|---|---|---|---|---|---|
+| MR resonant | 1.000 | 0.991 | 0.829 | 0.534 | 0.305 | 0.056 / 0.039 | 0.830 | 0.526 / 0.526 | 0.490 |
+| MP real product | 1.000 | 0.971 | 0.799 | 0.539 | 0.325 | 0.712 / 0.527 | 0.362 | 0.539 / 0.538 | 0.425 |
+| MV plain vector | 0.532 | 0.336 | 0.249 | 0.178 | 0.116 | 0.246 / 0.249 | 0.244 | 0.178 / 0.174 | 0.092 |
+| MG gated $m$ | 0.530 | 0.336 | 0.236 | 0.118 | 0.048 | 0.234 / 0.238 | 0.232 | 0.111 / 0.164 | 0.116 |
+| MA attention | 1.000 | 0.999 | 0.997 | 0.985 | 0.894 | 0.970 / 0.707 | 0.009 | 0.984 / 0.984 | 0.851 |
+
+Primary, 16 pairs: **MR - MV +0.356 [+0.343, +0.368]** and **MR - MG +0.416 [+0.402, +0.430]**,
+both 15/15: above. **MR - MP -0.005 [-0.018, +0.008]: equivalent.** MR - MA -0.451.
+
+Reading (pre-registered cases):
+- The drop rule is passed: the resonant record holds bound pairs where the plain vector memory and
+  the existing gated memory of the same state size do not. Those two never learn the binding at any
+  of the four rates: with 2 pairs they are at 0.53, they return a stored value without its key.
+- The gain is multiplicative binding, not resonance as such: the real product memory reaches the
+  same accuracy at 16 pairs, and at every number of pairs the two are within 0.03.
+- The phase code differs in *how* it addresses, and sharply. With every other key at cosine 0.7 to
+  the queried one MR keeps its accuracy (0.830 against 0.829 without similar keys); MP falls to
+  0.362 and attention to 0.009. With a noisy query (cosine about 0.89 to the true key) MR falls to
+  0.056, below chance, while MP keeps 0.712 and attention 0.970. The learned phases turn fast
+  with the key, so a small change of the key decorrelates the whole pattern: the same property
+  separates similar keys and rejects an imprecise cue. MP and attention have the opposite profile.
+- Capacity: 64 state values hold 8 pairs at 0.83 and 16 at 0.53 in both binding memories;
+  attention, which keeps every pair, holds 16 at 0.985. Order of writing does not matter for the
+  superposition memories (oldest = newest), it does for the gated one. Absent keys are recognised
+  about half the time by MR and MP, 0.85 by attention.
+- Limits as stated: a pure memory test; noisy queries and similar keys were never seen in training.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
