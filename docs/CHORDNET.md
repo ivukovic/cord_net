@@ -2744,6 +2744,26 @@ control G2B native - G2B<-G2B' is also entirely above +0.03, a transplant breaks
 mismatch and the primary is read only against the control (G2B<-G2B' - G2B<-G2, same rule).
 Secondary: G2<-G2B - G2 (do G2B's gates help G2?), model accuracy.
 
+**Result, B15** (`outputs/b15/`, `outputs/b15_analysis.txt`; 60 probe runs). Means (model acc /
+recall from $m$): G2 0.572 / 0.246; G2B 0.649 / 0.473; G2B<-G2 0.447 / 0.423; G2<-G2B 0.522 /
+0.266; control G2B<-G2B' 0.242 / 0.239; control G2<-G2' 0.397 / 0.234. Paired: G2B - G2B<-G2
+recall +0.049 [+0.035, +0.063] 15/15, acc +0.202; G2B - G2B<-G2B' recall +0.234 [+0.182, +0.286];
+G2B<-G2B' - G2B<-G2 recall -0.185 [-0.234, -0.135]; G2<-G2B - G2 recall +0.021 [+0.016, +0.025],
+acc -0.051.
+
+Reading. The reviewer's rule alone gives "G2B's gates matter" (+0.049, CI above +0.03). The added
+interpretability rule applies (control +0.234, above +0.03), and the read against the control has
+the opposite sign, so the pre-registered contrast is **not interpretable**. Cause, found after the
+fact: the control was badly chosen. G2 and G2B of the same seed start from the same initialisation
+(the aux head is built after the model), so their $c_{write}$ bases stay close and a same-seed
+transplant is mild; the other-seed control mixes unrelated bases and breaks the model (acc 0.24).
+The control should have been same-seed. Descriptively, with this caveat: with G2's gates G2B
+keeps recall 0.423 of its 0.473 (G2 0.246), i.e. about 78% of G2B's recall gain over G2 survives
+G2's write/erase gates, and G2's own model gains only +0.021 from G2B's gates. So most of G2B's
+gain lies upstream of the gates (in $c_{write}$ and candidate/read path), not in the gates; model
+accuracy is more sensitive to the swap than recall (-0.202), so the decoder relies on the exact
+gates.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
