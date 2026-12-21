@@ -121,7 +121,7 @@ def work(args) -> None:
     if args.device == "cpu":
         # the optimizer's accelerator check opens a CUDA context even in a CPU run; many CPU workers
         # at once then fail with "CUDA device busy or unavailable"
-        env["CUDA_VISIBLE_DEVICES"] = ""
+        env["CUDA_VISIBLE_DEVICES"] = "-1"  # an empty value does not hide the device on this platform
     while (job := claim(q, args.arms)) is not None:
         for attempt in range(20):  # Windows can briefly lock a file that was just renamed
             try:
