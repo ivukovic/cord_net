@@ -71,7 +71,8 @@ def run_metadata(device: torch.device, precision: str, seed: int) -> dict:
         "git_commit": _git_commit(),
         "packages": {},
         "torch_cuda": torch.version.cuda,
-        "cudnn": torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None,
+        # cudnn.version() raises when no CUDA device is visible (CPU workers hide the GPU)
+        "cudnn": torch.backends.cudnn.version() if torch.cuda.is_available() and torch.backends.cudnn.is_available() else None,
     }
     for pkg in TRACKED_PACKAGES:
         with contextlib.suppress(importlib_metadata.PackageNotFoundError):
