@@ -2881,6 +2881,20 @@ practically relevant gain; inside ±0.03 -> equivalent; otherwise inconclusive. 
 accuracy P8/G10, held-out P2, bind from candidate and $\Delta m$, effective rank of $\Delta m$
 (B19 protocol). A higher rank without higher recall means more spread, not more useful content.
 
+**Result, B20** (`outputs/expB_assoc_b20_G2DIV_*`, `outputs/b20_analysis.txt`; 15 runs, none
+failed; accuracy check max deviation 0.0078). Means: G2DIV model acc 0.576, held-out P2 0.257,
+recall from $m$ 0.249, bind $c_{write}$ 0.856, bind cand 0.506, bind $\Delta m$ 0.328, rank
+$\Delta m$ 15.5 (G2: 0.572, 0.284, 0.246, 0.808, 0.419, 0.234, 14.7). Primary: **G2DIV - G2 recall
+from $m$ +0.003 [-0.011, +0.017]**, inside ±0.03: equivalent to G2. Secondary: model acc +0.004
+[-0.015, +0.023], held-out P2 -0.027 [-0.072, +0.018]; bind $\Delta m$ +0.094 [+0.064, +0.124];
+rank $\Delta m$ +0.76 [+0.02, +1.50]. G2DIV - WK0 recall -0.259, 0/15.
+
+Reading: decorrelating the candidate at the calibrated weight barely raises the rank of the memory
+increment (+0.8 of the 9.7 dimensions WK0 has over G2) and leaves recall and accuracy unchanged.
+The pair identity in $\Delta m$ rises a little (+0.094) without any gain in recall. Unsupervised
+decorrelation of the write does not reproduce the oscillator writer's write content; at this
+weight it does not even reproduce its spread. Only the pair-identity loss at SEP (B13) has done so.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
