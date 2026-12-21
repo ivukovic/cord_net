@@ -2838,6 +2838,16 @@ bind@SEP read from $m$ is WK0 0.441 vs G2 0.174 in the same probe runs. The diff
 *what* is written at the pair (the candidate content and its gating together), not in when the
 memory writes or erases.
 
+**Pre-registration: Experiment B19, what the memory writes at a pair (2026-12-21, no training;
+proposed after B18, agreed by the reviewer).** `experiments/probe_write_content.py`: at every SEP,
+pair-identity probes (256 classes, B12 probe protocol and sequences) from the candidate
+$\tanh(W_m z)$, the gated write $\sigma(W_w z) \odot$ cand, and the memory increment $\Delta m =
+m_{t+1} - m_t$; plus their norm and effective rank. Arms WK0, G2, G2B, 15 seeds. Primary: WK0 - G2
+bind from $\Delta m$: CI entirely above +0.03 -> WK0's increment carries the pair identity better;
+inside ±0.03 -> equivalent; otherwise inconclusive. Reading: a difference already in the candidate
+-> content of the write path; similar candidate but different gated write -> gate modulation;
+difference only in $\Delta m$ -> interaction with the memory's state or bound.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
