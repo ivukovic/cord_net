@@ -2986,6 +2986,48 @@ evaluates the 60 checkpoints.
   cells are reported next to the new ones as a consistency check, not as a second test.
 - Driver `outputs/b22_run.py`, analysis `outputs/b22_analysis.py`; about 15 minutes on CPU.
 
+**Result, B22** (`outputs/b22/`, `outputs/b22_analysis.txt`, `outputs/b22_timing.json`; owner: go).
+All 60 checkpoints reproduce their stored P8/G10 accuracy exactly (max deviation 0.0000). Model
+accuracy, mean of 15 seeds, 4096 examples per cell and seed:
+
+| arm | P8/G10 | P16/G10 | P8/G50 | held-out P8/G10 | held-out P2/G10 |
+|---|---|---|---|---|---|
+| WK0 | 0.687 | 0.419 | 0.615 | 0.063 | 0.521 |
+| WK0B | 0.707 | 0.435 | 0.630 | 0.069 | 0.448 |
+| G2B | 0.649 | 0.388 | 0.577 | 0.041 | 0.452 |
+| G2 | 0.575 | 0.340 | 0.549 | 0.008 | 0.289 |
+
+Primary: **WK0B - G2B at P16/G10 +0.047 [+0.024, +0.070], 13/15**. The interval excludes 0 but
+not +0.03, so by the pre-registered rule the result is **inconclusive**: the supervised oscillator
+writer is ahead with more pairs, and the lead is not shown to exceed the practical margin. The
+stored 512-example cells agree (+0.056 [+0.031, +0.081]).
+
+Secondary. WK0B - G2B: P8/G10 +0.058 [+0.025, +0.091], P8/G50 +0.053 [+0.028, +0.078], held-out
+P8/G10 +0.028 [+0.005, +0.050], held-out P2/G10 -0.004 [-0.131, +0.123]. WK0B - WK0: every
+interval includes 0 (P16/G10 +0.017 [-0.009, +0.042]; held-out P2/G10 -0.073 [-0.224, +0.077]).
+WK0 - G2B: P8/G10 +0.038 [+0.010, +0.066], P16/G10 +0.030 [+0.012, +0.049], P8/G50 +0.038 [+0.014,
++0.062]; held-out cells include 0. G2B - G2: positive in every cell (held-out P2/G10 +0.163
+[+0.048, +0.278]). WK0 - G2: positive in every cell, 15/15 in four of five. Probes at P8/G10
+(recall from $m$ / bind from $\Delta m$): WK0 0.508 / 0.685, WK0B 0.607 / 0.854, G2B 0.473 /
+0.773, G2 0.246 / 0.234.
+
+Reading:
+- The oscillator writer's lead over the supervised GRU writer holds under both in-distribution
+  shifts (more pairs, longer gap) at about the size it has at the trained condition (+0.05); it does
+  not grow out of distribution.
+- Held-out P8/G10 is at the floor (chance 0.0625) in every arm, as expected from the smoke test, and
+  carries no information. On held-out P2/G10 the two supervised arms are tied and the interval is
+  wide; no arm shows better use of unseen key-value combinations than WK0.
+- The supervision (WK0B against WK0) raises the recall probe by 0.099 (B21) and model accuracy by
+  0.02 or less in every cell, never clearly: the extra linearly readable content in $m$ is mostly
+  not used by the reader.
+- Cost (300 steps, seed 0, 4 threads, one process at a time, two repetitions, ms per step): WK0
+  90.6 / 90.2, WK0B 94.3 / 92.2, G2B 59.4 / 59.0, G2 57.3 / 57.7; with `integrator=closed_form`
+  WK0 56.2 / 56.3 and WK0B 57.5 / 57.8. Peak resident memory 943-960 MB in every arm. Parameters
+  245 325 (oscillator writer) against 243 307. With the substep loop the oscillator writer is about
+  1.55x slower than a GRU writer; with the closed form it costs the same. The closed-form runs were
+  timed only, not evaluated (see the code review above).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
