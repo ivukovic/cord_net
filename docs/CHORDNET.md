@@ -2867,6 +2867,20 @@ effect: candidate content that keeps the key x value conjunction and spreads it 
 dimensions; it can be largely reproduced in a GRU writer with a pair-identity loss at SEP (B13),
 not by removing products (B13), changing the gate schedule (B18) or the write gain (B17).
 
+**Pre-registration: Experiment B20, unsupervised write diversity (2026-12-21; design by the
+external reviewer after B19, `ChordNet_B20_Write_Diversity_Regularization_v1.0` in the review
+chat).** Question: can G2 reach the oscillator writer's write content without pair labels, by
+spreading its write over more memory dimensions? Arm **G2DIV**: G2 plus $\lambda L_{div}$,
+$L_{div} = \frac{1}{D(D-1)}\sum_{i \ne j} \mathrm{Corr}(c_i, c_j)^2$ over the memory candidate
+$\tanh(W_m z)$ at every SEP of the minibatch (centred over the SEP examples; no labels, no head,
+gates and memory update unchanged; `assoc_recall.py --aux-div`). $\lambda$ fixed before training:
+G2 at init, seed 0, 10 fixed training minibatches, $\lambda = 0.1 \cdot$ mean
+$\|\nabla L_{main}\| / \|\nabla L_{div}\|$ = **0.474** (`outputs/b20_calibrate.txt`). Seeds 0-14,
+queue `outputs/q_b20`. Primary: G2DIV - G2, recall probe from $m$: CI entirely above +0.03 ->
+practically relevant gain; inside ±0.03 -> equivalent; otherwise inconclusive. Secondary: model
+accuracy P8/G10, held-out P2, bind from candidate and $\Delta m$, effective rank of $\Delta m$
+(B19 protocol). A higher rank without higher recall means more spread, not more useful content.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

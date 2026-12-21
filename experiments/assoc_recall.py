@@ -139,8 +139,37 @@ class BindAux(nn.Module):
         return self.weight * F.cross_entropy(logits.reshape(-1, nk * nv), target.reshape(-1))
 
 
+class DivAux:
+    """Unsupervised write-diversity loss (spec B20, arm G2DIV): mean squared correlation between
+    different dimensions of the memory candidate tanh(W_m z) at the SEP of every pair, over the
+    batch. No pair labels, no extra parameters."""
+
+    def __init__(self, model, weight: float):
+        self.weight = weight
+        self._c = []
+        model.memory.candidate.register_forward_hook(self._record)
+
+    def _record(self, mod, inp, out) -> None:  # training steps only; evaluation runs under no_grad
+        if torch.is_grad_enabled():
+            self._c.append(out)
+
+    def raw(self, pairs: int) -> torch.Tensor:
+        c = torch.tanh(torch.stack(self._c, dim=1).float())  # (B, T, D)
+        self._c = []
+        x = c[:, 3 * torch.arange(pairs, device=c.device) + 2].reshape(-1, c.shape[-1])
+        x = x - x.mean(0)
+        x = x / (x.norm(dim=0) + 1e-6)
+        corr = x.T @ x
+        d = corr.shape[0]
+        off = corr - torch.diag(torch.diag(corr))
+        return off.pow(2).sum() / (d * (d - 1))
+
+    def loss(self, pairs: int) -> torch.Tensor:
+        return self.weight * self.raw(pairs)
+
+
 def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=None, aux_bind=0.0,
-            aux_bind_pos="sep") -> dict:
+            aux_bind_pos="sep", aux_div=0.0) -> dict:
     task = AssociativeRecallTask(cfg.task)
     if task.vocab_size != cfg.model.vocab_size:
         raise ValueError(f"model.vocab_size={cfg.model.vocab_size} but task needs {task.vocab_size}")
@@ -160,6 +189,7 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
     if aux_bind > 0:
         aux = BindAux(model, task, aux_bind, aux_bind_pos).to(device)
         groups.append({"params": list(aux.head.parameters())})
+    div = DivAux(model, aux_div) if aux_div > 0 else None
     opt = torch.optim.AdamW(groups, lr=tc.lr, weight_decay=tc.weight_decay)
     train_gen = torch.Generator().manual_seed(seed)
     eval_seed = 10_000 + seed
@@ -176,6 +206,8 @@ def run_one(cfg, model_kind, mode, seed, device, precision, logger, ckpt_dir=Non
                 logits, _ = model.forward_chunk(tokens, model.initial_state(tc.batch_size))
             loss = F.cross_entropy(logits[:, -1].float(), targets)
             total = loss if aux is None else loss + aux.loss(tokens, pairs)
+            if div is not None:
+                total = total + div.loss(pairs)
             opt.zero_grad(set_to_none=True)
             total.backward()
             grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), tc.grad_clip).item()
@@ -226,6 +258,8 @@ def main() -> None:
                    help="weight of the auxiliary pair-identity loss on c_write (spec B13); 0 = off")
     p.add_argument("--aux-bind-pos", default="sep", choices=("sep", "value"),
                    help="token of each pair where the auxiliary loss reads c_write (spec B14)")
+    p.add_argument("--aux-div", type=float, default=0.0,
+                   help="weight of the write-diversity loss on the memory candidate at SEP (spec B20); 0 = off")
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
     args = p.parse_args()
 
@@ -244,7 +278,7 @@ def main() -> None:
     run_dir = make_run_dir(ROOT / "outputs", "expB_assoc" + (f"_{args.tag}" if args.tag else ""))
     meta = run_metadata(device, precision, cfg.seed)
     meta.update(argv=sys.argv, model=args.model, overrides=args.set, modes=args.modes, seeds=args.seeds,
-                aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos,
+                aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos, aux_div=args.aux_div,
                 task_token_map=AssociativeRecallTask(cfg.task).token_map())
     (run_dir / "config.json").write_text(json.dumps(cfg.to_dict(), indent=2))
     (run_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
@@ -256,7 +290,8 @@ def main() -> None:
         for seed in args.seeds:
             try:
                 results.append(run_one(cfg, args.model, mode, seed, device, precision, logger, run_dir,
-                                       aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos))
+                                       aux_bind=args.aux_bind, aux_bind_pos=args.aux_bind_pos,
+                                       aux_div=args.aux_div))
             except torch.cuda.OutOfMemoryError as exc:
                 results.append({"model": args.model, "mode": mode, "seed": seed, "status": "oom", "reason": str(exc)})
                 torch.cuda.empty_cache()

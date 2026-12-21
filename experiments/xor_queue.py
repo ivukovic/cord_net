@@ -58,7 +58,9 @@ ARMS["G2V"] = [*ARMS["G2"], "--aux-bind", "0.1", "--aux-bind-pos", "value"]
 ARMS["G2V3"] = [*ARMS["G2"], "--aux-bind", "0.03", "--aux-bind-pos", "value"]
 # G2G2: G2 with c_write x 2 where the memory's write, erase and candidate gates read it (spec B18)
 ARMS["G2G2"] = [*ARMS["G2"], "--set", "memory.write_input_gain=2.0"]
-ORDER = {"G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
+# G2DIV: G2 with the write-diversity loss on the memory candidate at SEP, lambda calibrated once (spec B20)
+ARMS["G2DIV"] = [*ARMS["G2"], "--aux-div", "0.474"]
+ORDER = {"G2DIV": 1, "G2G2": 1, "G2V": 1, "G2V3": 1, "G2N": 1, "G2B": 1, "A": 0, "R": 1, "A0": 0, "R0": 1, "W": 0, "Q": 0, "O2": 0, "G2": 1, "WK0": 0, "WW": 0, "WKA": 0, "WKH": 0, "WKP": 0}  # A first: its runs are the longest
 
 
 def parse_seeds(text: str) -> list[int]:
