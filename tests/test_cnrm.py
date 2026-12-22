@@ -134,3 +134,13 @@ def test_decaying_trace_fades_with_age_and_does_not_turn():
     assert bool((rate > 0).all()) and math.isclose(rate.min().item(), 0.001, rel_tol=1e-3)
     read = model.read(k, v, k[:, 0], gap=4)  # one pair, 5 steps old
     torch.testing.assert_close(read, stored * torch.exp(-5 * rate).repeat(2), atol=1e-5, rtol=1e-4)
+
+
+def test_overwrite_distance_places_the_earlier_write():
+    keys, values, query, target, _ = TASK.batch(300, 8, _gen(), absent=0.0, overwrite=True, overwrite_distance=3)
+    same = (keys * query[:, None]).sum(-1) > 1 - 1e-5
+    assert bool((same.sum(1) == 2).all())
+    pos = same.float().argmax(1), 7 - same.flip(1).float().argmax(1)  # earlier and later write of the queried key
+    assert bool((pos[1] - pos[0] == 3).all())
+    rows = torch.arange(300)
+    assert bool((values[rows, pos[1]] == target).all()) and bool((values[rows, pos[0]] != target).all())

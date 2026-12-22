@@ -3942,6 +3942,32 @@ the GPU, no failed run; MK512 rate 0.001; paired on seeds 0-14 with the stored M
 - **Limits.** Episode level, supervised age, one write per step; one fading form (exponential, per
   resonator); the 2-pair result is a secondary cell.
 
+**Pre-registration: CNRM-9, the later value when the two writes are close (2026-12-22; owner: one
+more round on the remaining lead).** CNRM-8 left one observation: with 2 pairs the derotated read
+returns the later value in 0.956 of episodes, fading in 0.652. With 2 pairs the two writes of the
+key are adjacent, with 8 pairs they are on average further apart, so the number of records and the
+distance between the two writes were mixed. Hypothesis: a phase separates two writes one step apart;
+fading needs a decay strong enough to tell them apart, which also wipes older records.
+- **Arms**, 512 state values, seeds 0-14: **MD512 derotated**, **MK512 decaying**, both retrained.
+  Training is unchanged from CNRM-1 (`configs/cnrm9.yaml`; the training batches are bit-identical,
+  checked by a hash); only evaluation cells are added.
+- **Tuning made fair to the control.** Both arms choose their learning rate on seeds 100-102 by
+  the primary cell (overwritten key, 2 pairs), not by plain retrieval as in CNRM-7 and CNRM-8,
+  where the control turned out to be mistuned for this cell.
+- **Cells added:** overwritten key at 2, 3, 4, 8 pairs; at 8 pairs with the two writes 1, 2, 4, 7
+  writes apart (new generator option, tested).
+- **Primary:** overwritten key at 2 pairs, **MD512 - MK512**, confirmed if the lower end of the 95%
+  interval is above +0.03.
+- **Secondary:** the same difference against the distance of the two writes at 8 pairs (the
+  hypothesis predicts a gain at distance 1 that shrinks with distance), at 3 and 4 pairs, and the
+  cost of each arm in plain retrieval at 16 pairs when tuned this way.
+- **Readings fixed in advance.** Primary met and the gain at 8 pairs is at distance 1: the rotating
+  record resolves the order of close writes where fading does not; one confirmed property of its
+  own, with its retrieval cost stated beside it. Primary not met: fading does this too once tuned
+  for it, and nothing of the rotating record remains beyond the age readout. In both cases the
+  CNRM branch ends with this round; a further step needs a new decision of the owner.
+- **Compute:** GPU, 4 processes at idle priority; 24 tuning and 30 final runs.
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal

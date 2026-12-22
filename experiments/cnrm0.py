@@ -34,6 +34,8 @@ def cells(ev: dict) -> dict[str, tuple[int, dict]]:
         out["similar_p16"] = (16, {"absent": 0.0, "gap": g, "similarity": sim})
         out["noise_similar_p16"] = (16, {"absent": 0.0, "gap": g, "query_noise": noise, "similarity": sim})
         out.update({f"update_p{p}": (p, {"absent": 0.0, "gap": g, "overwrite": True}) for p in ev["update_pairs"]})
+        for d in ev.get("update_distances", ()):  # CNRM-9: the two writes of the queried key are d writes apart
+            out[f"update_p8_d{d}"] = (8, {"absent": 0.0, "gap": g, "overwrite": True, "overwrite_distance": d})
         out["absent_p8"] = (8, {"absent": 1.0, "gap": g})
         return out
     out = {f"p{p}": (p, {"absent": 0.0}) for p in ev["pairs"]}

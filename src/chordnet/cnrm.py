@@ -199,7 +199,7 @@ class EpisodeTask:
 
     def batch(self, n: int, pairs: int, generator: torch.Generator, *, absent: float | None = None,
               query_noise: float = 0.0, similarity: float | None = None, position: int | None = None,
-              gap: int = 0, overwrite: bool = False
+              gap: int = 0, overwrite: bool = False, overwrite_distance: int | None = None
               ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return keys (n, P, key_dim), values (n, P), query (n, key_dim), target (n,), age (n,).
 
@@ -208,6 +208,8 @@ class EpisodeTask:
         gap: steps between the last write and the read (only enters the age).
         overwrite: the queried key was also written earlier with another value; the later one is the answer
         (needs P >= 2; ignored for P = 1).
+        overwrite_distance: writes between the two pairs of the queried key, plus one (1 = adjacent
+        writes; default: the earlier pair is at a random earlier position). Needs distance < P.
 
         absent: share of queries with a key that was not written (default: absent_prob).
         query_noise: std of the noise added to the query key (norm of the noise relative to the unit key).
@@ -217,7 +219,7 @@ class EpisodeTask:
         rows = torch.arange(n)
         overwrite = overwrite and pairs >= 2
         if overwrite:
-            j = torch.randint(1, pairs, (n,), generator=generator)
+            j = torch.randint(overwrite_distance or 1, pairs, (n,), generator=generator)
         else:
             j = torch.randint(0, pairs, (n,), generator=generator) if position is None else torch.full((n,), position % pairs)
         keys = self._unit((n, pairs), generator)
@@ -228,7 +230,7 @@ class EpisodeTask:
             keys[rows, j] = base
         values = torch.randint(0, self.num_values, (n, pairs), generator=generator)
         if overwrite:  # an earlier pair gets the queried key and a different value
-            first = (torch.rand(n, generator=generator) * j).long()
+            first = (torch.rand(n, generator=generator) * j).long() if overwrite_distance is None else j - overwrite_distance
             keys[rows, first] = keys[rows, j]
             values[rows, first] = (values[rows, j] + torch.randint(1, self.num_values, (n,), generator=generator)) % self.num_values
         query, target = keys[rows, j].clone(), values[rows, j].clone()
