@@ -3968,6 +3968,41 @@ fading needs a decay strong enough to tell them apart, which also wipes older re
   CNRM branch ends with this round; a further step needs a new decision of the owner.
 - **Compute:** GPU, 4 processes at idle priority; 24 tuning and 30 final runs.
 
+**Result, CNRM-9** (`outputs/cnrm0_c9*`, `outputs/c9_analysis.txt`; 24 tuning and 30 final runs on
+the GPU, no failed run; rates chosen on the primary cell: MD512 0.0003, MK512 0.003).
+
+| overwritten key, later value returned | 2 pairs | 3 pairs | 4 pairs | 8 pairs | 8 pairs, writes 1 apart | 2 apart | 4 apart | 7 apart |
+|---|---|---|---|---|---|---|---|---|
+| MD512 derotated | 0.933 | 0.800 | 0.713 | 0.626 | 0.603 | 0.631 | 0.610 | 0.593 |
+| MK512 decaying | 0.731 | 0.699 | 0.685 | 0.684 | 0.587 | 0.663 | 0.802 | 0.934 |
+| MD512 - MK512 | +0.202 | +0.101 | +0.028 | -0.058 | +0.015 | -0.033 | -0.192 | -0.341 |
+
+- **Primary: met.** 2 pairs, MD512 - MK512 = +0.202 [+0.134, +0.270], 13/15 seeds, with the
+  control tuned on this cell. Two MD512 seeds stayed near 0.63 (seeds 8 and 13); the other
+  thirteen are at 0.89-1.00.
+- **The hypothesis about the mechanism is refuted.** The gain was predicted to come from close
+  writes. At 8 pairs with the two writes adjacent there is no gain (+0.015 [-0.003, +0.034]), and
+  the further apart the writes, the more fading wins (-0.192 at 4 apart, -0.341 at 7 apart: 0.934
+  against 0.593). The derotated read does not use the distance at all (0.59-0.63 at every
+  distance). So the advantage follows the number of records in the memory, not the closeness of
+  the writes: +0.202, +0.101, +0.028, -0.058 at 2, 3, 4, 8 pairs.
+- **Reading.** The pre-registered reading "primary met and the gain at 8 pairs is at distance 1"
+  holds only in its first half. What is confirmed: with two or three records in the memory the
+  derotated read returns the later value more often than a fading record. From four records on
+  there is no advantage, and from eight on fading is better; fading is also better in plain
+  retrieval in every cell (16 pairs -0.069 [-0.083, -0.055]; 32 pairs -0.390). Likely reason, not
+  tested: the age of the queried pair must be read from a trace in which both writes and all other
+  pairs are superposed, and that estimate fails as records are added, while fading needs no
+  estimate.
+- **Close of the CNRM branch (rule of this pre-registration).** Summary of the branch: the static
+  resonant record works and is the mechanism of earlier work; time in the record gives an age
+  readout (0.86-0.90 at 16 pairs) and the later value when the memory holds two or three records,
+  at a retrieval cost that no tested read removed (-0.062 at best); a static record with fading is
+  the better memory in every other cell. No advantage over known associative memories is shown.
+  The branch ends here; any further step needs a new decision of the owner.
+- **Limits.** Episode level, supervised age, one fading form, one rotating read; MD512 was tuned on
+  the 2-pair cell here, which lowered its plain retrieval against CNRM-7 (0.890 against 0.930).
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
