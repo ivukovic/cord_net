@@ -3697,6 +3697,24 @@ the gap are small in effect although their gates sum to more than the writes at 
 A remedy would have to make the read phases independent of how long the reader has been running
 (not tried).
 
+**Pre-registration: CNRM-5, the resonant model trained on longer gaps (2026-12-22 night).** After
+CNRM-4 the reviewer advised to stop for the night and to build the next experiment on the
+diagnosis rather than on a quick repair. The owner's instruction for the window is that the
+machine must not stand idle, so one more run is made; it is a measurement that follows from the
+diagnosis, not a change of the model. Question: is the reader's phase drift a matter of the gaps
+seen in training, and does a model trained on longer gaps extrapolate further?
+- **Arm:** G2R128 (resonant, parameter-matched, as CNRM-2), trained with gaps 0-50 instead of 0-10
+  (`configs/assoc_gap50.yaml`), everything else as CNRM-2; learning rate from the same four on
+  seeds 100-102 by P8/G50; seeds 0-14; evaluation on the B22 sequences. Reference, paired by seed:
+  G2R128 of CNRM-2 (trained with gaps 0-10).
+- **Primary:** accuracy at P8/G50, trained 0-50 minus trained 0-10 (0.598); the weakness is a
+  matter of training if the lower end of the 95% interval is above +0.03.
+- **Secondary:** P8/G10 and P16/G10 must not fall by more than 0.03 (the price of the wider
+  training); P8/G100 from the run's own final evaluation (512 sequences per seed): does the model
+  extrapolate to twice its new training range, or does the drift return; held-out cells.
+- Limits: one arm, no product-memory control at this training range (time); the result cannot
+  show that the drift is removed in principle, only whether it follows the training range.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
