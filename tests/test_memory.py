@@ -1,6 +1,8 @@
+import pytest
 import torch
 
 from chordnet import MemoryConfig, SelectiveMemory
+from chordnet.memory import TraceMemory
 
 
 def _mem(mode="full", dim=6, rep_dim=4):
@@ -70,3 +72,24 @@ def test_no_erase_bypasses_erase_gate():
 def test_erase_bias_initialization_retains_memory():
     mem = _mem()
     assert torch.allclose(torch.sigmoid(mem.erase_gate.bias), torch.tensor(0.0474), atol=1e-3)
+
+
+@pytest.mark.parametrize("kind", ["resonant", "product"])
+def test_trace_memory_reads_before_writing_and_superposes(kind):
+    torch.manual_seed(0)
+    cfg = MemoryConfig(dim=16, bound=2.0, write_scale=0.5, mode="full", kind=kind)
+    mem = TraceMemory(8, cfg)
+    c1, c2, q = torch.randn(3, 8), torch.randn(3, 8), torch.randn(3, 8)
+    m0 = torch.zeros(3, 16)
+    read0, m1 = mem(c1, m0, c_read=q)
+    assert read0.shape == (3, 16) and bool((read0 == 0).all())  # the read sees the state before the write
+    _, m12 = mem(c2, m1, c_read=q)
+    _, m2 = mem(c2, m0, c_read=q)
+    torch.testing.assert_close(m12, m1 + m2, atol=1e-6, rtol=1e-5)  # writes add up
+    read1, _ = mem(c1, m1, c_read=q)
+    assert bool(torch.isfinite(read1).all()) and read1.abs().sum() > 0
+
+
+def test_trace_memory_needs_full_mode():
+    with pytest.raises(ValueError):
+        MemoryConfig(dim=16, bound=2.0, write_scale=0.5, mode="disabled", kind="resonant")

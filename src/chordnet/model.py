@@ -11,7 +11,7 @@ from chordnet.pair_features import PairFeatures
 from chordnet.config import ModelConfig
 from chordnet.coupling import DynamicCoupling
 from chordnet.decoder import Decoder
-from chordnet.memory import SelectiveMemory
+from chordnet.memory import SelectiveMemory, TraceMemory
 from chordnet.oscillator import AmplitudeNormalizer, OscillatorBank
 from chordnet.resonance import build_resonance
 from chordnet.state import State, initial_state
@@ -89,7 +89,8 @@ class ChordNet(nn.Module):
             self.coupling2 = DynamicCoupling(osc.num_strings, cfg.coupling)
         # checkpoints saved before the B13 rename use the prefix "chord."
         self._register_load_state_dict_pre_hook(_rename_legacy_keys)
-        self.memory = SelectiveMemory(cfg.pair_features.dim, cfg.memory)
+        memory_cls = SelectiveMemory if cfg.memory.kind == "selective" else TraceMemory
+        self.memory = memory_cls(cfg.pair_features.dim, cfg.memory)
         read_dim = cfg.memory.dim if self.memory.reads else None
         self.decoder = Decoder(cfg.pair_features.dim, read_dim, cfg.decoder_dim, cfg.vocab_size)
 

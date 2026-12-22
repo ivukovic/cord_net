@@ -3525,6 +3525,32 @@ Reading:
 - By the reviewer's condition no damping is added to rescue this. The static record stays the
   better memory for retrieval; time evolution in this simple form adds a time stamp at a price.
 
+**Pre-registration: CNRM-2, the resonant record as the memory of a sequence model (2026-12-22
+night; proposed after CNRM-1 and adopted by the external reviewer, who chose 512 state values).**
+CNRM-0 to CNRM-1 handed the memory a key and its value together. Question: does the static resonant
+record keep its advantage when a sequence model has to form the pairs itself, on the associative
+recall task of B24 (tokens k v SEP ..., query at the end)?
+- **Model:** the two-GRU model G2 of B6 (GRU writer, GRU reader, pair features, decoder), with its
+  gated vector memory replaced by `TraceMemory` (`memory.kind`): at every token $z \leftarrow z +
+  g_t\,e^{i\theta(c^w_t)} u(c^w_t)$ with one write gate $g_t$ per token, and the read
+  $r = z\,e^{-i\theta_r(c^r_t)}$ goes to the decoder; the reader's phases come from the reader's
+  features. No rotation, no damping (CNRM-1).
+- **Arms** (seeds 0-14): **G2** (gated memory, 64 values, 243 307 parameters); **G2R512** resonant,
+  512 values (334 252); **G2P512** real product, 512 (367 532); and, because the reviewer also asks
+  for comparable parameter counts, which 512 values do not give, **G2R128** (235 180) and **G2P128**
+  (243 500). References from B22/B24 on the same evaluation sequences: WK0, stand-alone GRU,
+  Transformer.
+- **Protocol** as B24: learning rate per arm from {0.0003, 0.001, 0.003, 0.01} on seeds 100-102 by
+  in-distribution P8/G10; G2 is tuned too and its stored B6 runs are used if 0.003 is chosen;
+  evaluation with `experiments/eval_matrix.py` (4096 sequences per cell and seed).
+- **Primary** (reviewer): model accuracy at P8/G10, **G2R512 - G2**; success if the lower end of
+  the 95% interval is above +0.03; an interval inside ±0.03 means no practical advantage.
+- **Secondary:** G2R128 - G2 (the parameter-matched comparison); each product arm against G2 and
+  against its resonant counterpart; P16/G10, P8/G50 and the held-out cells; the gap to WK0 and to
+  the Transformer (0.984 at P8/G10).
+- Seen before: 100-step smoke runs for parameter counts and timing only (about 0.1-0.15 s per
+  step). Driver `outputs/c2_run.py`, analysis `outputs/c2_analysis.py`.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

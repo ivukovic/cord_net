@@ -76,3 +76,46 @@ class SelectiveMemory(nn.Module):
                 if self.reads:  # per-row mean read gate, for per-example analysis
                     trace.setdefault("read_rows", []).append(torch.sigmoid(self.read_gate(z_read).float()).mean(-1))
         return read, m_next
+
+
+class TraceMemory(nn.Module):
+    """Superposition memory with built-in binding (spec CNRM-2); same interface as SelectiveMemory.
+
+    resonant: the state is dim / 2 complex resonator amplitudes z, kept as [Re z ; Im z]. A token
+    writes z <- z + g exp(i theta(c)) u(c), with theta, Re u, Im u linear in the write features c and
+    g = sigmoid(w c) one write gate per token. Reading demodulates with the reader's phases,
+    r = z exp(-i theta_r(c_read)), and returns [Re r ; Im r]: what was written under matching phases
+    adds up, the rest arrives with unrelated phases. No time evolution, no erase, no bound.
+    product: the real-valued counterpart, m <- m + g a(c) * b(c), read m * a_r(c_read).
+    As in SelectiveMemory the read sees the state before this token's write.
+    """
+
+    def __init__(self, rep_dim: int, cfg: MemoryConfig):
+        super().__init__()
+        self.kind, self.mode, self.dim = cfg.kind, cfg.mode, cfg.dim
+        n = cfg.dim // 2 if cfg.kind == "resonant" else cfg.dim
+        if cfg.kind == "resonant":
+            self.phase, self.amp_re, self.amp_im = (nn.Linear(rep_dim, n) for _ in range(3))
+        else:
+            self.key_code, self.value_code = nn.Linear(rep_dim, n), nn.Linear(rep_dim, n)
+        self.read_code = nn.Linear(rep_dim, n)  # resonant: the reader's phases; product: the reader's key code
+        self.token_gate = nn.Linear(rep_dim, 1)
+
+    reads = True
+
+    def forward(
+        self, c: torch.Tensor, m: torch.Tensor, trace: dict | None = None, c_read: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        c = c.float()
+        c_read = c if c_read is None else c_read.float()
+        gate = torch.sigmoid(self.token_gate(c))
+        if trace is not None:
+            trace.setdefault("write", []).append(gate.detach().mean())
+        if self.kind == "product":
+            return m * self.read_code(c_read), m + gate * self.key_code(c) * self.value_code(c)
+        n = self.dim // 2
+        z = torch.complex(m[:, :n], m[:, n:])
+        theta_r, theta = self.read_code(c_read), self.phase(c)
+        r = z * torch.polar(torch.ones_like(theta_r), -theta_r)
+        z = z + gate * torch.polar(torch.ones_like(theta), theta) * torch.complex(self.amp_re(c), self.amp_im(c))
+        return torch.cat([r.real, r.imag], dim=-1), torch.cat([z.real, z.imag], dim=-1)

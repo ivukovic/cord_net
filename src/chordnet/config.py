@@ -159,10 +159,16 @@ class MemoryConfig:
     # fixed gain on c_t where the write, erase and candidate gates read it; not on the read gate
     # (spec B18)
     write_input_gain: float = 1.0
+    # selective: the gated vector memory of spec §6. resonant / product: superposition memories with
+    # built-in binding (TraceMemory, spec CNRM-2); dim is the number of real state values, so a
+    # resonant memory has dim / 2 resonators. They support mode = full only.
+    kind: Literal["selective", "resonant", "product"] = "selective"
 
     def __post_init__(self) -> None:
         if self.dim < 1 or self.bound <= 0 or self.write_scale <= 0:
             raise ValueError("memory dim, bound and write_scale must be positive")
+        if self.kind != "selective" and (self.mode != "full" or self.dim % 2):
+            raise ValueError("resonant and product memories need mode = full and an even dim")
 
 
 @dataclass(frozen=True)
