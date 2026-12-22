@@ -3715,6 +3715,45 @@ seen in training, and does a model trained on longer gaps extrapolate further?
 - Limits: one arm, no product-memory control at this training range (time); the result cannot
   show that the drift is removed in principle, only whether it follows the training range.
 
+**Result, CNRM-5** (`outputs/expB_assoc_c5*`, `outputs/c5/`, `outputs/c5_analysis.txt`; 12 tuning
+and 15 final runs, none failed; every checkpoint reproduces its stored accuracy). Rate 0.0003.
+G2R128, mean of 15 seeds, on the B22 sequences:
+
+| trained with gaps | P8/G10 | P16/G10 | P8/G50 | held-out P8/G10 | held-out P2/G10 | P8/G100 | P16/G100 |
+|---|---|---|---|---|---|---|---|
+| 0-10 (CNRM-2) | 0.983 | 0.735 | 0.598 | 0.833 | 0.997 | - | - |
+| 0-50 (CNRM-5) | 0.985 | 0.802 | 0.982 | 0.893 | 1.000 | 0.681 | 0.387 |
+
+(Gap 100 from the runs' own final evaluation, 512 sequences per seed.) Primary: **P8/G50 +0.383
+[+0.335, +0.432], 15/15**: the weakness at gap 50 is a matter of the gaps seen in training.
+Secondary: no price at the trained condition (P8/G10 +0.002 [-0.002, +0.005]); P16/G10 +0.067
+[+0.044, +0.090]; held-out P8/G10 +0.059 [+0.023, +0.096].
+
+Reading: with gaps up to 50 in training the reader's phases are stable over that range and the
+model answers at 0.98; the wider training also helps with more pairs and unseen combinations. At
+twice the new range the loss returns (0.681 at gap 100): the model learns to keep its read phases
+steady over the gaps it has seen, it does not become independent of the gap. The diagnosis of
+CNRM-4 stands; a structural remedy is still open. (The Transformer of B24 has 0.845 at P8/G50 with
+gaps 0-10 in training; it was not retrained with gaps 0-50, so the two are not compared there.)
+
+**Summary of the night of 2026-12-21/22 (CNRM-0 to CNRM-5).** The owner's idea, a record through
+resonance, was tested as a memory for the first time. (1) As a pure memory a static resonant trace
+(key = phases, value = amplitudes, pairs superposed) holds bound key-value pairs where a plain
+vector memory and the model's gated memory of the same state size do not (CNRM-0); the gain is
+multiplicative binding, which a real-valued product memory has too, and the phase code uses a
+larger state better (0.99 at 16 pairs with 512 values, product 0.83; CNRM-0c) and can be trained to
+combine tolerance of an imprecise cue with separation of similar keys (CNRM-0b). (2) Letting the
+resonators turn after a write adds the age of a record and costs retrieval (CNRM-1, not a
+success). (3) As the memory of a recurrent sequence model the resonant record turns the two-GRU
+model from 0.575 into 0.999 on associative recall (0.983 at matched parameters), level with the
+Transformer at the trained condition and on unseen combinations and far ahead with twice the
+trained pairs (CNRM-2). (4) The gain did not carry over to temporal XOR at long gaps (CNRM-3). (5)
+Its weak point, a gap beyond the trained one, is the reader's phases drifting, not damage to the
+record (CNRM-4), and it follows the training range (CNRM-5). Not shown: anything beyond synthetic
+key-value recall; a comparison with a retuned Transformer on equal training ranges; a memory that
+is smaller than the list of pairs it stores (CNRM-0c). The oscillator transport of B5-B25 plays no
+part in these models: the resonance is in the record.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

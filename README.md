@@ -58,7 +58,7 @@ Per token $t$:
 
 Stability is checked on the coupled system (frequency cap, spectral radius of the Euler-Cromer update).
 
-## Status (2026-12-21)
+## Status (2026-12-22)
 
 | Question | Finding |
 |---|---|
@@ -94,6 +94,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Second task, real-valued signals: which pair of four channels is harmonically phase-locked (B25, 15 seeds, tuned) | ChordNet with coupling and resonance is not above a GRU (-0.039 [-0.106, +0.028]) and 14x slower; coupling adds nothing ($\kappa=1$ vs $\kappa=0$: -0.034 [-0.100, +0.032]). The uncoupled bank equals the GRU at the trained condition, is more robust to noise (+0.066) and worse at unseen frequencies (-0.080). The Transformer is weakest here (0.785 vs 0.962). No support so far for computation through coupled resonant oscillators. |
 | Is a *record* through resonance better than a vector of the same size? (CNRM-0, pure memory test, 15 seeds, tuned) | A resonant trace (key = phases, value = amplitudes, pairs superposed on 32 resonators) stores 16 key-value pairs at 0.534; a plain vector memory and the model's gated memory of the same 64 state values never learn the binding (0.178, 0.118). A real-valued product memory does as well (0.539), so the gain is multiplicative binding, not phase. The phase code addresses sharply: it keeps similar keys apart (0.830 against 0.362 and 0.009 for attention) and fails on a noisy cue (0.056 against 0.712 and 0.970). Attention over all stored pairs: 0.985. |
 | The resonant record as the memory of a sequence model (CNRM-2, associative recall of B24, 15 seeds, tuned) | Replacing the gated vector memory of the two-GRU model by a static resonant trace (512 state values) lifts accuracy at the trained condition from 0.575 to **0.999** (+0.424 [+0.412, +0.435], 15/15; 0.983 at matched parameter count). It answers unseen key-value pairs (0.95-1.00) and extrapolates to twice the trained pairs (0.894; Transformer 0.448); at the trained condition it equals the Transformer (0.984). A real-valued product memory gives most of the gain at the trained condition (0.923), not on unseen pairs (0.286). Weak point: a gap five times the trained one (0.643; Transformer 0.845). Letting the resonators turn after a write adds the age of a record but costs retrieval (CNRM-1). One synthetic task. |
+| Does it transfer, and why the long-gap weakness? (CNRM-3 to CNRM-5) | On temporal XOR the resonant record gives no gain at the longest gap (-0.041 [-0.133, +0.052]); it is the most accurate up to three times the trained gap. The long-gap weakness is the reader's phases drifting after an untrained number of distractors (agreement 0.605 against 1.000 for the product memory; correlation with the loss -0.80), not writes during the gap (+0.015). Trained with gaps up to 50 the parameter-matched model answers 0.982 at gap 50 (was 0.598) at no cost elsewhere; at gap 100 the loss returns (0.681). |
 
 ## Layout
 
