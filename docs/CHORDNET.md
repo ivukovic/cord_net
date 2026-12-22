@@ -3998,7 +3998,8 @@ the GPU, no failed run; rates chosen on the primary cell: MD512 0.0003, MK512 0.
   resonant record works and is the mechanism of earlier work; time in the record gives an age
   readout (0.86-0.90 at 16 pairs) and the later value when the memory holds two or three records,
   at a retrieval cost that no tested read removed (-0.062 at best); a static record with fading is
-  the better memory in every other cell. No advantage over known associative memories is shown.
+  the better memory in every other cell. No advantage over known associative memories is shown
+  in the tested tasks, sizes and protocols; this is not evidence that none can exist.
   The branch ends here; any further step needs a new decision of the owner.
 - **Limits.** Episode level, supervised age, one fading form, one rotating read; MD512 was tuned on
   the 2-pair cell here, which lowered its plain retrieval against CNRM-7 (0.890 against 0.930).
