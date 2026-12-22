@@ -5,6 +5,9 @@ standard hidden state it uses a bank of damped oscillators with learned frequenc
 coupling, plus a selective memory. It is benchmarked on memory tasks against GRU, Transformer and
 oscillator-SSM baselines, with ablations and paired multi-seed statistics.
 
+> **Project closed on 2026-12-22.** No advantage of oscillatory computation or of a resonant or
+> wave record over standard methods was shown in the tested tasks. See [Conclusion](#conclusion).
+>
 > Research prototype. Results below are what the experiments measured, including negative ones.
 > The governing specification and full result log is [`docs/CHORDNET.md`](docs/CHORDNET.md).
 
@@ -58,7 +61,7 @@ Per token $t$:
 
 Stability is checked on the coupled system (frequency cap, spectral radius of the Euler-Cromer update).
 
-## Status (2026-12-22)
+## Results (final, 2026-12-22)
 
 | Question | Finding |
 |---|---|
@@ -96,6 +99,31 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | The resonant record as the memory of a sequence model (CNRM-2, associative recall of B24, 15 seeds, tuned) | Replacing the gated vector memory of the two-GRU model by a static resonant trace (512 state values) lifts accuracy at the trained condition from 0.575 to **0.999** (+0.424 [+0.412, +0.435], 15/15; 0.983 at matched parameter count). It answers unseen key-value pairs (0.95-1.00) and extrapolates to twice the trained pairs (0.894; Transformer 0.448); at the trained condition it equals the Transformer (0.984). A real-valued product memory gives most of the gain at the trained condition (0.923), not on unseen pairs (0.286). Weak point: a gap five times the trained one (0.643; Transformer 0.845). Letting the resonators turn after a write adds the age of a record but costs retrieval (CNRM-1). One synthetic task. |
 | Does it transfer, and why the long-gap weakness? (CNRM-3 to CNRM-5) | On temporal XOR the resonant record gives no gain at the longest gap (-0.041 [-0.133, +0.052]); it is the most accurate up to three times the trained gap. The long-gap weakness is the reader's phases drifting after an untrained number of distractors (agreement 0.605 against 1.000 for the product memory; correlation with the loss -0.80), not writes during the gap (+0.015). Trained with gaps up to 50 the parameter-matched model answers 0.982 at gap 50 (was 0.598) at no cost elsewhere; at gap 100 the loss returns (0.681). |
 | Can the record carry time without paying in retrieval? (CNRM-7; literature check before it) | The static resonant record is the mechanism of earlier work (Associative LSTM, 2016); a record that carries time was not found in a limited search. Turning the read back by the predicted age (two-stage read) does not remove the retrieval cost (-0.062 [-0.071, -0.053] at 16 pairs; pre-registered condition not met) but keeps the age (0.898). Secondary observation: with a key written twice it returns the later value in 0.956 of episodes at 2 pairs and 0.666 at 8, where every record without this read stays at 0.50. CNRM-8: a static record with learned fading reaches 0.627 at 8 pairs, so the difference there is +0.039 [+0.013, +0.065] (pre-registered margin +0.03 not met) and fading costs far less in plain retrieval; at 2 pairs the derotated read stays far ahead (0.956 against 0.652). CNRM-9, control tuned on that cell: confirmed at 2 pairs (+0.202 [+0.134, +0.270]) and gone by 4 pairs; at 8 pairs fading is better, most when the two writes are far apart (0.934 against 0.593). The CNRM branch is closed: a replication of known associative memories with its own controls, no advantage shown. |
+| Does a record kept as a wave hold more under noise than a plain vector? (W0, side project [`wavy/`](wavy), simulation, no training) | No. Reliable capacity in bits per dimension, phase record against a plain slot vector of the same 512 numbers: 0.188 against 1.000 at 20 dB, 0.125 against 0.375 at 5 dB, equal at -5 and -10 dB. The phase record is limited by the crosstalk of its own pairs (16 pairs at most). A real-valued sign record gives the same capacity as the phase record: the complex form adds nothing. Direction closed by its stopping rule. |
+
+## Conclusion
+
+The project is closed. Findings, each within the tested tasks, sizes and protocols:
+
+1. **Computation through coupled resonant oscillators: no support.** Coupling and resonance never
+   added a measurable gain; the model without coupling matched the full model on every task.
+2. **The oscillator bank is a good writer into a memory, not a store.** It beats a GRU cell on
+   associative recall only together with the memory (+0.104 with it, -0.355 without). The gain
+   is a normalisation property of the drive and a write that keeps the key-value conjunction;
+   a supervised GRU writer recovers 87% of it.
+3. **Not a competitor to attention.** Better than a plain GRU on associative recall, far behind a
+   causal Transformer at the trained condition (0.687 against 0.984), and slower.
+4. **The resonant record works and is known.** As the memory of a sequence model it lifts
+   associative recall from 0.575 to 0.999. Most of the gain comes from any multiplicative
+   key-addressed record; the phase form is the mechanism of the Associative LSTM (2016).
+5. **Time in the record: a narrow effect.** A rotating record gives the age of a record and the
+   later of two values with two or three records, at a retrieval cost; fading is better elsewhere.
+6. **Wave record under noise: no advantage** over a plain vector at any noise level.
+
+What stands: controlled negative results on oscillatory computation, an account of why an
+oscillator transport writes better into a gated memory, and an independent replication of
+phasor associative memory with its own controls. Not tested: real radio or audio data, language
+modelling, scaling.
 
 ## Layout
 
@@ -105,6 +133,7 @@ experiments/      delayed_recall.py, assoc_recall.py, state_ablation.py, linear_
 configs/          small.yaml (delayed recall), assoc.yaml (associative recall)
 tests/            pytest suite
 docs/CHORDNET.md  specification, phase gates, all results, open issues (Part B)
+wavy/             side project W0: wave record under noise (own README and governing text)
 docs/CHANGELOG.md change log
 docs/archive/     superseded specifications
 ```

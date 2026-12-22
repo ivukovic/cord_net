@@ -4004,6 +4004,53 @@ the GPU, no failed run; rates chosen on the primary cell: MD512 0.0003, MK512 0.
 - **Limits.** Episode level, supervised age, one fading form, one rotating read; MD512 was tuned on
   the 2-pair cell here, which lowered its plain retrieval against CNRM-7 (0.890 against 0.930).
 
+**W0: wave record under noise (side project Wavy, 2026-12-22).** After the close of the CNRM
+branch the owner asked one more question on the record itself: does a record kept as a wave hold
+more under noise than a plain vector of the same size. It was pre-registered and run as a
+separate small project, now kept in [`wavy/`](../wavy) of this repository (governing text:
+`wavy/docs/WAVY.md`, numbers: `wavy/results/w0.txt`). Pure simulation, no training: 512 real
+numbers, 16-symbol values, white noise at 20 to -10 dB, one-step read, 4000 records per cell.
+Reliable capacity (accuracy at least 0.99), bits per real dimension, phase record against a
+plain slot vector: 0.188 against 1.000 at 20 dB, 0.188 against 0.500 at 10 dB, 0.125 against
+0.375 at 5 dB, 0.094 against 0.125 at 0 dB, equal at -5 and -10 dB (0.047, 0.016). A frequency
+division record is between the two and never above the vector. The primary reading (a wave
+record above the vector at one or more noise levels) is not met. The phase record is limited by
+the crosstalk of its own pairs: it stops at 16 pairs however clean the channel is. A real-valued
+sign record gives the same capacity as the phase record at every noise level, so the complex
+form adds nothing. Superposition is above a vector cut in advance for 64 pairs only at -5 and
+-10 dB, and the real-valued record shows the same. By its stopping rule the direction is closed.
+Deviation: the pre-registration commit of that project was made a few minutes after the run
+(git identity error on the first attempt); text and code were written before the run.
+
+**Close of the project (owner decision, 2026-12-22).** The project ends here. Findings, each
+within the tested tasks, sizes and protocols:
+
+1. *Computation through coupled resonant oscillators: no support.* Coupling and resonance never
+   added a measurable gain ($\kappa = 0$ matched the full model on marked recall, associative
+   recall, temporal XOR and the phase-locking signal task B25).
+2. *The oscillator bank is a good writer into a memory, not a store.* In the same pipeline it
+   beats a GRU cell on associative recall (P8 +0.104, 15/15) only together with the memory;
+   without the memory it falls far below (-0.355). The gain comes from balanced per-mode drive
+   scaling and one learned gain (a normalisation property), and from a write that keeps the
+   key-value conjunction (probe +0.262). A supervised GRU writer recovers 87% of that gap.
+3. *Not a competitor to attention.* ChordNet is a better recurrent model than a plain GRU on
+   associative recall (P16 +0.109) and far behind a causal Transformer at the trained condition
+   (0.687 against 0.984), at lower speed. On temporal XOR the early advantage at long gaps was a
+   readout effect and vanished under curriculum training.
+4. *The resonant record works and is known.* As the memory of a sequence model it lifts
+   associative recall from 0.575 to 0.999 and equals the Transformer there. Most of the gain
+   comes from any multiplicative key-addressed record; the phase form is the mechanism of the
+   Associative LSTM (2016). The oscillators take no part in it.
+5. *Time in the record: a narrow effect.* A rotating record gives the age of a record and the
+   later of two values with two or three records, at a retrieval cost no tested read removed;
+   a static record with learned fading is better everywhere else.
+6. *Wave record under noise: no advantage* (W0 above).
+
+What stands as a contribution: a set of controlled negative results on oscillatory computation,
+a mechanism-level account of why an oscillator transport writes better into a gated memory, and
+an independent replication of phasor associative memory with its own controls. Not tested:
+real radio or audio data, language modelling (Phase 4), scaling (Phase 5).
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
