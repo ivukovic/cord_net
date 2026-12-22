@@ -3766,6 +3766,30 @@ the query key is one token before ANSWER, so "the key embedding" is not the curr
 side; a phase encoder of a token embedding either needs the positions of the keys (task knowledge
 given to the model) or a learned selection of which earlier token addresses the write.
 
+**Review of the CNRM branch (2026-12-22, no training).** The code was read again
+(`src/chordnet/cnrm.py`, `TraceMemory` in `src/chordnet/memory.py`, `experiments/cnrm0.py`,
+`experiments/trace_gap_diag.py`); the test suite passes (149). No defect was found that changes a
+reported number. What the review confirms and what it limits:
+
+- *Confirmed.* Arms were tuned on the same grid and seeds; the parameter-matched arm (G2R128,
+  235k) keeps the result (0.983 against 0.575 at P8/G10, 15/15 seeds); `MemoryConfig` refuses
+  memory modes other than `full` for the trace memories, so no ablation mode was silently ignored.
+- *Size of the phase effect.* Most of the gain over G2 comes from a multiplicative, key-addressed
+  record of any kind (product 0.852 at 128, 0.923 at 512). The phase record adds on top of that:
+  +0.13 at P8/G10 at equal size, and most on held-out key-value combinations (0.833 against 0.197
+  at 128). At the long gap the product record is the better one (0.852 against 0.598 at 128).
+- *Prior art.* The resonant trace is complex-valued holographic binding with learned encoders.
+  Named from memory, not re-read in this session: holographic reduced representations (Plate),
+  Associative LSTM (Danihelka et al., 2016), fast weights (Ba et al., 2016). A recurrent model with
+  a complex superposition memory that beats a plain recurrent model on associative retrieval is
+  therefore an expected result, not a new one. A literature check is owed before any public claim.
+- *Scope.* One synthetic task. No transfer to temporal XOR (CNRM-3). The record does not compress
+  (CNRM-0c). The long-gap weakness follows the trained range (CNRM-5). The oscillator transport
+  takes no part: the best model is two GRUs with a phasor memory.
+- *What would make the branch worth more.* A property the known holographic memories do not have
+  and that comes from the oscillator view: use of time evolution (CNRM-1 gave age but cost
+  accuracy), or a task that is not built around key-value retrieval.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
