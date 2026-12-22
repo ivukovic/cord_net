@@ -3652,6 +3652,24 @@ Reading:
 - Temporal XOR does not ask for what the resonant record adds (binding a key to a value); it asks
   for holding two bits across many tokens, which depends on what is written during the gap.
 
+**Pre-registration: CNRM-4, why the resonant model weakens at a long gap (2026-12-22 night, no
+training; proposed after CNRM-3 and adopted by the external reviewer as the last step of the
+night).** On the stored CNRM-2 checkpoints G2R512 and G2P512 (15 seeds each), associative recall
+with 8 pairs, gap 10 (trained) and gap 50 (`experiments/trace_gap_diag.py`):
+1. *Write-off:* the memory's write gate is set to 0 at the gap tokens, nothing else changes
+   (second variant: also at the QUERY and query-key tokens).
+2. *Reader drift:* the same pairs and query are run with gap 10 and with 40 more distractors; the
+   read code at the ANSWER token is compared (resonant: mean cosine of the phase difference per
+   resonator; product: cosine of the two read codes).
+3. The same on G2P512 as control. Also the mean write gate at SEP, key/value and gap tokens.
+**Primary:** accuracy at gap 50 with the write-off minus intact, G2R512, paired over seeds; a
+recovery if the lower end of the 95% interval is above +0.03. Reading (reviewer): a large recovery
+-> writes during the gap damage the record; no recovery with a large phase drift -> the problem is
+addressing at the read; neither -> another cause. The write-off is a diagnostic and can also
+remove useful writes. Seen before: a one-batch test of the script on two tuning-seed checkpoints
+(64 sequences: no change of accuracy under the write-off; read-code agreement 0.65 resonant, 1.00
+product).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
