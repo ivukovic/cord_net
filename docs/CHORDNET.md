@@ -3551,6 +3551,56 @@ recall task of B24 (tokens k v SEP ..., query at the end)?
 - Seen before: 100-step smoke runs for parameter counts and timing only (about 0.1-0.15 s per
   step). Driver `outputs/c2_run.py`, analysis `outputs/c2_analysis.py`.
 
+**Result, CNRM-2** (`outputs/expB_assoc_c2*`, `outputs/c2/`, `outputs/c2_analysis.txt`; 60 tuning
+and 60 final runs, none failed; every checkpoint reproduces its stored accuracy exactly). Run note:
+the first launch with 24 processes was stopped by the system for low memory (about 0.9 GB per
+process, 31 GB RAM) before any run had finished; relaunched with 12 processes. Rates: G2 0.003 (its
+stored B6 runs are used), G2R512 0.0003, G2P512 0.001, G2R128 0.0003, G2P128 0.001. Model accuracy,
+mean of 15 seeds, 4096 sequences per cell (references from B22 and B24, same sequences):
+
+| model | parameters | P8/G10 | P16/G10 | P8/G50 | held-out P8/G10 | held-out P2/G10 |
+|---|---|---|---|---|---|---|
+| G2, gated memory | 243 307 | 0.575 | 0.340 | 0.549 | 0.008 | 0.289 |
+| **G2R512, resonant** | 334 252 | **0.999** | **0.894** | 0.643 | **0.952** | **0.999** |
+| G2R128, resonant | 235 180 | 0.983 | 0.735 | 0.598 | 0.833 | 0.997 |
+| G2P512, real product | 367 532 | 0.923 | 0.729 | 0.921 | 0.286 | 0.845 |
+| G2P128, real product | 243 500 | 0.852 | 0.616 | 0.852 | 0.197 | 0.754 |
+| WK0 (B7) | 245 325 | 0.687 | 0.419 | 0.615 | 0.063 | 0.521 |
+| stand-alone GRU (B24) | 246 523 | 0.557 | 0.310 | 0.556 | 0.004 | 0.240 |
+| Transformer (B24) | 255 019 | 0.984 | 0.448 | 0.845 | 0.940 | 0.981 |
+
+Primary: **G2R512 - G2 at P8/G10 +0.424 [+0.412, +0.435], 15/15**; the lower end is far above
++0.03: success. Parameter-matched: **G2R128 - G2 +0.408 [+0.396, +0.420], 15/15**. Secondary:
+G2R512 - G2 at P16/G10 +0.554, held-out P8/G10 +0.945, held-out P2/G10 +0.710, P8/G50 +0.094
+[+0.039, +0.149]. Product arms against G2: +0.348 (512) and +0.277 (128) at P8/G10, 15/15.
+Resonant against product: P8/G10 +0.076 [+0.068, +0.084] and +0.131; P16/G10 +0.165 and +0.119;
+held-out P8/G10 +0.666 [+0.621, +0.711] and +0.636; **P8/G50 -0.279 [-0.334, -0.223] and -0.254,
+0/15**. G2R512 against the Transformer: P8/G10 +0.015 [+0.001, +0.029]; **P16/G10 +0.446 [+0.391,
++0.500], 15/15**; held-out P8/G10 +0.012 [-0.028, +0.052]; held-out P2/G10 +0.019 [-0.007,
++0.044]; **P8/G50 -0.202 [-0.274, -0.131]**.
+
+Reading:
+- With the resonant record as its memory, the two-GRU model solves the task at the trained
+  condition (0.999; 0.983 at matched parameters), where the same model with the gated vector
+  memory has 0.575. This is the largest effect in the project.
+- It answers unseen key-value combinations (0.95-1.00), which no recurrent model here did before
+  (all at or below chance for 8 pairs), and it extrapolates to twice the trained number of pairs
+  (0.894) where the Transformer does not (0.448, outside its trained positions). At the trained
+  condition and on held-out combinations it equals the Transformer of B24.
+- The gain is a memory with built-in binding: the real product memory brings most of it at the
+  trained condition (0.923). The phase code adds to it at more pairs and above all on unseen
+  combinations (0.952 against 0.286).
+- Its weak point is a longer gap: at 50 distractors (trained: up to 10) the resonant model falls to
+  0.643, below the product memory (0.921) and the Transformer (0.845). This fits the sharp
+  addressing of CNRM-0: the reader's phases must match those used at the write, and they drift when
+  the reader runs through an untrained number of distractors; the trace also keeps receiving gated
+  writes during the gap. Not diagnosed further here.
+- Cost: 0.15-0.23 s per training step in the queue (two threads), about as G2 with a larger
+  memory; not measured alone.
+- Limits: one synthetic task; the references WK0, GRU and Transformer were not retuned for this
+  comparison (B24 rates); the oscillator transport is not part of this model: the resonance is in
+  the record, as the owner's idea states, not in the transport.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
