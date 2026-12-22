@@ -3810,6 +3810,42 @@ reported number. What the review confirms and what it limits:
   and that comes from the oscillator view: use of time evolution (CNRM-1 gave age but cost
   accuracy), or a task that is not built around key-value retrieval.
 
+**Pre-registration: CNRM-7, time in the record without the cost to retrieval (2026-12-22; owner:
+one targeted attempt, then stop).** CNRM-1: turning resonators give the age of a record (+0.844)
+and cost retrieval (-0.096 at 16 pairs). Reason on paper: the matching pair arrives as
+$u(v) e^{i\omega a}$ with the age $a$ unknown to the read-out, so the value amplitude is turned by
+an unknown angle per resonator. The literature check found the static record in earlier work and
+did not find a record that carries time; this is the one candidate for a contribution of the branch.
+- **Arms**, 512 state values, seeds 0-14, `configs/cnrm1.yaml` unchanged (episodes, cells, age
+  output as CNRM-1):
+  **MD512 derotated**: the rotating trace of CNRM-1 with a two-stage read. Stage 1 gives the age
+  output from the turned read. Stage 2 turns the read back by the predicted age distribution,
+  $r' = r \sum_a p(a) e^{-i\omega a}$, and the same read-out network gives the value from $r'$. No
+  new parameters; with the right age $r'$ is the static read.
+  **MS512 split** (control): 128 static and 128 turning resonators, one read. A record beside a
+  clock: shows what is reached without turning the record back, at half the static capacity.
+  **References, stored CNRM-1 runs, same seeds and config:** MR512 static, MT512 rotating.
+- Learning rate per new arm on seeds 100-102 from {0.0003, 0.001, 0.003, 0.01} by value accuracy at
+  16 pairs, as CNRM-1.
+- **Primary (two conditions, both at 16 pairs, gap 8):** value accuracy **MD512 - MR512** with the
+  95% interval above -0.03 (retrieval not paid for), and age accuracy **MD512 - MR512** with the
+  interval above +0.5 (the age is kept; CNRM-1 had +0.844). The same two conditions are reported
+  for MS512.
+- **Secondary:** value accuracy with an overwritten key (static ceiling 0.5; turning back by the
+  later age puts the later value in phase, so a gain is possible here and only here can time improve
+  retrieval itself); MD512 - MT512 and MD512 - MS512 in every cell; gaps 0, 16 and the untrained
+  32; noisy query, similar keys, 32 pairs.
+- **Readings fixed in advance.** MD512 meets both conditions: time can be carried in the record
+  without the retrieval cost; next step is the owner's decision. Only MS512 meets them: time is
+  available only as a separate clock beside the record, which is not a property of the record; the
+  direction closes. Neither: the direction closes. In the last two cases the CNRM branch stops and
+  is recorded as a replication of known results with its own controls. No further mechanism is
+  added to rescue a failed arm.
+- **Compute:** GPU (owner: keep the processor free), 4 processes. Pilot (rotating arm, 300 steps,
+  batch 256): 3.2 s on the GPU, 6.5 s on the CPU with 2 threads; accuracies agree to the third
+  decimal. 24 tuning and 30 final runs.
+
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

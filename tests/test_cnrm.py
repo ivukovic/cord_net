@@ -15,10 +15,10 @@ def _gen(seed=0):
 @pytest.mark.parametrize("kind", KINDS)
 def test_models_run_and_train(kind):
     torch.manual_seed(0)
-    model = EpisodeModel(kind, TASK.key_dim, TASK.num_values)
+    model = EpisodeModel(kind, TASK.key_dim, TASK.num_values, age_classes=64 if kind == "derotated" else None)
     keys, values, query, target, _ = TASK.batch(8, 5, _gen())
     logits, age_logits = model(keys, values, query)
-    assert age_logits is None
+    assert (age_logits is None) == (kind != "derotated")
     assert logits.shape == (8, TASK.num_values + 1) and bool(torch.isfinite(logits).all())
     torch.nn.functional.cross_entropy(logits, target).backward()
     assert all(p.grad is not None for p in model.parameters())
@@ -26,9 +26,9 @@ def test_models_run_and_train(kind):
 
 def test_bounded_memories_have_the_same_state_size():
     keys, values, query, _, _ = TASK.batch(4, 7, _gen())
-    for kind in ("resonant", "rotating", "product", "vector", "gated"):
+    for kind in ("resonant", "rotating", "derotated", "split", "product", "vector", "gated"):
         torch.manual_seed(0)
-        model = EpisodeModel(kind, TASK.key_dim, TASK.num_values)
+        model = EpisodeModel(kind, TASK.key_dim, TASK.num_values, age_classes=64 if kind == "derotated" else None)
         read = model.read(model.key_proj(keys), model.value_embed(values), model.key_proj(query))
         assert read.shape == (4, STATE_DIM)
     gated, vector = (EpisodeModel(k, 16, 16).write_path_parameters() for k in ("gated", "vector"))
@@ -98,3 +98,27 @@ def test_rotation_with_zero_frequency_is_the_static_trace_and_age_shifts_phase()
         torch.testing.assert_close(r, torch.cat([u.real, u.imag], dim=-1), atol=1e-5, rtol=1e-5)
     logits, age_logits = moving(keys, values, query, gap=2)
     assert age_logits.shape == (4, 32)
+
+
+def test_derotation_with_the_true_age_gives_the_static_read():
+    torch.manual_seed(0)
+    model = EpisodeModel("derotated", TASK.key_dim, TASK.num_values, age_classes=64)
+    with pytest.raises(ValueError):
+        EpisodeModel("derotated", TASK.key_dim, TASK.num_values)
+    keys, values, _, _, age = TASK.batch(4, 3, _gen(), absent=0.0, position=1, gap=5)
+    k, v = model.key_proj(keys), model.value_embed(values)
+    stored = torch.cat([model.amp_re(v[:, 1]), model.amp_im(v[:, 1])], dim=-1)
+    turned = model.read(k[:, 1:2], v[:, 1:2], k[:, 1], gap=6)  # the pair alone at the same age: 5 + 3 - 1 = 7 steps
+    assert not torch.allclose(turned, stored, atol=1e-3)
+    probs = torch.nn.functional.one_hot(age, 64).float()  # the age class of the queried pair
+    torch.testing.assert_close(model.derotate(turned, probs), stored, atol=1e-4, rtol=1e-4)
+
+
+def test_split_bank_turns_only_its_second_half():
+    torch.manual_seed(0)
+    model = EpisodeModel("split", TASK.key_dim, TASK.num_values)
+    keys, values, _, _, _ = TASK.batch(4, 3, _gen(), absent=0.0)
+    k, v = model.key_proj(keys), model.value_embed(values)
+    a, b = (model.read(k, v, k[:, 0], gap=g).view(4, 2, 2, -1) for g in (0, 9))  # (re/im, static/turning, n/2)
+    torch.testing.assert_close(a[:, :, 0], b[:, :, 0], atol=1e-5, rtol=1e-5)
+    assert not torch.allclose(a[:, :, 1], b[:, :, 1], atol=1e-3)

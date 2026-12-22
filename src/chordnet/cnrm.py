@@ -14,6 +14,10 @@ Memories (state of STATE_DIM real numbers, except the reference):
     rotating   the resonant trace with time evolution (CNRM-1): resonator n turns at a learned
                frequency omega_n, so a pair written "age" steps before the read arrives as
                exp(i theta(k)) u(v) exp(i omega age). Rotation only, no damping.
+    derotated  the rotating trace with a two-stage read (CNRM-7): the age output is computed first, the
+               read is turned back by the predicted age, r' = r * sum_a p(a) exp(-i omega a), and the
+               value is read from r' by the same read-out. With the right age r' is the static read.
+    split      half of the resonators static, half rotating (CNRM-7 control): a record beside a clock.
     product    real-valued counterpart of the resonant trace: m = sum_p a(k_p) * b(v_p), read as
                m * a(q), a and b linear. Multiplicative binding without phases: separates "a
                resonant (phase) record helps" from "any multiplicative binding helps".
@@ -35,7 +39,8 @@ from torch import nn
 from chordnet.config import MemoryConfig
 from chordnet.memory import SelectiveMemory
 
-KINDS = ("resonant", "rotating", "product", "vector", "gated", "attention")
+KINDS = ("resonant", "rotating", "derotated", "split", "product", "vector", "gated", "attention")
+TURNING = ("rotating", "derotated", "split")  # resonant traces whose resonators turn after a write
 STATE_DIM = 64
 EMBED_DIM = 64
 VECTOR_HIDDEN = 214  # gives the vector memory the write-path parameter count of the gated memory
@@ -55,9 +60,12 @@ class EpisodeModel(nn.Module):
         d, s = EMBED_DIM, state_dim
         self.key_proj = nn.Linear(key_dim, d)
         self.value_embed = nn.Embedding(num_values, d)
-        if kind in ("resonant", "rotating"):
-            if kind == "rotating":  # one write = one time step; periods from about 2 to 300 steps at the start
-                self.omega = nn.Parameter(torch.logspace(math.log10(0.02), math.log10(3.0), s // 2))
+        if kind == "derotated" and not age_classes:
+            raise ValueError("the derotated read needs the age output (age_classes)")
+        if kind in ("resonant", *TURNING):
+            if kind in TURNING:  # one write = one time step; periods from about 2 to 300 steps at the start
+                turning = s // 4 if kind == "split" else s // 2
+                self.omega = nn.Parameter(torch.logspace(math.log10(0.02), math.log10(3.0), turning))
             self.phase = nn.Linear(d, s // 2)
             self.amp_re = nn.Linear(d, s // 2)
             self.amp_im = nn.Linear(d, s // 2)
@@ -80,12 +88,12 @@ class EpisodeModel(nn.Module):
     def read(self, k: torch.Tensor, v: torch.Tensor, q: torch.Tensor, gap: int = 0) -> torch.Tensor:
         """k, v: (B, P, d) projected keys and value embeddings; q: (B, d); gap: steps between the last
         write and the read. Returns the read vector (B, state_dim)."""
-        if self.kind in ("resonant", "rotating"):
+        if self.kind in ("resonant", *TURNING):
             theta = self.phase(k)
-            if self.kind == "rotating":  # pair p of P was written gap + P - p steps before the read
+            if self.kind in TURNING:  # pair p of P was written gap + P - p steps before the read
                 pairs = k.shape[1]
                 age = gap + pairs - torch.arange(pairs, device=k.device, dtype=theta.dtype)
-                theta = theta + self.omega * age[:, None]
+                theta = theta + self._omega() * age[:, None]
             trace = (torch.polar(torch.ones_like(theta), theta)
                      * torch.complex(self.amp_re(v), self.amp_im(v))).sum(1)
             theta_q = self.phase(q)
@@ -104,6 +112,20 @@ class EpisodeModel(nn.Module):
         scores = (self.att_key(k) @ self.att_key(q).unsqueeze(-1)).squeeze(-1) / math.sqrt(EMBED_DIM)
         return (F.softmax(scores, dim=1).unsqueeze(-1) * v).sum(1)
 
+    def _omega(self) -> torch.Tensor:
+        """Frequency per resonator; split: the first half of the resonators does not turn."""
+        if self.kind != "split":
+            return self.omega
+        return torch.cat([torch.zeros_like(self.omega), self.omega])
+
+    def derotate(self, read: torch.Tensor, age_probs: torch.Tensor) -> torch.Tensor:
+        """Turn a read (B, state_dim) back by an age distribution (B, age_classes); class a = a + 1 steps."""
+        n = self.state_dim // 2
+        ages = torch.arange(1, age_probs.shape[1] + 1, device=read.device, dtype=read.dtype)
+        back = torch.polar(torch.ones(len(ages), n, device=read.device, dtype=read.dtype), -ages[:, None] * self.omega)
+        r = torch.complex(read[:, :n], read[:, n:]) * (age_probs.to(back.dtype) @ back)
+        return torch.cat([r.real, r.imag], dim=-1)
+
     def forward(self, keys: torch.Tensor, values: torch.Tensor, query: torch.Tensor, gap: int = 0
                 ) -> tuple[torch.Tensor, torch.Tensor | None]:
         """keys (B, P, key_dim), values (B, P) int64, query (B, key_dim) -> value logits (B, num_values + 1)
@@ -111,7 +133,11 @@ class EpisodeModel(nn.Module):
         q = self.key_proj(query)
         read = self.read(self.key_proj(keys), self.value_embed(values), q, gap)
         h = self.trunk(torch.cat([q, self.read_norm(read)], dim=-1))
-        return self.head(h), None if self.age_head is None else self.age_head(h)
+        if self.kind != "derotated":
+            return self.head(h), None if self.age_head is None else self.age_head(h)
+        age_logits = self.age_head(h)  # stage 1: when was it written; stage 2: read the value at that age
+        read = self.derotate(read, F.softmax(age_logits, dim=-1))
+        return self.head(self.trunk(torch.cat([q, self.read_norm(read)], dim=-1))), age_logits
 
     def write_path_parameters(self) -> int:
         shared = ("key_proj", "value_embed", "read_norm", "trunk", "head", "age_head")
