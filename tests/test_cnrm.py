@@ -26,7 +26,7 @@ def test_models_run_and_train(kind):
 
 def test_bounded_memories_have_the_same_state_size():
     keys, values, query, _, _ = TASK.batch(4, 7, _gen())
-    for kind in ("resonant", "rotating", "derotated", "split", "product", "vector", "gated"):
+    for kind in ("resonant", "rotating", "derotated", "split", "decaying", "product", "vector", "gated"):
         torch.manual_seed(0)
         model = EpisodeModel(kind, TASK.key_dim, TASK.num_values, age_classes=64 if kind == "derotated" else None)
         read = model.read(model.key_proj(keys), model.value_embed(values), model.key_proj(query))
@@ -122,3 +122,15 @@ def test_split_bank_turns_only_its_second_half():
     a, b = (model.read(k, v, k[:, 0], gap=g).view(4, 2, 2, -1) for g in (0, 9))  # (re/im, static/turning, n/2)
     torch.testing.assert_close(a[:, :, 0], b[:, :, 0], atol=1e-5, rtol=1e-5)
     assert not torch.allclose(a[:, :, 1], b[:, :, 1], atol=1e-3)
+
+
+def test_decaying_trace_fades_with_age_and_does_not_turn():
+    torch.manual_seed(0)
+    model = EpisodeModel("decaying", TASK.key_dim, TASK.num_values)
+    keys, values, _, _, _ = TASK.batch(4, 1, _gen(), absent=0.0)
+    k, v = model.key_proj(keys), model.value_embed(values)
+    stored = torch.cat([model.amp_re(v[:, 0]), model.amp_im(v[:, 0])], dim=-1)
+    rate = torch.nn.functional.softplus(model.decay_raw)
+    assert bool((rate > 0).all()) and math.isclose(rate.min().item(), 0.001, rel_tol=1e-3)
+    read = model.read(k, v, k[:, 0], gap=4)  # one pair, 5 steps old
+    torch.testing.assert_close(read, stored * torch.exp(-5 * rate).repeat(2), atol=1e-5, rtol=1e-4)

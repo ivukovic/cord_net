@@ -3882,6 +3882,34 @@ on seeds 0-14).
 - **Status.** The pre-registered rule says the direction closes and the branch stops. The overwrite
   result was not anticipated in size and is put to the owner before the rule is applied.
 
+**Pre-registration: CNRM-8, is "the later write wins" more than fading? (2026-12-22; design by the
+external reviewer after CNRM-7, the control was also the author's own proposal).** The CNRM-7 rule
+is applied: carrying time without the retrieval cost is not shown, and that direction is closed.
+CNRM-8 asks a different question and adds no mechanism to the failed arm. *Deviation, stated
+openly:* the CNRM-7 pre-registration said the branch stops; the owner allowed a few more rounds on
+2026-12-22 and the reviewer asked for exactly one confirmation, so this one round is run and the
+stop rule moves to its end. The overwrite effect of CNRM-7 was a secondary cell; here it is primary.
+- **Known alternative.** A memory whose records fade favours the later write without any rotation
+  (fast weights with decay, Ba et al. 2016). If fading does the same, the rotating record has shown
+  no function of its own.
+- **Arms**, 512 state values, seeds 0-14, `configs/cnrm1.yaml` unchanged. **MK512 decaying** (new):
+  the static resonant trace in which a pair written $a$ steps before the read arrives with weight
+  $e^{-\lambda_n a}$, $\lambda_n \ge 0$ learned per resonator, start log-spaced 0.001-0.3 (time
+  constants 3-1000 steps, the range of the starting periods of the rotating arm). **MD512
+  derotated** and **MR512 static**: stored runs of CNRM-7 and CNRM-1, same seeds and config.
+- Learning rate of MK512 on seeds 100-102 by value accuracy at 16 pairs, the rule every arm of
+  this config was tuned by. Sensitivity check, reported: the overwritten-key accuracy of MK512 at
+  each of the four rates on the tuning seeds.
+- **Primary:** value accuracy with an overwritten key at 8 pairs, **MD512 - MK512**; rotation with
+  derotation does more than fading if the lower end of the 95% interval is above +0.03.
+- **Secondary:** the same at 2 pairs; value accuracy at 16 pairs against MR512 for both (which arm
+  pays less for retrieval); age accuracy; 32 pairs, gaps 0, 16, 32, noisy query, similar keys.
+- **Readings fixed in advance.** Met: the derotated record recovers the later value beyond what
+  fading gives; the next step (a sequence model, a literature search on this specific effect) is
+  the owner's decision. Not met: fading, a known mechanism, does as well or better; time in the
+  record has no demonstrated function of its own and the CNRM branch stops as a replication.
+- **Compute:** GPU, 4 processes at idle priority; 12 tuning and 15 final runs.
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
