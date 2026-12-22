@@ -3845,6 +3845,43 @@ did not find a record that carries time; this is the one candidate for a contrib
   batch 256): 3.2 s on the GPU, 6.5 s on the CPU with 2 threads; accuracies agree to the third
   decimal. 24 tuning and 30 final runs.
 
+**Result, CNRM-7** (`outputs/cnrm0_c7*`, `outputs/c7_analysis.txt`; 24 tuning and 30 final runs on
+the GPU, no failed run; chosen rates MD512 0.001, MS512 0.003; paired with the stored CNRM-1 runs
+on seeds 0-14).
+
+| 16 pairs, gap 8 | value | age | overwritten key, 2 pairs | overwritten key, 8 pairs |
+|---|---|---|---|---|
+| MR512 static (CNRM-1) | 0.992 | 0.062 | 0.502 | 0.501 |
+| MT512 rotating (CNRM-1) | 0.896 | 0.906 | 0.502 | 0.504 |
+| MS512 split | 0.945 | 0.763 | 0.500 | 0.502 |
+| MD512 derotated | 0.930 | 0.898 | 0.956 | 0.666 |
+
+- **Primary: not met.** Value accuracy MD512 - MR512 = -0.062 [-0.071, -0.053], 0/15 seeds: below
+  the -0.03 margin. Age accuracy +0.836 [+0.828, +0.845]: met. MS512: value -0.047
+  [-0.060, -0.033], not met; age +0.701, met. By the reading fixed in advance neither arm carries
+  time without the retrieval cost, and the direction closes.
+- **What the two-stage read changed.** Against the rotating record it takes back about a third of
+  the cost (MD512 - MT512 +0.034 [+0.021, +0.047], 15/15) and keeps the age (-0.008). The split bank
+  is slightly better on value (MD512 - MS512 -0.015 [-0.027, -0.003]) and clearly worse on age
+  (+0.135 for MD512).
+- **Secondary, overwritten key: a large effect, and the only place where time improves retrieval.**
+  With the queried key written twice MD512 returns the later value in 0.956 of episodes at 2 pairs
+  and 0.666 at 8 pairs; the static record, the rotating record with a one-stage read and the split
+  bank all stay at 0.50, the ceiling of a record without order (MD512 - MR512 +0.455
+  [+0.406, +0.503] and +0.165 [+0.140, +0.191], 15/15 seeds each). The age alone does not give this:
+  MT512 and MS512 know the age of the later write (0.954, 0.812 at 2 pairs) and still answer 0.50.
+  Turning the record back by the predicted age puts the later value in phase and leaves the earlier
+  one out of phase.
+- **Costs that remain.** Above the trained range the derotated read is worse than every other arm:
+  32 pairs 0.272 (MR512 0.835), gap 32 0.001 (the age classes for that gap were never trained, so
+  the read is turned back by a wrong age). Noisy query -0.166 against the static record.
+- **Limits.** The overwrite gain is a secondary cell, so it is an observation to be tested, not a
+  confirmed result of this experiment. Episode level only: key and value are handed to the memory
+  together, the age is supervised, and one write is one time step. Timing per step is not
+  comparable between the arms (new arms on the GPU, references on the CPU).
+- **Status.** The pre-registered rule says the direction closes and the branch stops. The overwrite
+  result was not anticipated in size and is put to the owner before the rule is applied.
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
