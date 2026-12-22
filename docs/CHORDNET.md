@@ -3670,6 +3670,33 @@ remove useful writes. Seen before: a one-batch test of the script on two tuning-
 (64 sequences: no change of accuracy under the write-off; read-code agreement 0.65 resonant, 1.00
 product).
 
+**Result, CNRM-4** (`outputs/c4/`, `outputs/c4_analysis.txt`; 30 checkpoints, 4096 sequences per
+cell; intact accuracy at gap 50 equals the CNRM-2 value in every checkpoint).
+
+| | G2R512 resonant | G2P512 real product |
+|---|---|---|
+| accuracy, gap 10 intact | 0.999 | 0.923 |
+| accuracy, gap 50 intact | 0.643 | 0.921 |
+| gap 50, write gate 0 in the gap | 0.658 | 0.922 |
+| mean write gate at SEP / key, value / gap tokens | 0.939 / 0.331 / 0.186 | 0.995 / 0.200 / 0.273 |
+| read-code agreement, gap 10 against gap 50 | 0.605 | 1.000 |
+
+Primary: accuracy at gap 50 with the write-off minus intact, G2R512, **+0.015 [+0.011, +0.020],
+14/15**: below +0.03, no recovery. Reader drift: the phases with which the reader demodulates agree
+only 0.605 between gap 10 and gap 50 for the same pairs and query (1 = same phases, 0 =
+unrelated); the product memory's read code agrees 1.000. Across the 15 resonant seeds the drift
+predicts the loss: correlation of agreement with the accuracy drop from gap 10 to gap 50, -0.80.
+
+Reading (pre-registered cases): no recovery with a large phase drift: **the weakness is
+addressing at the read, not damage to the record.** The pairs are still in the trace; after an
+untrained number of distractors the reader's state has moved, the phases it derives from that
+state have moved with it, and a phase code tolerates little of that (CNRM-0: sharp addressing).
+The product memory reads with a code that does not move at all over the same gap, which is why it
+holds up at long gaps (CNRM-2, CNRM-3) and why it separates similar keys badly. The writes during
+the gap are small in effect although their gates sum to more than the writes at the separators.
+A remedy would have to make the read phases independent of how long the reader has been running
+(not tried).
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
