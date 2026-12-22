@@ -3754,6 +3754,18 @@ key-value recall; a comparison with a retuned Transformer on equal training rang
 is smaller than the list of pairs it stores (CNRM-0c). The oscillator transport of B5-B25 plays no
 part in these models: the resonance is in the record.
 
+**Proposed next, not started (owner decision): CNRM-6, stable phase addressing.** The reviewer's
+proposal after CNRM-5: take the write and read phases from one shared encoder of the key itself,
+$\theta = f(\text{key embedding})$ on both sides, instead of from the GRU states, so that the
+address no longer moves with the reader's state; arms G2R128 (as now) and G2R128-S (stable
+addressing), both trained with gaps 0-50; primary G2R128-S - G2R128 at P8/G100, success if the
+lower end of the 95% interval is above +0.03 with no loss above 0.03 at gaps 10 and 50; phase
+agreement between gaps 10, 50 and 100 to be measured. Open design point to settle before any
+pre-registration: in the token stream the pair is written at SEP, two tokens after its key, and
+the query key is one token before ANSWER, so "the key embedding" is not the current token on either
+side; a phase encoder of a token embedding either needs the positions of the keys (task knowledge
+given to the model) or a learned selection of which earlier token addresses the write.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
