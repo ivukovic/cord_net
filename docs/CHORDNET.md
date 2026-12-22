@@ -3910,6 +3910,38 @@ stop rule moves to its end. The overwrite effect of CNRM-7 was a secondary cell;
   record has no demonstrated function of its own and the CNRM branch stops as a replication.
 - **Compute:** GPU, 4 processes at idle priority; 12 tuning and 15 final runs.
 
+**Result, CNRM-8** (`outputs/cnrm0_c8*`, `outputs/c8_analysis.txt`; 12 tuning and 15 final runs on
+the GPU, no failed run; MK512 rate 0.001; paired on seeds 0-14 with the stored MD512 and MR512).
+
+| gap 8 | value, 16 pairs | value, 32 pairs | age, 16 pairs | overwritten key, 2 pairs | overwritten key, 8 pairs |
+|---|---|---|---|---|---|
+| MR512 static | 0.992 | 0.835 | 0.062 | 0.502 | 0.501 |
+| MK512 decaying | 0.974 | 0.748 | 0.117 | 0.652 | 0.627 |
+| MD512 derotated | 0.930 | 0.272 | 0.898 | 0.956 | 0.666 |
+
+- **Primary: not met.** Overwritten key at 8 pairs, MD512 - MK512 = +0.039 [+0.013, +0.065], 12/15
+  seeds: above zero, lower end below the +0.03 margin. Fading alone lifts the static record from
+  0.501 to 0.627 (+0.127 [+0.122, +0.131]).
+- **Sensitivity check weakens even that difference.** MK512 was tuned on plain retrieval. On the
+  tuning seeds its overwritten-key accuracy at 8 pairs rises with the rate: 0.61, 0.64, 0.69, 0.72
+  at 0.0003, 0.001, 0.003, 0.01. At the two higher rates the fading record is above the 0.666 of
+  MD512 (three seeds per rate, other seeds than the final ones, so no interval).
+- **Secondary, 2 pairs: the derotated read is far ahead.** 0.956 against 0.652 (+0.304
+  [+0.259, +0.349], 15/15); the best fading rate on the tuning seeds gives 0.73. With few records
+  the later value is recovered almost always; with 8 pairs the advantage over fading is gone.
+- **Cost.** The fading record pays much less for plain retrieval: -0.018 at 16 pairs and -0.087
+  at 32 pairs against the static record, where the derotated read pays -0.062 and -0.563; it
+  keeps working at the untrained gap 32 (0.931 against 0.001) and with a noisy query (0.693
+  against 0.526). It does not give the age (0.117 against 0.898).
+- **Reading, as fixed in advance.** Not met: a known mechanism, fading, gives "the later write
+  wins" about as well at 8 pairs and at a far lower cost. What the rotating record has of its own
+  is the age of a record and the later value when there are few records. Neither removes the
+  retrieval cost. By the rule the CNRM branch stops and is recorded as a replication of known
+  results with its own controls, plus two observations (age readout; later value at 2 pairs).
+  The decision is the owner's.
+- **Limits.** Episode level, supervised age, one write per step; one fading form (exponential, per
+  resonator); the 2-pair result is a secondary cell.
+
 
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
