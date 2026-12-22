@@ -3783,6 +3783,26 @@ reported number. What the review confirms and what it limits:
   Associative LSTM (Danihelka et al., 2016), fast weights (Ba et al., 2016). A recurrent model with
   a complex superposition memory that beats a plain recurrent model on associative retrieval is
   therefore an expected result, not a new one. A literature check is owed before any public claim.
+- *Literature check (2026-12-22, web search, eight queries; abstracts and one paper body, not a
+  full survey).* (1) Associative LSTM (Danihelka et al., ICML 2016, arXiv 1602.03032): an LSTM with
+  a complex-valued key-value memory, binding by element-wise complex multiplication (phases add),
+  superposed pairs, plus redundant permuted copies to lower retrieval noise. This is the mechanism
+  of `TraceMemory(resonant)`; the copies are a noise remedy this project has not tried. (2) Fast
+  weights (Ba et al., NeurIPS 2016, arXiv 1610.06258): an outer-product memory with decay, tested
+  on an associative retrieval task of the same kind as ours. (3) TPR-RNN and Fast Weight Memory
+  (Schlag and Schmidhuber 2018; Schlag, Munkhdalai and Schmidhuber, ICLR 2021): learned
+  multiplicative key-value memories beside an RNN. (4) Phase-Associative Memory (Vishwakarma and
+  Agostino, arXiv 2604.05030, 2026): a complex-valued recurrent language model with a matrix state
+  of outer products and decay; perplexity 30.0 against 27.1 for a matched Transformer on
+  WikiText-103, single run; its authors report that the vector (holographic) state was tried and
+  was worse, which they attribute to superposition capacity. (5) Vector-symbolic literature
+  (FHRR, Plate): capacity of a superposition grows about linearly with dimension, in line with
+  CNRM-0c. (6) Phasor attractor memories (Frady and Sommer, TPAM) use phase as the code of a
+  pattern. **Not found in this search:** a learned memory in which stored traces rotate at learned
+  frequencies so that the elapsed time since a write can be read from the trace (CNRM-1). Two
+  queries do not establish absence; rotary position encodings rotate by token position, a related
+  idea on the attention side. Conclusion: CNRM-0, 0b, 0c and 2 reproduce known results with our
+  own controls; the only candidate for a new contribution in this branch is time in the record.
 - *Scope.* One synthetic task. No transfer to temporal XOR (CNRM-3). The record does not compress
   (CNRM-0c). The long-gap weakness follows the trained range (CNRM-5). The oscillator transport
   takes no part: the best model is two GRUs with a phasor memory.
