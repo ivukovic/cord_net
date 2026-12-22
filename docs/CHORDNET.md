@@ -3624,6 +3624,34 @@ key-value binding.
   intervals (±0.18 at 128); and CNRM-2 found the resonant model weaker at a gap beyond the trained
   one. Driver `outputs/c3_run.py`, analysis `outputs/c3_analysis.py`; 12 processes.
 
+**Result, CNRM-3** (`outputs/expB2_xor_c3*`, `outputs/c3/tuning.json`, `outputs/c3_analysis.txt`;
+36 tuning and 30 final runs, none failed). Rates: G2 0.003 (its stored B9 runs are used), G2R128
+0.0003, G2P128 0.01; the tuning means differ little and vary a lot between the three seeds.
+Accuracy, mean of 15 seeds (chance 0.5):
+
+| arm | gap 32 | 64 | 96 | 128 | 192 | 256 | unequal gaps |
+|---|---|---|---|---|---|---|---|
+| G2, gated memory | 1.000 | 0.908 | 0.751 | 0.689 | 0.620 | 0.577 | 1.000 / 0.983 / 0.988 |
+| G2R128, resonant | 1.000 | 1.000 | 0.889 | 0.712 | 0.588 | 0.536 | 1.000 / 1.000 / 1.000 |
+| G2P128, real product | 0.969 | 0.920 | 0.854 | 0.802 | 0.750 | 0.730 | 0.965 / 0.958 / 0.966 |
+
+Validity holds for all three (G2P128: 14 of 15 seeds learn). Primary, gap 256: **G2R128 - G2
+-0.041 [-0.133, +0.052], 5/15: not a success.** Secondary: G2R128 - G2 at gap 64 +0.092 [+0.020,
++0.163], at 96 +0.138 [-0.011, +0.287], at 128 +0.023, at 192 -0.032; G2P128 - G2 at gap 256 +0.154
+[+0.002, +0.305]; G2R128 - G2P128 at gap 256 -0.194 [-0.344, -0.045].
+
+Reading:
+- The gain of CNRM-2 does not carry over to temporal XOR at long gaps: at eight times the trained
+  gap the resonant model is at chance like the gated one. By the pre-registered reading CNRM-2
+  stays a strong result that is so far specific to key-value binding.
+- Up to three times the trained gap the resonant model is the most accurate (1.000 at 64, 0.889 at
+  96) and it is exact on the unequal-gap cells; beyond that it falls faster than the product
+  memory, the same weakness as at the long gap in CNRM-2.
+- The real product memory holds up best at long gaps (0.730 at 256), with a wide spread over seeds
+  (0.29 to 1.00) and one seed that does not learn.
+- Temporal XOR does not ask for what the resonant record adds (binding a key to a value); it asks
+  for holding two bits across many tokens, which depends on what is written during the gap.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more
