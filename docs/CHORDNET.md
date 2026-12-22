@@ -3601,6 +3601,29 @@ Reading:
   comparison (B24 rates); the oscillator transport is not part of this model: the resonance is in
   the record, as the owner's idea states, not in the transport.
 
+**Pre-registration: CNRM-3, the resonant record on temporal XOR (2026-12-22 night; design by the
+external reviewer after CNRM-2).** Question: is the gain of CNRM-2 specific to associative recall,
+or does the resonant record help on a second kind of memory problem? Temporal XOR (spec §12.4:
+two bits separated by distractors, answer at the end) needs two bits held over time and no
+key-value binding.
+- **Arms**, seeds 0-14, on the B9 protocol (`configs/xor_curriculum.yaml`: gap curriculum 8 / 16 /
+  32, 3000 steps, batch 64): **G2** (gated memory; its stored B9 runs are used if its rate stays
+  0.003), **G2R128** (resonant, matched parameters), **G2P128** (real product). The reviewer chose
+  the parameter-matched size.
+- Learning rate per arm from {0.0003, 0.001, 0.003, 0.01} on seeds 100-102 by the mean accuracy
+  over the equal-gap cells 32-256; final evaluation as B9 (512 sequences per cell and seed).
+- **Validity** (as B9): an arm must have mean accuracy of at least 0.95 at gap 32 (the trained
+  maximum); otherwise its comparison beyond is reported but not interpreted.
+- **Primary** (reviewer): accuracy at the longest test gap, 256 (eight times the trained maximum),
+  **G2R128 - G2**; success if the lower end of the 95% interval is above +0.03. Success -> the
+  resonant record helps on a second kind of memory problem; otherwise CNRM-2 stays a strong but so
+  far specialised result.
+- **Secondary:** the same at gaps 64-192 and the unequal-gap cells; G2P128 against G2 and against
+  G2R128.
+- Expectation stated before the run: B9 found G2 at 0.58-0.69 for gaps 128-256 with wide
+  intervals (±0.18 at 128); and CNRM-2 found the resonant model weaker at a gap beyond the trained
+  one. Driver `outputs/c3_run.py`, analysis `outputs/c3_analysis.py`; 12 processes.
+
 
 Outcome A of the Phase 3.x decision rules: GRU (with or without memory) and the causal
 Transformer solve the task at every delay including the untrained 1000, converge in more

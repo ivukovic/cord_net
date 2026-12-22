@@ -152,6 +152,7 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--device", default=None)
     p.add_argument("--precision", default=None, choices=("fp32", "bf16"))
+    p.add_argument("--lr", type=float, default=None, help="override train.lr (spec CNRM-3)")
     p.add_argument("--tag", default="")
     p.add_argument("--set", nargs="*", default=[], metavar="SECTION.KEY=VALUE")
     args = p.parse_args()
@@ -162,7 +163,8 @@ def main() -> None:
         section, field = key.split(".")
         sub = dataclasses.replace(getattr(cfg.model, section), **{field: yaml.safe_load(value)})
         cfg = dataclasses.replace(cfg, model=dataclasses.replace(cfg.model, **{section: sub}))
-    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device), ("precision", args.precision)) if v is not None}
+    overrides = {k: v for k, v in (("steps", args.steps), ("device", args.device), ("precision", args.precision),
+                                        ("lr", args.lr)) if v is not None}
     if overrides:
         cfg = dataclasses.replace(cfg, train=dataclasses.replace(cfg.train, **overrides))
     device = resolve_device(cfg.train.device)
