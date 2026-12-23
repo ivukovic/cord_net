@@ -134,7 +134,7 @@ configs/          small.yaml (delayed recall), assoc.yaml (associative recall)
 tests/            pytest suite
 docs/CHORDNET.md  specification, phase gates, all results, open issues (Part B)
 wavy/             side project W0: wave record under noise (own README and governing text)
-readout/          one-night test after the close: readout at untrained lengths (pre-registered, not run)
+readout/          one-night test after the close: readout at untrained lengths (R0, inconclusive)
 docs/CHANGELOG.md change log
 docs/archive/     superseded specifications
 ```

@@ -1,0 +1,19 @@
+        gru xor     seeds 15 | model 1.000/1.000/0.998/0.960 probe 1.000/1.000/1.000/1.000 pooled 1.000/1.000/1.000/0.999 control 0.507/0.501/0.499/0.499
+                    drop +0.040 | pooled-model@256 +0.039 [+0.006, +0.072] | pooled-control@256 +0.501 | transfer-model@256 +0.018 [-0.008, +0.044] | gap closed nan | informative False explains False
+       lstm xor     seeds 15 | model 1.000/1.000/0.979/0.883 probe 1.000/1.000/0.999/0.968 pooled 1.000/1.000/0.999/0.960 control 0.510/0.497/0.499/0.496
+                    drop +0.117 | pooled-model@256 +0.077 [+0.027, +0.127] | pooled-control@256 +0.464 | transfer-model@256 +0.051 [+0.016, +0.087] | gap closed 0.66 | informative True explains False
+transformer xor     seeds 15 | model 1.000/0.978/0.933/0.902 probe 1.000/1.000/1.000/1.000 pooled 1.000/1.000/1.000/1.000 control 0.555/0.518/0.502/0.500
+                    drop +0.098 | pooled-model@256 +0.098 [+0.015, +0.180] | pooled-control@256 +0.500 | transfer-model@256 +0.077 [-0.000, +0.155] | gap closed nan | informative False explains False
+task xor: informative cells 1, readout explains 0
+        gru recall  seeds 15 | model 1.000/1.000/1.000/1.000 probe 1.000/1.000/1.000/1.000 pooled 1.000/1.000/1.000/1.000 control 0.061/0.065/0.063/0.062
+                    drop +0.000 | pooled-model@256 +0.000 [+0.000, +0.000] | pooled-control@256 +0.938 | transfer-model@256 +0.000 [+0.000, +0.000] | gap closed nan | informative False explains False
+       lstm recall  seeds 15 | model 1.000/1.000/1.000/0.999 probe 1.000/1.000/1.000/1.000 pooled 1.000/1.000/1.000/1.000 control 0.061/0.063/0.061/0.062
+                    drop +0.001 | pooled-model@256 +0.001 [-0.001, +0.004] | pooled-control@256 +0.938 | transfer-model@256 +0.001 [-0.001, +0.003] | gap closed nan | informative False explains False
+transformer recall  seeds 15 | model 1.000/1.000/1.000/1.000 probe 1.000/1.000/1.000/1.000 pooled 1.000/1.000/1.000/1.000 control 0.999/0.990/0.917/0.619
+                    drop +0.000 | pooled-model@256 +0.000 [+0.000, +0.000] | pooled-control@256 +0.381 | transfer-model@256 +0.000 [+0.000, +0.000] | gap closed nan | informative False explains False
+task recall: informative cells 0, readout explains 0
+        gru modsum  did not learn (0 of 15 seeds reach 0.95)
+       lstm modsum  did not learn (0 of 15 seeds reach 0.95)
+transformer modsum  did not learn (0 of 15 seeds reach 0.95)
+task modsum: informative cells 0, readout explains 0
+primary reading: inconclusive (tasks saying yes: 0, tasks with informative cells: 1)

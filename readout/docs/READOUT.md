@@ -46,3 +46,27 @@ Readouts are multinomial logistic regressions on standardised states (L-BFGS, we
 **Stopping rule.** One run. Whatever the reading, no further experiment follows without a new decision of the owner.
 
 **Limits known in advance.** Small models, synthetic tasks, one hidden size, a linear readout only, final state only. Cells where the model does not fail at length say nothing.
+
+### R0 result (2026-12-23)
+
+Run on the GPU from 02:00, all 135 trainings finished; `results/r0/`. No deviation from the protocol.
+
+**Primary reading: inconclusive.** Only one of nine cells is informative, so the rule cannot be applied.
+
+- `modsum`: no model learned it (0 of 15 seeds reach 0.95 at length 32 in each of the three models). The task says nothing.
+- `recall`: every model answers 1.000 at every length up to 256. No failure, nothing to explain.
+- `xor`: the models fail only mildly at length 256.
+
+| `xor`, length 256 | model | pooled readout | pooled − model | drop from 32 |
+|---|---|---|---|---|
+| gru | 0.960 | 0.999 | +0.039 [+0.006, +0.072] | 0.040 |
+| lstm | 0.883 | 0.960 | +0.077 [+0.027, +0.127] | 0.117 |
+| transformer | 0.902 | 1.000 | +0.098 [+0.015, +0.180] | 0.098 |
+
+The one informative cell (`lstm`, drop 0.117) does not meet the rule: the gain +0.077 is below the margin 0.10, although its interval is above 0 and the readout closes 0.66 of the gap. The Transformer misses the informative threshold by 0.002.
+
+**What the numbers show outside the rule.** In all three models on `xor` the new readout is above the model's own head at length 256, with every interval above 0, and it returns accuracy to 0.96 to 1.00. The untrained control stays at chance (0.50), so the readout is not learning the task by itself. The direction agrees with the earlier finding; the size could not be measured, because these models generalise too well for the rule to apply. `transfer` (readout fitted on 32 to 128, tested on 256) gains less: +0.018, +0.051, +0.077, with the interval above 0 only for `lstm`.
+
+Side observation: on `recall` the untrained Transformer control reads the key at 0.999 at length 32 and 0.619 at 256. A random Transformer already passes the first token to the last position, so the control is weak for that cell; it did not matter, since the cell is not informative.
+
+**Decision.** By the stopping rule the test ends here. The question stays open: the design did not produce failures large enough to measure. A design that would (training on shorter lengths, or testing at 16 to 32 times the trained length) is a new experiment and needs a new decision of the owner.
