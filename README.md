@@ -6,7 +6,10 @@ coupling, plus a selective memory. It is benchmarked on memory tasks against GRU
 oscillator-SSM baselines, with ablations and paired multi-seed statistics.
 
 > **Project closed on 2026-12-22.** No advantage of oscillatory computation or of a resonant or
-> wave record over standard methods was shown in the tested tasks. See [Conclusion](#conclusion).
+> wave record over standard methods was shown in the tested tasks.
+>
+> **Start here:** [`docs/SUMMARY.md`](docs/SUMMARY.md) tells the whole experiment in order, from the
+> idea to the close, in plain language. The short version is under [Conclusion](#conclusion).
 >
 > Research prototype. Results below are what the experiments measured, including negative ones.
 > The governing specification and full result log is [`docs/CHORDNET.md`](docs/CHORDNET.md).
@@ -100,6 +103,7 @@ Stability is checked on the coupled system (frequency cap, spectral radius of th
 | Does it transfer, and why the long-gap weakness? (CNRM-3 to CNRM-5) | On temporal XOR the resonant record gives no gain at the longest gap (-0.041 [-0.133, +0.052]); it is the most accurate up to three times the trained gap. The long-gap weakness is the reader's phases drifting after an untrained number of distractors (agreement 0.605 against 1.000 for the product memory; correlation with the loss -0.80), not writes during the gap (+0.015). Trained with gaps up to 50 the parameter-matched model answers 0.982 at gap 50 (was 0.598) at no cost elsewhere; at gap 100 the loss returns (0.681). |
 | Can the record carry time without paying in retrieval? (CNRM-7; literature check before it) | The static resonant record is the mechanism of earlier work (Associative LSTM, 2016); a record that carries time was not found in a limited search. Turning the read back by the predicted age (two-stage read) does not remove the retrieval cost (-0.062 [-0.071, -0.053] at 16 pairs; pre-registered condition not met) but keeps the age (0.898). Secondary observation: with a key written twice it returns the later value in 0.956 of episodes at 2 pairs and 0.666 at 8, where every record without this read stays at 0.50. CNRM-8: a static record with learned fading reaches 0.627 at 8 pairs, so the difference there is +0.039 [+0.013, +0.065] (pre-registered margin +0.03 not met) and fading costs far less in plain retrieval; at 2 pairs the derotated read stays far ahead (0.956 against 0.652). CNRM-9, control tuned on that cell: confirmed at 2 pairs (+0.202 [+0.134, +0.270]) and gone by 4 pairs; at 8 pairs fading is better, most when the two writes are far apart (0.934 against 0.593). The CNRM branch is closed: a replication of known associative memories with its own controls, no advantage shown. |
 | Does a record kept as a wave hold more under noise than a plain vector? (W0, side project [`wavy/`](wavy), simulation, no training) | No. Reliable capacity in bits per dimension, phase record against a plain slot vector of the same 512 numbers: 0.188 against 1.000 at 20 dB, 0.125 against 0.375 at 5 dB, equal at -5 and -10 dB. The phase record is limited by the crosstalk of its own pairs (16 pairs at most). A real-valued sign record gives the same capacity as the phase record: the complex form adds nothing. Direction closed by its stopping rule. |
+| Is a failure at untrained lengths a failure of the output layer? (R0, one-night test after the close, [`readout/`](readout); GRU, LSTM, Transformer on three tasks, 15 seeds) | Inconclusive by the pre-registered rule: one task was learned by no model, one was solved at every length, and on temporal XOR the models failed too little to measure. Where they failed, a new linear readout on the frozen model was above the model's own output in all three (+0.039, +0.077, +0.098 at 8x the trained length). |
 
 ## Conclusion
 
@@ -119,6 +123,9 @@ The project is closed. Findings, each within the tested tasks, sizes and protoco
 5. **Time in the record: a narrow effect.** A rotating record gives the age of a record and the
    later of two values with two or three records, at a retrieval cost; fading is better elsewhere.
 6. **Wave record under noise: no advantage** over a plain vector at any noise level.
+7. **Failures at length were failures of the output layer.** Where a model was near chance on long
+   sequences, a linear readout still read the answer from its state (0.93-1.00). Known in the
+   literature; a last test of its size across model types was inconclusive.
 
 What stands: controlled negative results on oscillatory computation, an account of why an
 oscillator transport writes better into a gated memory, and an independent replication of
@@ -132,6 +139,7 @@ src/chordnet/     model, oscillator bank, resonance, coupling, pair features, me
 experiments/      delayed_recall.py, assoc_recall.py, state_ablation.py, linear_probe.py, compare_phase3x.py
 configs/          small.yaml (delayed recall), assoc.yaml (associative recall)
 tests/            pytest suite
+docs/SUMMARY.md   the whole experiment in order, in plain language (start here)
 docs/CHORDNET.md  specification, phase gates, all results, open issues (Part B)
 wavy/             side project W0: wave record under noise (own README and governing text)
 readout/          one-night test after the close: readout at untrained lengths (R0, inconclusive)
